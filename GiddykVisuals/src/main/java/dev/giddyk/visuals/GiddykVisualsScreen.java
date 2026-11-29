@@ -31,11 +31,13 @@ public final class GiddykVisualsScreen extends Screen {
                 value -> VisualFeatureSettings.jumpCircles = value, x, firstY + gap * 3);
         addToggle("Chin Hat", () -> VisualFeatureSettings.chinHat,
                 value -> VisualFeatureSettings.chinHat = value, x, firstY + gap * 4);
+        addToggle("Cape Trail (Elytra)", () -> VisualFeatureSettings.capeTrail,
+                value -> VisualFeatureSettings.capeTrail = value, x, firstY + gap * 5);
         addToggle("Targeting HUD", () -> VisualFeatureSettings.targeting,
-                value -> VisualFeatureSettings.targeting = value, x, firstY + gap * 5);
+                value -> VisualFeatureSettings.targeting = value, x, firstY + gap * 6);
 
         addRenderableWidget(Button.builder(Component.literal("Done"), button -> onClose())
-                .bounds(x, firstY + gap * 6 + 4, buttonWidth, buttonHeight)
+                .bounds(x, firstY + gap * 7 + 4, buttonWidth, buttonHeight)
                 .build());
     }
 
@@ -43,6 +45,7 @@ public final class GiddykVisualsScreen extends Screen {
         Button button = Button.builder(toggleLabel(label, getter.getAsBoolean()), pressed -> {
                     boolean enabled = !getter.getAsBoolean();
                     setter.accept(enabled);
+                    VisualFeatureSettings.save();
                     pressed.setMessage(toggleLabel(label, enabled));
                     GiddykVisualsClient.notifyToggle(label, enabled);
                 })
@@ -59,7 +62,7 @@ public final class GiddykVisualsScreen extends Screen {
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
         graphics.fill(0, 0, this.width, this.height, 0xD90A0F1B);
         int panelWidth = 270;
-        int panelHeight = 285;
+        int panelHeight = 310;
         int left = (this.width - panelWidth) / 2;
         int top = (this.height - panelHeight) / 2;
         graphics.fill(left, top, left + panelWidth, top + panelHeight, 0xEE151D2D);
