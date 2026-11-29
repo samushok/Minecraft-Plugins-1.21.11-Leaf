@@ -5,7 +5,7 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
-import net.minecraft.client.renderer.entity.layers.RenderLayerParent;
+import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
@@ -27,7 +27,7 @@ public final class ChinHatLayer extends RenderLayer<AvatarRenderState, PlayerMod
         hat.setupAnim(state);
         poseStack.pushPose();
         getParentModel().head.translateAndRotate(poseStack);
-        render(hat, TEXTURE, poseStack, collector, light, state,
+        coloredCutoutModelCopyLayerRender(hat, TEXTURE, poseStack, collector, light,
                 GiddykVisualsClient.chinHatColor(), OverlayTexture.NO_OVERLAY);
         poseStack.popPose();
     }
