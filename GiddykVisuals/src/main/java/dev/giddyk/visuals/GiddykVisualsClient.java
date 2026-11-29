@@ -248,7 +248,6 @@ public final class GiddykVisualsClient implements ClientModInitializer {
             level.addParticle(flash, x, y, z,
                     Math.cos(angle) * 0.012, 0.018, Math.sin(angle) * 0.012);
         }
-        level.addParticle(ParticleTypes.FLASH, center.x, center.y, center.z, 0.0, 0.0, 0.0);
     }
 
     private static DustParticleOptions particleDust(float scale, int index, int count) {
