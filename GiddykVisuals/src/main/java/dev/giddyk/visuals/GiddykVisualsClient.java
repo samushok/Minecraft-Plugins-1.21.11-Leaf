@@ -235,14 +235,32 @@ public final class GiddykVisualsClient implements ClientModInitializer {
                 }
             }
         }
-        // A second, smaller vertical burst makes the hit read clearly from different angles.
-        for (int i = 0; i < 8; i++) {
-            double angle = Math.PI * 2.0 * i / 8.0;
-            DustParticleOptions dust = particleDust(0.9f, i, 8);
-            level.addParticle(dust, center.x + Math.cos(angle) * radius * 0.48,
-                    center.y + (i % 2 == 0 ? 0.34 : -0.22),
-                    center.z + Math.sin(angle) * radius * 0.48,
-                    Math.cos(angle) * 0.012 * speed, 0.018 * speed, Math.sin(angle) * 0.012 * speed);
+        // A layered cross-shaped flash adds a readable center highlight to the particle burst.
+        for (int i = 0; i < 12; i++) {
+            double angle = Math.PI * 2.0 * i / 12.0;
+            double ring = radius * (i % 2 == 0 ? 0.42 : 0.68);
+            double x = center.x + Math.cos(angle) * ring;
+            double y = center.y + Math.sin(angle * 2.0) * 0.16;
+            double z = center.z + Math.sin(angle) * ring;
+            DustParticleOptions accent = particleDust(i % 3 == 0 ? 1.25f : 0.82f, i, 12);
+            level.addParticle(accent, x, y, z,
+                    Math.cos(angle) * 0.018 * speed, 0.012 * speed,
+                    Math.sin(angle) * 0.018 * speed);
+            if (i % 3 == 0) {
+                level.addParticle(ParticleTypes.END_ROD, x, y + 0.045, z,
+                        Math.cos(angle) * 0.009 * speed, 0.022 * speed,
+                        Math.sin(angle) * 0.009 * speed);
+            }
+        }
+        // A short vertical sparkle column gives the impact depth from side and front views.
+        for (int i = 0; i < 7; i++) {
+            double y = center.y - 0.28 + i * 0.095;
+            double angle = i * 2.399963229728653;
+            double r = radius * (0.18 + (i % 3) * 0.08);
+            level.addParticle(particleDust(0.72f + (i % 2) * 0.28f, i, 7),
+                    center.x + Math.cos(angle) * r, y, center.z + Math.sin(angle) * r,
+                    Math.cos(angle) * 0.008 * speed, 0.014 * speed,
+                    Math.sin(angle) * 0.008 * speed);
         }
     }
 
