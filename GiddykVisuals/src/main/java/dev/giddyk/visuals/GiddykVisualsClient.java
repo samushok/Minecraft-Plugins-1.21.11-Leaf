@@ -73,7 +73,15 @@ public final class GiddykVisualsClient implements ClientModInitializer {
     }
 
     private static void tickVisuals(Minecraft client) {
-        if (client.player == null || client.level == null || client.screen != null) {
+        if (client.player == null || client.level == null) {
+            clearTargetGlow();
+            MOVEMENT_PATH.clear();
+            JUMP_RINGS.clear();
+            wasOnGround = true;
+            lastTrailMovementTick = 0;
+            return;
+        }
+        if (client.screen != null) {
             clearTargetGlow();
             return;
         }
