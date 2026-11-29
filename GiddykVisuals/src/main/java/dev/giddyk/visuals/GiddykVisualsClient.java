@@ -1,6 +1,7 @@
 package dev.giddyk.visuals;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import org.lwjgl.glfw.GLFW;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
@@ -29,7 +30,7 @@ public final class GiddykVisualsClient implements ClientModInitializer {
             new KeyMapping(
                     "key.giddyk_visuals.open_menu",
                     InputConstants.Type.KEYSYM,
-                    InputConstants.KEY_RIGHT_CONTROL,
+                    GLFW.GLFW_KEY_RIGHT_CONTROL,
                     CATEGORY
             )
     );
