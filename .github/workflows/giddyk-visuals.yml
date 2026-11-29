@@ -1,5 +1,9 @@
 name: Build Giddyk Visuals
 
+concurrency:
+  group: giddyk-visuals-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
     paths:
