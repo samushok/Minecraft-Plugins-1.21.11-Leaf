@@ -41,6 +41,7 @@ public final class VisualFeatureSettings {
     public static double hitParticleSpeed = 1.0;
     public static int hitParticleColor = 0;
     public static int hitColorStyle = 0;
+    public static int hitSoundStyle = 0;
 
     public static void load() {
         Properties p = new Properties();
@@ -73,6 +74,7 @@ public final class VisualFeatureSettings {
         hitParticleSpeed = decimal(p, "hitParticleSpeed", 1.0, 0.25, 3.0);
         hitParticleColor = style(p, "hitParticleColor", 4);
         hitColorStyle = style(p, "hitColorStyle", 4);
+        hitSoundStyle = style(p, "hitSoundStyle", 4);
 
         EXTRA.clear();
         for (String feature : EXTRA_FEATURES) {
@@ -136,6 +138,7 @@ public final class VisualFeatureSettings {
     public static int cycleStyle(String feature) {
         return switch (feature) {
             case "Hit Color" -> hitColorStyle = (hitColorStyle + 1) % 4;
+            case "HitSound" -> hitSoundStyle = (hitSoundStyle + 1) % 4;
             case "Trails" -> trailsStyle = (trailsStyle + 1) % 3;
             case "Jump Circles" -> jumpCirclesStyle = (jumpCirclesStyle + 1) % 3;
             case "Ambient Particles" -> ambienceStyle = (ambienceStyle + 1) % 3;
@@ -171,6 +174,7 @@ public final class VisualFeatureSettings {
         p.setProperty("hitParticleSpeed", Double.toString(hitParticleSpeed));
         p.setProperty("hitParticleColor", Integer.toString(hitParticleColor));
         p.setProperty("hitColorStyle", Integer.toString(hitColorStyle));
+        p.setProperty("hitSoundStyle", Integer.toString(hitSoundStyle));
         for (Map.Entry<String, Boolean> entry : EXTRA.entrySet()) {
             p.setProperty(featureKey(entry.getKey()), Boolean.toString(entry.getValue()));
         }
