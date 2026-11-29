@@ -39,6 +39,7 @@ public final class GiddykVisualsClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        VisualFeatureSettings.load();
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (OPEN_MENU.consumeClick()) {
                 client.setScreen(new GiddykVisualsScreen());
@@ -109,6 +110,18 @@ public final class GiddykVisualsClient implements ClientModInitializer {
                     player.getY() + player.getBbHeight() + 0.16,
                     player.getZ() + Math.sin(angle) * radius,
                     0.0, 0.0, 0.0
+            );
+        }
+
+        // Cape trail: a lightweight flying-only particle accent; no remote cape texture is installed.
+        if (VisualFeatureSettings.capeTrail && player.isFallFlying() && ticks % 3 == 0) {
+            var movement = player.getDeltaMovement();
+            level.addParticle(
+                    ParticleTypes.PORTAL,
+                    player.getX() - movement.x * 1.4,
+                    player.getY() + 0.95,
+                    player.getZ() - movement.z * 1.4,
+                    0.0, 0.01, 0.0
             );
         }
 
