@@ -45,7 +45,7 @@ public final class VisualFeatureSettings {
     }
     private static int style(Properties p, String key) {
         try {
-            return Math.floorMod(Integer.parseInt(p.getProperty(key, "0")), 3);
+            return Math.floorMod(Integer.parseInt(p.getProperty(key, "0")), key.equals("particlesStyle") ? 9 : 3);
         } catch (NumberFormatException ignored) {
             return 0;
         }
