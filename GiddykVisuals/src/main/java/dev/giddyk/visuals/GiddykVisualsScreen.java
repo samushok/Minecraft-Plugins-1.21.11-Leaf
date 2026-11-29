@@ -4,108 +4,250 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import java.util.function.BooleanSupplier;
-import java.util.function.Consumer;
-import java.util.function.IntSupplier;
-import java.util.function.IntConsumer;
 
 public final class GiddykVisualsScreen extends Screen {
+    private static final String[][] COLUMNS = {
+            {"Blink", "Chams", "China Hat", "Custom Crystals", "Dog", "Ghost Nimb",
+                    "Hands", "Hit Bubbles", "Hit Color", "HitBox", "Jump Circles", "Target Render", "Trails"},
+            {"Bad Trip", "BlockHighLight", "Bright", "CrystalColor", "Custom Fog", "Custom Weather",
+                    "Item Physics", "Sky Color", "WaveEffect", "World Time"},
+            {"Ambient Particles", "Arrows Particle", "Block Particle", "Damage Particle", "Hit Particles",
+                    "Jump Particles", "Kill Effect", "Particle Trail", "Pearl Particle", "Roll Particle"},
+            {"AM Talisman", "Armor Durability", "Arrows", "AspectRatio", "Cape", "Cursor Trail",
+                    "Dynamic Island", "FT Talisman", "Fake Player", "HitSound"},
+            {"Config Manager", "Custom Loading Screen", "Friends Manager", "Globals", "GuiSounds",
+                    "Interface", "Language", "LiquidGlass", "NameProtect", "NoRender"}
+    };
+    private static final String[] HEADERS = {"Visual", "World", "Particles", "Utils", "Client"};
+    private static final int GAP = 7;
+    private int columnWidth;
+    private int rowHeight;
+    private int panelTop;
+    private int panelBottom;
+
     public GiddykVisualsScreen() {
         super(Component.literal("Giddyk Visuals"));
     }
 
     @Override
     protected void init() {
-        int panelWidth = 390;
-        int left = (this.width - panelWidth) / 2;
-        int top = Math.max(18, (this.height - 266) / 2);
-        int toggleX = left + 20;
-        int styleX = left + 250;
-        int y = top + 57;
-        int row = 25;
-
-        addToggle("Particles", () -> VisualFeatureSettings.particles,
-                value -> VisualFeatureSettings.particles = value, toggleX, y);
-        addStyle(() -> VisualFeatureSettings.particlesStyle,
-                value -> VisualFeatureSettings.particlesStyle = value, styleX, y, "Neon diamonds / Crit shards / Enchanted stars / Electric / Firework / Soul flame / Sparkles / Notes / Heavy impact");
-
-        addToggle("Trails", () -> VisualFeatureSettings.trails,
-                value -> VisualFeatureSettings.trails = value, toggleX, y + row);
-        addStyle(() -> VisualFeatureSettings.trailsStyle,
-                value -> VisualFeatureSettings.trailsStyle = value, styleX, y + row, "ORANGE / AQUA / BLUE");
-
-        addToggle("Ambience", () -> VisualFeatureSettings.ambience,
-                value -> VisualFeatureSettings.ambience = value, toggleX, y + row * 2);
-        addStyle(() -> VisualFeatureSettings.ambienceStyle,
-                value -> VisualFeatureSettings.ambienceStyle = value, styleX, y + row * 2, "RED / PINK / LIME");
-
-        addToggle("Jump Circles", () -> VisualFeatureSettings.jumpCircles,
-                value -> VisualFeatureSettings.jumpCircles = value, toggleX, y + row * 3);
-        addStyle(() -> VisualFeatureSettings.jumpCirclesStyle,
-                value -> VisualFeatureSettings.jumpCirclesStyle = value, styleX, y + row * 3, "BLUE / CYAN / VIOLET");
-
-        addToggle("Chin Hat", () -> VisualFeatureSettings.chinHat,
-                value -> VisualFeatureSettings.chinHat = value, toggleX, y + row * 4);
-        addStyle(() -> VisualFeatureSettings.chinHatStyle,
-                value -> VisualFeatureSettings.chinHatStyle = value, styleX, y + row * 4, "UMBRELLA / CAP / LIGHT");
-
-        addToggle("Cape", () -> VisualFeatureSettings.cape,
-                value -> VisualFeatureSettings.cape = value, toggleX, y + row * 5);
-
-        addToggle("Targeting Highlight", () -> VisualFeatureSettings.targeting,
-                value -> VisualFeatureSettings.targeting = value, toggleX, y + row * 6);
-        addStyle(() -> VisualFeatureSettings.targetingStyle,
-                value -> VisualFeatureSettings.targetingStyle = value, styleX, y + row * 6, "CYAN / PINK / BLUE");
-
-        addRenderableWidget(Button.builder(Component.literal("Done"), button -> onClose())
-                .bounds(left + 20, y + row * 7 + 5, panelWidth - 40, 20).build());
+        columnWidth = Math.min(124, Math.max(50, (this.width - 28 - GAP * 4) / 5));
+        rowHeight = Math.max(12, Math.min(17, (this.height - 76) / 13));
+        int panelHeight = 25 + rowHeight * 13 + 5;
+        panelTop = Math.max(22, (this.height - panelHeight) / 2);
+        panelBottom = panelTop + panelHeight;
     }
 
-    private void addToggle(String label, BooleanSupplier getter, Consumer<Boolean> setter, int x, int y) {
-        addRenderableWidget(Button.builder(toggleLabel(label, getter.getAsBoolean()), button -> {
-            boolean enabled = !getter.getAsBoolean();
-            setter.accept(enabled);
-            VisualFeatureSettings.save();
-            button.setMessage(toggleLabel(label, enabled));
-            GiddykVisualsClient.notifyToggle(label, enabled);
-        }).bounds(x, y, 210, 20).build());
+    private int totalWidth() {
+        return columnWidth * 5 + GAP * 4;
     }
 
-    private void addStyle(IntSupplier getter, IntConsumer setter, int x, int y, String variants) {
-        addRenderableWidget(Button.builder(styleLabel(getter.getAsInt()), button -> {
-            int next = (getter.getAsInt() + 1) % 3;
-            setter.accept(next);
-            VisualFeatureSettings.save();
-            button.setMessage(styleLabel(next));
-        }).bounds(x, y, 120, 20)
-                .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(variants)))
-                .build());
+    private int left() {
+        return (this.width - totalWidth()) / 2;
     }
 
-    private static Component styleLabel(int style) {
-        return Component.literal("Style " + (style + 1) + "  ›");
-    }
-
-    private static Component toggleLabel(String label, boolean enabled) {
-        return Component.literal(label + ": " + (enabled ? "ON" : "OFF"));
+    private String fit(String value, int maxWidth) {
+        String result = value;
+        while (!result.isEmpty() && this.font.width(result) > maxWidth) {
+            result = result.substring(0, result.length() - 1);
+        }
+        if (!result.equals(value) && result.length() > 1) result = result.substring(0, result.length() - 1) + "…";
+        return result;
     }
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
-        graphics.fill(0, 0, this.width, this.height, 0xD9080C16);
-        int panelWidth = 390, panelHeight = 266;
-        int left = (this.width - panelWidth) / 2;
-        int top = (this.height - panelHeight) / 2;
-        graphics.fill(left, top, left + panelWidth, top + panelHeight, 0xF0182030);
-        graphics.fill(left, top, left + panelWidth, top + 3, 0xFF58DDF4);
-        graphics.drawCenteredString(this.font, this.title, this.width / 2, top + 15, 0xFFFFFFFF);
-        graphics.drawCenteredString(this.font, "Original-style effects  •  Right Ctrl",
-                this.width / 2, top + 33, 0xFF9FB6CA);
+        graphics.fill(0, 0, this.width, this.height, 0x26000000);
+        graphics.drawString(this.font, "GIDDYK VISUALS", 12, 9, 0xFF63E3DE);
+        graphics.drawString(this.font, "LEFT CLICK: TOGGLE   •   RIGHT CLICK: OPTIONS", 12, 19, 0xFFB1C5C8);
+
+        int startX = left();
+        for (int column = 0; column < COLUMNS.length; column++) {
+            int x = startX + column * (columnWidth + GAP);
+            graphics.fill(x - 1, panelTop - 1, x + columnWidth + 1, panelBottom + 1, 0x7058D5D0);
+            graphics.fill(x, panelTop, x + columnWidth, panelBottom, 0xB5091115);
+            graphics.fill(x, panelTop, x + columnWidth, panelTop + 22, 0xC91B292D);
+            graphics.fill(x, panelTop + 21, x + columnWidth, panelTop + 22, 0xFF52CBC6);
+            graphics.drawString(this.font, HEADERS[column], x + 7, panelTop + 7, 0xFFFFFFFF);
+
+            for (int row = 0; row < COLUMNS[column].length; row++) {
+                int y = panelTop + 25 + row * rowHeight;
+                boolean hovered = mouseX >= x && mouseX < x + columnWidth
+                        && mouseY >= y && mouseY < y + rowHeight;
+                if (hovered) graphics.fill(x + 2, y, x + columnWidth - 2, y + rowHeight, 0x553B9F9C);
+                String feature = COLUMNS[column][row];
+                boolean enabled = VisualFeatureSettings.enabled(feature);
+                int labelColor = enabled ? 0xFFF0FFFF : 0xFFD0D9DA;
+                graphics.drawString(this.font, fit(feature, columnWidth - 24), x + 6, y + 3, labelColor);
+                String mark = enabled ? "✓" : "·";
+                graphics.drawString(this.font, mark, x + columnWidth - 13, y + 3,
+                        enabled ? 0xFF55E0C7 : 0xFF76898C);
+            }
+        }
         super.render(graphics, mouseX, mouseY, delta);
     }
 
     @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        int startX = left();
+        if (button == 0 || button == 1) {
+            for (int column = 0; column < COLUMNS.length; column++) {
+                int x = startX + column * (columnWidth + GAP);
+                if (mouseX < x || mouseX >= x + columnWidth
+                        || mouseY < panelTop + 25 || mouseY >= panelBottom) continue;
+                int row = (int) ((mouseY - (panelTop + 25)) / rowHeight);
+                if (row < 0 || row >= COLUMNS[column].length) return true;
+                String feature = COLUMNS[column][row];
+                if (button == 1 && "Target Render".equals(feature)) {
+                    this.minecraft.setScreen(new TargetEspSettingsScreen(this));
+                    return true;
+                }
+                if (button == 1 && "Hit Particles".equals(feature)) {
+                    this.minecraft.setScreen(new HitParticlesSettingsScreen(this));
+                    return true;
+                }
+                boolean enabled = !VisualFeatureSettings.enabled(feature);
+                VisualFeatureSettings.setEnabled(feature, enabled);
+                VisualFeatureSettings.save();
+                GiddykVisualsClient.notifyToggle(feature, enabled);
+                return true;
+            }
+        }
+        return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    @Override
     public void onClose() {
+        VisualFeatureSettings.save();
         if (this.minecraft != null) this.minecraft.setScreen(null);
+    }
+
+    private static final class TargetEspSettingsScreen extends Screen {
+        private final Screen parent;
+        private Button durationButton;
+        private Button colorButton;
+        private Button boxButton;
+        private Button distanceButton;
+
+        private TargetEspSettingsScreen(Screen parent) {
+            super(Component.literal("Target Render"));
+            this.parent = parent;
+        }
+
+        @Override
+        protected void init() {
+            int x = this.width / 2 - 105;
+            int y = this.height / 2 - 58;
+            durationButton = addRenderableWidget(Button.builder(durationText(), b -> {
+                VisualFeatureSettings.targetEspDurationSeconds =
+                        VisualFeatureSettings.targetEspDurationSeconds % 30 + 1;
+                VisualFeatureSettings.save();
+                b.setMessage(durationText());
+            }).bounds(x, y, 210, 20).build());
+            colorButton = addRenderableWidget(Button.builder(colorText(), b -> {
+                VisualFeatureSettings.targetEspColor = (VisualFeatureSettings.targetEspColor + 1) % 4;
+                VisualFeatureSettings.save();
+                b.setMessage(colorText());
+            }).bounds(x, y + 26, 210, 20).build());
+            boxButton = addRenderableWidget(Button.builder(boxText(), b -> {
+                VisualFeatureSettings.targetEspShowBox = !VisualFeatureSettings.targetEspShowBox;
+                VisualFeatureSettings.save();
+                b.setMessage(boxText());
+            }).bounds(x, y + 52, 210, 20).build());
+            distanceButton = addRenderableWidget(Button.builder(distanceText(), b -> {
+                VisualFeatureSettings.targetEspShowDistance = !VisualFeatureSettings.targetEspShowDistance;
+                VisualFeatureSettings.save();
+                b.setMessage(distanceText());
+            }).bounds(x, y + 78, 210, 20).build());
+            addRenderableWidget(Button.builder(Component.literal("Done"), b -> this.minecraft.setScreen(parent))
+                    .bounds(x, y + 108, 210, 20).build());
+        }
+
+        private static Component durationText() {
+            return Component.literal("Display Time: " + VisualFeatureSettings.targetEspDurationSeconds + "s");
+        }
+        private static Component colorText() {
+            return Component.literal("ESP Color: " + new String[]{"Cyan", "Pink", "Blue", "Rainbow"}[VisualFeatureSettings.targetEspColor]);
+        }
+        private static Component boxText() {
+            return Component.literal("Bounding Box: " + (VisualFeatureSettings.targetEspShowBox ? "ON" : "OFF"));
+        }
+        private static Component distanceText() {
+            return Component.literal("Show Distance: " + (VisualFeatureSettings.targetEspShowDistance ? "ON" : "OFF"));
+        }
+
+        @Override
+        public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+            graphics.fill(0, 0, this.width, this.height, 0xA9091118);
+            int x = this.width / 2 - 120, y = this.height / 2 - 82;
+            graphics.fill(x, y, x + 240, y + 174, 0xE5101B22);
+            graphics.fill(x, y, x + 240, y + 3, 0xFF52CBC6);
+            graphics.drawCenteredString(this.font, "TARGET RENDER SETTINGS", this.width / 2, y + 13, 0xFFFFFFFF);
+            graphics.drawCenteredString(this.font, "Right-click Target Render to open", this.width / 2, y + 29, 0xFF9FB6CA);
+            super.render(graphics, mouseX, mouseY, delta);
+        }
+    }
+
+    private static final class HitParticlesSettingsScreen extends Screen {
+        private final Screen parent;
+
+        private HitParticlesSettingsScreen(Screen parent) {
+            super(Component.literal("Hit Particles"));
+            this.parent = parent;
+        }
+
+        @Override
+        protected void init() {
+            int x = this.width / 2 - 105;
+            int y = this.height / 2 - 48;
+            addRenderableWidget(Button.builder(styleText(), b -> {
+                VisualFeatureSettings.particlesStyle = (VisualFeatureSettings.particlesStyle + 1) % 9;
+                VisualFeatureSettings.save();
+                b.setMessage(styleText());
+            }).bounds(x, y, 210, 20).build());
+            addRenderableWidget(Button.builder(countText(), b -> {
+                VisualFeatureSettings.hitParticleCount += 4;
+                if (VisualFeatureSettings.hitParticleCount > 64) VisualFeatureSettings.hitParticleCount = 8;
+                VisualFeatureSettings.save();
+                b.setMessage(countText());
+            }).bounds(x, y + 26, 210, 20).build());
+            addRenderableWidget(Button.builder(speedText(), b -> {
+                VisualFeatureSettings.hitParticleSpeed += 0.25;
+                if (VisualFeatureSettings.hitParticleSpeed > 3.0) VisualFeatureSettings.hitParticleSpeed = 0.25;
+                VisualFeatureSettings.save();
+                b.setMessage(speedText());
+            }).bounds(x, y + 52, 210, 20).build());
+            addRenderableWidget(Button.builder(particleColorText(), b -> {
+                VisualFeatureSettings.hitParticleColor = (VisualFeatureSettings.hitParticleColor + 1) % 4;
+                VisualFeatureSettings.save();
+                b.setMessage(particleColorText());
+            }).bounds(x, y + 78, 210, 20).build());
+            addRenderableWidget(Button.builder(Component.literal("Done"), b -> this.minecraft.setScreen(parent))
+                    .bounds(x, y + 108, 210, 20).build());
+        }
+
+        private static Component styleText() {
+            return Component.literal("Preset: " + (VisualFeatureSettings.particlesStyle + 1) + " / 9");
+        }
+        private static Component countText() {
+            return Component.literal("Particle Count: " + VisualFeatureSettings.hitParticleCount);
+        }
+        private static Component speedText() {
+            return Component.literal(String.format(java.util.Locale.ROOT, "Particle Speed: %.2fx", VisualFeatureSettings.hitParticleSpeed));
+        }
+        private static Component particleColorText() {
+            return Component.literal("Color: " + new String[]{"Style Default", "Cyan", "Pink", "Rainbow"}[VisualFeatureSettings.hitParticleColor]);
+        }
+
+        @Override
+        public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+            graphics.fill(0, 0, this.width, this.height, 0xA9091118);
+            int x = this.width / 2 - 120, y = this.height / 2 - 82;
+            graphics.fill(x, y, x + 240, y + 174, 0xE5101B22);
+            graphics.fill(x, y, x + 240, y + 3, 0xFF52CBC6);
+            graphics.drawCenteredString(this.font, "HIT PARTICLES SETTINGS", this.width / 2, y + 13, 0xFFFFFFFF);
+            graphics.drawCenteredString(this.font, "Right-click Hit Particles to open", this.width / 2, y + 29, 0xFF9FB6CA);
+            super.render(graphics, mouseX, mouseY, delta);
+        }
     }
 }
