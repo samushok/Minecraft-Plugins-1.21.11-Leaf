@@ -59,3 +59,8 @@ The main screen follows the supplied preview layout with five translucent column
 ## Current implementation scope
 
 The five-column interface includes the recovered feature names as configuration entries. Not every entry has its original visual implementation yet: several names currently persist as menu toggles while their effect backend is still to be rebuilt. The working effects in this revision are the local-player ambience tint, jump rings, chin hat, movement trails, cape layer, hit particles, and the current Target Render overlay/box. This distinction is intentional so the menu does not imply that an unfinished feature is already functional.
+
+
+## Additional style controls
+
+Right-click **Trails**, **Jump Circles**, **Ambient Particles**, or **China Hat** in the main menu to cycle its three saved visual styles. Right-click **Target Render** and **Hit Particles** to open their detailed settings panels. Left-click continues to enable or disable a feature.
