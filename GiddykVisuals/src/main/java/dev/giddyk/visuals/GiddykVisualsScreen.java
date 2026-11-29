@@ -114,8 +114,9 @@ public final class GiddykVisualsScreen extends Screen {
                     int style = VisualFeatureSettings.cycleStyle(feature);
                     if (style >= 0) {
                         VisualFeatureSettings.save();
+                        int styleCount = "Hit Color".equals(feature) ? 4 : 3;
                         this.minecraft.player.displayClientMessage(
-                                Component.literal(feature + " style: " + (style + 1) + " / 3"), true);
+                                Component.literal(feature + " style: " + (style + 1) + " / " + styleCount), true);
                         return true;
                     }
                 }
