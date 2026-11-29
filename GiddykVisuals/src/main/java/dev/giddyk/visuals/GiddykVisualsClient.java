@@ -178,6 +178,42 @@ public final class GiddykVisualsClient implements ClientModInitializer {
         } else if (glowingTarget != null) {
             glowingTarget.setGlowingTag(true);
         }
+        if (glowingTarget != null && tick % 3 == 0 && client.level instanceof ClientLevel level) {
+            spawnTargetFrame(level, glowingTarget);
+        }
+    }
+
+    private static void spawnTargetFrame(ClientLevel level, Entity target) {
+        var box = target.getBoundingBox();
+        double minX = box.minX - 0.025, maxX = box.maxX + 0.025;
+        double minY = box.minY + 0.025, maxY = box.maxY - 0.025;
+        double minZ = box.minZ - 0.025, maxZ = box.maxZ + 0.025;
+        DustParticleOptions dust = targetDust(0.72f);
+        double[][] corners = {
+                {minX, minY, minZ}, {maxX, minY, minZ},
+                {minX, minY, maxZ}, {maxX, minY, maxZ},
+                {minX, maxY, minZ}, {maxX, maxY, minZ},
+                {minX, maxY, maxZ}, {maxX, maxY, maxZ}
+        };
+        for (double[] corner : corners) {
+            level.addParticle(dust, corner[0], corner[1], corner[2], 0.0, 0.008, 0.0);
+        }
+        for (int i = 1; i <= 4; i++) {
+            double t = i / 5.0;
+            level.addParticle(dust, minX + (maxX - minX) * t, maxY, minZ, 0.0, 0.008, 0.0);
+            level.addParticle(dust, maxX, maxY, minZ + (maxZ - minZ) * t, 0.0, 0.008, 0.0);
+            level.addParticle(dust, maxX - (maxX - minX) * t, maxY, maxZ, 0.0, 0.008, 0.0);
+            level.addParticle(dust, minX, maxY, maxZ - (maxZ - minZ) * t, 0.0, 0.008, 0.0);
+        }
+    }
+
+    private static DustParticleOptions targetDust(float scale) {
+        int color = switch (Math.floorMod(VisualFeatureSettings.targetingStyle, 3)) {
+            case 0 -> 0xFF39F4FF;
+            case 1 -> 0xFFFF38B8;
+            default -> 0xFF416CFF;
+        };
+        return new DustParticleOptions(color, scale);
     }
 
     private static void clearTargetGlow() {
