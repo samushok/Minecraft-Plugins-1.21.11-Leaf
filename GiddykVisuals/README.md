@@ -8,11 +8,11 @@ This revision replaces the placeholder particle effects from the first draft wit
 
 - **Ambience** — full-screen color tint, with red, pink and lime variants.
 - **Jump Circles** — expanding glowing ring outlines at the player's takeoff point, with blue, cyan and violet variants.
-- **Chin Hat** — an actual head-attached 3D model. Two umbrella-style hat palettes and a red cap model are available.
+- **Chin Hat** — an actual head-attached 3D model rendered only on the local player. The umbrella silhouette uses a stepped canopy mesh; the red cap is a separate shape.
 - **Targeting** — the entity under the crosshair receives the vanilla outline plus palette-matched corner/edge particles.
 - **Trails** — a short motion-following colored particle trace behind the local player, with orange, aqua and blue variants.
 - **Particles** — colored bursts around the entity when the local player attacks it, with pink, cyan and red variants.
-- **Cape** — a custom animated player cape model using the cape texture supplied in the original archive.
+- **Cape** — a custom animated player cape model using the cape texture supplied in the original archive. It now respects the player's cape visibility setting and is rendered only on the local player.
 
 Press Right Ctrl to open the settings. All visual toggles and style selections are client-side and saved in `config/giddyk-visuals.properties`. Features can be toggled independently. Features with original color/style variants have a three-style selector. Settings are saved to the config directory as giddyk-visuals.properties.
 
@@ -24,7 +24,7 @@ The old mixin manifest also hooks HUD, keyboard/mouse, living-entity rendering, 
 
 ## Fidelity limitations
 
-This is now a source-informed rebuild rather than the previous set of generic effects, but it is not an exact byte-for-byte port. The old custom shaders, exact targeting distortion, exact particle/trail geometry, exact hat geometry and any protected armor/elytra/held-item features still need un-obfuscated source or clear in-game reference footage to reproduce exactly. The cape uses the actual supplied texture and the 1.21.11 player cape model.
+This is now a source-informed rebuild rather than the previous set of generic effects. The local-player cosmetic rules and world-transition cleanup have also been tightened, but it is not an exact byte-for-byte port. The old custom shaders, exact targeting distortion, exact particle/trail geometry, exact hat geometry and any protected armor/elytra/held-item features still need un-obfuscated source or clear in-game reference footage to reproduce exactly. The cape uses the actual supplied texture and the 1.21.11 player cape model.
 
 The original archive's manifest declares CC0-1.0. Discord RPC and the Windows native DLL are not included.
 
