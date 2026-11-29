@@ -131,6 +131,16 @@ public final class VisualFeatureSettings {
             return fallback;
         }
     }
+    public static int cycleStyle(String feature) {
+        return switch (feature) {
+            case "Trails" -> trailsStyle = (trailsStyle + 1) % 3;
+            case "Jump Circles" -> jumpCirclesStyle = (jumpCirclesStyle + 1) % 3;
+            case "Ambient Particles" -> ambienceStyle = (ambienceStyle + 1) % 3;
+            case "China Hat" -> chinHatStyle = (chinHatStyle + 1) % 3;
+            default -> -1;
+        };
+    }
+
     private static String featureKey(String name) {
         return "feature." + name.toLowerCase().replace(' ', '_');
     }
