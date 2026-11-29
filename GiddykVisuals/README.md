@@ -14,7 +14,7 @@ This revision replaces the placeholder particle effects from the first draft wit
 - **Particles** — colored bursts around the entity when the local player attacks it, with pink, cyan and red variants.
 - **Cape** — a custom animated player cape model using the cape texture supplied in the original archive.
 
-Press Right Ctrl to open the settings. Features can be toggled independently. Features with original color/style variants have a three-style selector. Settings are saved to the config directory as giddyk-visuals.properties.
+Press Right Ctrl to open the settings. All visual toggles and style selections are client-side and saved in `config/giddyk-visuals.properties`. Features can be toggled independently. Features with original color/style variants have a three-style selector. Settings are saved to the config directory as giddyk-visuals.properties.
 
 ## What was recovered from the archive
 
