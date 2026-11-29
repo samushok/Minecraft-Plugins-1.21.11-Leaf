@@ -67,6 +67,7 @@ public final class GiddykVisualsClient implements ClientModInitializer {
                     targetEspTarget = target;
                 }
                 if (VisualFeatureSettings.particles) spawnHitBurst(level, entity);
+                if (VisualFeatureSettings.enabled("Hit Color")) spawnHitColor(level, entity);
             }
             return InteractionResult.PASS;
         });
@@ -215,6 +216,27 @@ public final class GiddykVisualsClient implements ClientModInitializer {
                     center.z + Math.sin(angle) * radius * 0.48,
                     Math.cos(angle) * 0.012 * speed, 0.018 * speed, Math.sin(angle) * 0.012 * speed);
         }
+    }
+
+    private static void spawnHitColor(ClientLevel level, Entity entity) {
+        Vec3 center = entity.position().add(0.0, entity.getBbHeight() * 0.52, 0.0);
+        double radius = Math.max(0.32, entity.getBbWidth() * 0.78);
+        int color = switch (Math.floorMod(VisualFeatureSettings.hitColorStyle, 4)) {
+            case 0 -> 0xFFFF3B4F;
+            case 1 -> 0xFF39E8FF;
+            case 2 -> 0xFFFF4BC8;
+            default -> rainbowColor(0.12f);
+        };
+        DustParticleOptions flash = new DustParticleOptions(color, 1.35f);
+        for (int i = 0; i < 20; i++) {
+            double angle = Math.PI * 2.0 * i / 20.0;
+            double x = center.x + Math.cos(angle) * radius;
+            double z = center.z + Math.sin(angle) * radius;
+            double y = center.y + Math.sin(angle * 2.0) * 0.18;
+            level.addParticle(flash, x, y, z,
+                    Math.cos(angle) * 0.012, 0.018, Math.sin(angle) * 0.012);
+        }
+        level.addParticle(ParticleTypes.FLASH, center.x, center.y, center.z, 0.0, 0.0, 0.0);
     }
 
     private static DustParticleOptions particleDust(float scale, int index, int count) {
