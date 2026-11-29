@@ -141,13 +141,37 @@ public final class GiddykVisualsClient implements ClientModInitializer {
             while (iterator.hasNext()) {
                 JumpRing ring = iterator.next();
                 ring.age++;
-                double radius = 0.35 + ring.age * 0.105;
-                double y = ring.y + ring.age * 0.001;
-                DustParticleOptions dust = jumpDust(0.72f);
-                for (int i = 0; i < 56; i++) {
-                    double angle = Math.PI * 2.0 * i / 56.0;
-                    level.addParticle(dust, ring.x + Math.cos(angle) * radius, y,
-                            ring.z + Math.sin(angle) * radius, 0.0, 0.003, 0.0);
+                double progress = ring.age / 13.0;
+                double radius = 0.28 + ring.age * 0.105;
+                double innerRadius = radius * 0.62;
+                double y = ring.y + ring.age * 0.0015;
+                DustParticleOptions outerDust = jumpDust(0.78f);
+                DustParticleOptions innerDust = jumpDust(0.48f);
+
+                // Two concentric luminous rings create a layered shockwave instead of a single dotted circle.
+                for (int i = 0; i < 40; i++) {
+                    double angle = Math.PI * 2.0 * i / 40.0;
+                    double wobble = 1.0 + Math.sin(angle * 6.0 + ring.age * 0.42) * 0.035;
+                    level.addParticle(outerDust,
+                            ring.x + Math.cos(angle) * radius * wobble, y,
+                            ring.z + Math.sin(angle) * radius * wobble, 0.0, 0.004, 0.0);
+                }
+                for (int i = 0; i < 24; i++) {
+                    double angle = Math.PI * 2.0 * i / 24.0 - ring.age * 0.045;
+                    level.addParticle(innerDust,
+                            ring.x + Math.cos(angle) * innerRadius, y + 0.006,
+                            ring.z + Math.sin(angle) * innerRadius, 0.0, 0.002, 0.0);
+                }
+                // Eight brighter accents give the ring a crisp, star-like rhythm.
+                if (ring.age <= 8) {
+                    for (int i = 0; i < 8; i++) {
+                        double angle = Math.PI * 2.0 * i / 8.0 + ring.age * 0.08;
+                        double r = radius * (0.82 + progress * 0.12);
+                        level.addParticle(ParticleTypes.END_ROD,
+                                ring.x + Math.cos(angle) * r, y + 0.018,
+                                ring.z + Math.sin(angle) * r,
+                                Math.cos(angle) * 0.006, 0.012, Math.sin(angle) * 0.006);
+                    }
                 }
                 if (ring.age >= 13) iterator.remove();
             }
