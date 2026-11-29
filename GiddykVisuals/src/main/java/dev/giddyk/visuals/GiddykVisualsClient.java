@@ -1,180 +1,224 @@
 package dev.giddyk.visuals;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import org.lwjgl.glfw.GLFW;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.rendering.v1.EntityModelLayerRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.client.model.geom.ModelLayerLocation;
+import net.minecraft.client.model.geom.ModelLayers;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.Vec3;
+import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-
-import java.util.Locale;
+import java.util.ArrayDeque;
+import java.util.Deque;
 
 public final class GiddykVisualsClient implements ClientModInitializer {
     public static final String MOD_ID = "giddyk_visuals";
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
+    public static final ModelLayerLocation CHIN_HAT_LAYER =
+            new ModelLayerLocation(Identifier.fromNamespaceAndPath(MOD_ID, "chin_hat"), "main");
 
     private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(
-            Identifier.fromNamespaceAndPath(MOD_ID, "main")
-    );
-
+            Identifier.fromNamespaceAndPath(MOD_ID, "main"));
     private static final KeyMapping OPEN_MENU = KeyBindingHelper.registerKeyBinding(
-            new KeyMapping(
-                    "key.giddyk_visuals.open_menu",
-                    InputConstants.Type.KEYSYM,
-                    GLFW.GLFW_KEY_RIGHT_CONTROL,
-                    CATEGORY
-            )
-    );
-
-    private static int ticks;
+            new KeyMapping("key.giddyk_visuals.open_menu", InputConstants.Type.KEYSYM,
+                    GLFW.GLFW_KEY_RIGHT_CONTROL, CATEGORY));
+    private static final Deque<Vec3> MOVEMENT_PATH = new ArrayDeque<>();
+    private static final Deque<JumpRing> JUMP_RINGS = new ArrayDeque<>();
+    private static Entity glowingTarget;
+    private static boolean targetWasAlreadyGlowing;
     private static boolean wasOnGround = true;
+    private static int tick;
 
     @Override
     public void onInitializeClient() {
         VisualFeatureSettings.load();
-        ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            while (OPEN_MENU.consumeClick()) {
-                client.setScreen(new GiddykVisualsScreen());
+        EntityModelLayerRegistry.registerModelLayer(CHIN_HAT_LAYER, ChinHatModel::createLayer);
+        LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {
+            if (renderer instanceof net.minecraft.client.renderer.entity.player.AvatarRenderer<?> avatarRenderer) {
+                helper.register(new ChinHatLayer(avatarRenderer, context.bakeLayer(CHIN_HAT_LAYER)));
+                helper.register(new GiddykCapeLayer(avatarRenderer, context.bakeLayer(ModelLayers.PLAYER_CAPE)));
             }
+        });
+        AttackEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
+            Minecraft client = Minecraft.getInstance();
+            if (player == client.player && world.isClientSide() && VisualFeatureSettings.particles
+                    && world instanceof ClientLevel level) {
+                spawnHitBurst(level, entity);
+            }
+            return InteractionResult.PASS;
+        });
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            while (OPEN_MENU.consumeClick()) client.setScreen(new GiddykVisualsScreen());
             tickVisuals(client);
         });
-
-        HudElementRegistry.addLast(
-                Identifier.fromNamespaceAndPath(MOD_ID, "target_info"),
-                (graphics, deltaTracker) -> renderTargetInfo(graphics)
-        );
-
-        LOGGER.info("Giddyk Visuals initialized for Minecraft 1.21.11.");
+        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(MOD_ID, "visual_overlays"),
+                (graphics, deltaTracker) -> renderAmbience(graphics));
+        LOGGER.info("Giddyk Visuals initialized. Original-style render features registered.");
     }
 
     private static void tickVisuals(Minecraft client) {
         if (client.player == null || client.level == null || client.screen != null) {
+            clearTargetGlow();
             return;
         }
-
+        tick++;
         var player = client.player;
-        var level = client.level;
-        ticks++;
+        ClientLevel level = client.level;
+        updateTargetGlow(client);
 
-        if (VisualFeatureSettings.particles && ticks % 3 == 0) {
-            double angle = ticks * 0.19;
-            double radius = 0.48;
-            level.addParticle(
-                    ParticleTypes.END_ROD,
-                    player.getX() + Math.cos(angle) * radius,
-                    player.getY() + 0.65 + Math.sin(ticks * 0.08) * 0.08,
-                    player.getZ() + Math.sin(angle) * radius,
-                    0.0, 0.015, 0.0
-            );
-        }
-
-        if (VisualFeatureSettings.trails && ticks % 2 == 0) {
-            var movement = player.getDeltaMovement();
-            double horizontalSpeedSquared = movement.x * movement.x + movement.z * movement.z;
-            if (horizontalSpeedSquared > 0.0025) {
-                level.addParticle(
-                        ParticleTypes.ENCHANT,
-                        player.getX() - movement.x * 1.35,
-                        player.getY() + 0.18,
-                        player.getZ() - movement.z * 1.35,
-                        0.0, 0.025, 0.0
-                );
+        if (VisualFeatureSettings.trails) {
+            Vec3 current = player.position().add(0.0, 0.08, 0.0);
+            Vec3 previous = MOVEMENT_PATH.peekLast();
+            if (previous == null || current.distanceToSqr(previous) > 0.018) MOVEMENT_PATH.addLast(current);
+            while (MOVEMENT_PATH.size() > 15) MOVEMENT_PATH.removeFirst();
+            if (tick % 2 == 0) {
+                int index = 0;
+                for (Vec3 point : MOVEMENT_PATH) {
+                    float scale = 0.38f + (index / 15.0f) * 0.62f;
+                    level.addParticle(trailDust(scale), point.x, point.y + 0.04, point.z, 0.0, 0.008, 0.0);
+                    index++;
+                }
             }
-        }
-
-        if (VisualFeatureSettings.ambience && ticks % 8 == 0) {
-            double phase = ticks * 0.13;
-            level.addParticle(
-                    ParticleTypes.HAPPY_VILLAGER,
-                    player.getX() + Math.sin(phase) * 1.35,
-                    player.getY() + 0.8 + Math.cos(phase * 0.7) * 0.65,
-                    player.getZ() + Math.cos(phase) * 1.35,
-                    0.0, 0.012, 0.0
-            );
-        }
-
-        if (VisualFeatureSettings.chinHat && ticks % 4 == 0) {
-            double angle = ticks * 0.16;
-            double radius = 0.34;
-            level.addParticle(
-                    ParticleTypes.END_ROD,
-                    player.getX() + Math.cos(angle) * radius,
-                    player.getY() + player.getBbHeight() + 0.16,
-                    player.getZ() + Math.sin(angle) * radius,
-                    0.0, 0.0, 0.0
-            );
-        }
-
-        // Cape trail: a lightweight flying-only particle accent; no remote cape texture is installed.
-        if (VisualFeatureSettings.capeTrail && player.isFallFlying() && ticks % 3 == 0) {
-            var movement = player.getDeltaMovement();
-            level.addParticle(
-                    ParticleTypes.PORTAL,
-                    player.getX() - movement.x * 1.4,
-                    player.getY() + 0.95,
-                    player.getZ() - movement.z * 1.4,
-                    0.0, 0.01, 0.0
-            );
+        } else {
+            MOVEMENT_PATH.clear();
         }
 
         boolean onGround = player.onGround();
         if (VisualFeatureSettings.jumpCircles && wasOnGround && !onGround
                 && player.getDeltaMovement().y > 0.05) {
-            for (int i = 0; i < 18; i++) {
-                double angle = Math.PI * 2.0 * i / 18.0;
-                double radius = 0.86;
-                level.addParticle(
-                        ParticleTypes.CRIT,
-                        player.getX() + Math.cos(angle) * radius,
-                        player.getY() + 0.06,
-                        player.getZ() + Math.sin(angle) * radius,
-                        0.0, 0.015, 0.0
-                );
-            }
+            JUMP_RINGS.addLast(new JumpRing(player.getX(), player.getY() + 0.035, player.getZ()));
         }
         wasOnGround = onGround;
+
+        if (VisualFeatureSettings.jumpCircles && tick % 2 == 0) {
+            var iterator = JUMP_RINGS.iterator();
+            while (iterator.hasNext()) {
+                JumpRing ring = iterator.next();
+                ring.age++;
+                double radius = 0.35 + ring.age * 0.105;
+                double y = ring.y + ring.age * 0.001;
+                DustParticleOptions dust = jumpDust(0.72f);
+                for (int i = 0; i < 56; i++) {
+                    double angle = Math.PI * 2.0 * i / 56.0;
+                    level.addParticle(dust, ring.x + Math.cos(angle) * radius, y,
+                            ring.z + Math.sin(angle) * radius, 0.0, 0.003, 0.0);
+                }
+                if (ring.age >= 13) iterator.remove();
+            }
+        } else if (!VisualFeatureSettings.jumpCircles) {
+            JUMP_RINGS.clear();
+        }
     }
 
-    private static void renderTargetInfo(net.minecraft.client.gui.GuiGraphics graphics) {
-        if (!VisualFeatureSettings.targeting) {
-            return;
+    private static void spawnHitBurst(ClientLevel level, Entity entity) {
+        Vec3 center = entity.position().add(0.0, entity.getBbHeight() * 0.52, 0.0);
+        double radius = Math.max(0.25, entity.getBbWidth() * 0.68);
+        DustParticleOptions dust = particleDust(1.05f);
+        for (int i = 0; i < 26; i++) {
+            double angle = Math.PI * 2.0 * i / 26.0;
+            double vertical = ((i % 7) - 3) * 0.105;
+            level.addParticle(dust, center.x + Math.cos(angle) * radius,
+                    center.y + vertical, center.z + Math.sin(angle) * radius,
+                    Math.cos(angle) * 0.018, 0.018 + (i % 3) * 0.006, Math.sin(angle) * 0.018);
         }
+    }
 
+    private static DustParticleOptions particleDust(float scale) {
+        int color = switch (Math.floorMod(VisualFeatureSettings.particlesStyle, 3)) {
+            case 0 -> 0xFFFF48D7;
+            case 1 -> 0xFF38F2FF;
+            default -> 0xFFFF3434;
+        };
+        return new DustParticleOptions(color, scale);
+    }
+
+    private static DustParticleOptions trailDust(float scale) {
+        int color = switch (Math.floorMod(VisualFeatureSettings.trailsStyle, 3)) {
+            case 0 -> 0xFFFFA22E;
+            case 1 -> 0xFF19E8F1;
+            default -> 0xFF426DFF;
+        };
+        return new DustParticleOptions(color, scale);
+    }
+
+    private static DustParticleOptions jumpDust(float scale) {
+        int color = switch (Math.floorMod(VisualFeatureSettings.jumpCirclesStyle, 3)) {
+            case 0 -> 0xFF398CFF;
+            case 1 -> 0xFF38D6FF;
+            default -> 0xFF676BFF;
+        };
+        return new DustParticleOptions(color, scale);
+    }
+
+    private static void updateTargetGlow(Minecraft client) {
+        Entity next = client.hitResult instanceof EntityHitResult hit ? hit.getEntity() : null;
+        if (!VisualFeatureSettings.targeting) next = null;
+        if (glowingTarget != next) {
+            clearTargetGlow();
+            glowingTarget = next;
+            if (glowingTarget != null) {
+                targetWasAlreadyGlowing = glowingTarget.hasGlowingTag();
+                glowingTarget.setGlowingTag(true);
+            }
+        } else if (glowingTarget != null) {
+            glowingTarget.setGlowingTag(true);
+        }
+    }
+
+    private static void clearTargetGlow() {
+        if (glowingTarget != null && !targetWasAlreadyGlowing) glowingTarget.setGlowingTag(false);
+        glowingTarget = null;
+        targetWasAlreadyGlowing = false;
+    }
+
+    private static void renderAmbience(net.minecraft.client.gui.GuiGraphics graphics) {
+        if (!VisualFeatureSettings.ambience) return;
+        int tint = switch (Math.floorMod(VisualFeatureSettings.ambienceStyle, 3)) {
+            case 0 -> 0x45A90000;
+            case 1 -> 0x46E52D76;
+            default -> 0x4634E51B;
+        };
         Minecraft client = Minecraft.getInstance();
-        if (client.player == null || !(client.hitResult instanceof EntityHitResult entityHit)) {
-            return;
-        }
+        graphics.fill(0, 0, client.getWindow().getGuiScaledWidth(),
+                client.getWindow().getGuiScaledHeight(), tint);
+    }
 
-        Entity target = entityHit.getEntity();
-        double distance = client.player.distanceTo(target);
-        String title = "TARGET  " + target.getName().getString();
-        String subtitle = String.format(Locale.ROOT, "%.1f blocks", distance);
-
-        int x = 10;
-        int y = 12;
-        int width = Math.max(client.font.width(title), client.font.width(subtitle));
-        graphics.fill(x - 5, y - 4, x + width + 7, y + 29, 0xB8101422);
-        graphics.fill(x - 5, y - 4, x - 2, y + 29, 0xFF71D8FF);
-        graphics.drawString(client.font, title, x, y, 0xFFFFFFFF);
-        graphics.drawString(client.font, subtitle, x, y + 13, 0xFF9ADFFF);
+    public static int chinHatColor() {
+        return switch (Math.floorMod(VisualFeatureSettings.chinHatStyle, 3)) {
+            case 0 -> 0xFFE1A4FF;
+            case 1 -> 0xFFFF3434;
+            default -> 0xFFE8E8F4;
+        };
     }
 
     public static void notifyToggle(String feature, boolean enabled) {
         Minecraft client = Minecraft.getInstance();
         if (client.player != null) {
             client.player.displayClientMessage(
-                    Component.literal(feature + (enabled ? " enabled" : " disabled")),
-                    true
-            );
+                    Component.literal(feature + (enabled ? " enabled" : " disabled")), true);
+        }
+    }
+
+    private static final class JumpRing {
+        private final double x, y, z;
+        private int age;
+        private JumpRing(double x, double y, double z) {
+            this.x = x; this.y = y; this.z = z;
         }
     }
 }
