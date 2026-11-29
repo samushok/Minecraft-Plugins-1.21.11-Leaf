@@ -27,7 +27,7 @@ public final class GiddykVisualsScreen extends Screen {
         addToggle("Particles", () -> VisualFeatureSettings.particles,
                 value -> VisualFeatureSettings.particles = value, toggleX, y);
         addStyle(() -> VisualFeatureSettings.particlesStyle,
-                value -> VisualFeatureSettings.particlesStyle = value, styleX, y, "PINK / CYAN / RED");
+                value -> VisualFeatureSettings.particlesStyle = value, styleX, y, "Neon diamonds / Crit shards / Enchanted stars / Electric / Firework / Soul flame / Sparkles / Notes / Heavy impact");
 
         addToggle("Trails", () -> VisualFeatureSettings.trails,
                 value -> VisualFeatureSettings.trails = value, toggleX, y + row);
