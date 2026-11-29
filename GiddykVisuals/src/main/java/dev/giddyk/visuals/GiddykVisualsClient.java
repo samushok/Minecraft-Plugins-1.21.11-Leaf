@@ -69,7 +69,7 @@ public final class GiddykVisualsClient implements ClientModInitializer {
         });
         HudElementRegistry.addFirst(Identifier.fromNamespaceAndPath(MOD_ID, "visual_overlays"),
                 (graphics, deltaTracker) -> renderAmbience(graphics));
-        LOGGER.info("Giddyk Visuals initialized. Original-style render features registered.");
+        LOGGER.info("Giddyk Visuals initialized. Local cosmetics, reconstructed visuals and custom render layers registered.");
     }
 
     private static void tickVisuals(Minecraft client) {
