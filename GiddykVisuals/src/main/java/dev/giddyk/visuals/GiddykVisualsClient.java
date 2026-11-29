@@ -15,6 +15,7 @@ import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionResult;
@@ -68,6 +69,7 @@ public final class GiddykVisualsClient implements ClientModInitializer {
                 }
                 if (VisualFeatureSettings.particles) spawnHitBurst(level, entity);
                 if (VisualFeatureSettings.enabled("Hit Color")) spawnHitColor(level, entity);
+                if (VisualFeatureSettings.enabled("HitSound")) playHitSound(client);
             }
             return InteractionResult.PASS;
         });
@@ -215,6 +217,16 @@ public final class GiddykVisualsClient implements ClientModInitializer {
                     center.y + (i % 2 == 0 ? 0.34 : -0.22),
                     center.z + Math.sin(angle) * radius * 0.48,
                     Math.cos(angle) * 0.012 * speed, 0.018 * speed, Math.sin(angle) * 0.012 * speed);
+        }
+    }
+
+    private static void playHitSound(Minecraft client) {
+        if (client.player == null) return;
+        switch (Math.floorMod(VisualFeatureSettings.hitSoundStyle, 4)) {
+            case 0 -> client.player.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.75f, 1.35f);
+            case 1 -> client.player.playSound(SoundEvents.NOTE_BLOCK_PLING, 0.8f, 1.55f);
+            case 2 -> client.player.playSound(SoundEvents.AMETHYST_BLOCK_CHIME, 0.85f, 1.25f);
+            default -> client.player.playSound(SoundEvents.UI_BUTTON_CLICK, 0.8f, 0.9f);
         }
     }
 
