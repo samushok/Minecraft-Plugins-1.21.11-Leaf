@@ -328,9 +328,18 @@ public final class GiddykVisualsClient implements ClientModInitializer {
             clearTargetEsp();
             return;
         }
-        if (targetEspTarget != null && VisualFeatureSettings.targetEspShowBox
-                && tick % 2 == 0 && client.level instanceof ClientLevel level) {
-            spawnTargetFrame(level, targetEspTarget);
+        if (VisualFeatureSettings.targetEspShowBox && tick % 2 == 0
+                && client.level instanceof ClientLevel level && client.player != null) {
+            // Entity ESP: render every living/active entity in range, not just the crosshair target.
+            // Invisible players are excluded unless they were explicitly attacked and retained as target.
+            var nearbyEntities = level.getEntities(client.player,
+                    client.player.getBoundingBox().inflate(48.0), Entity::isAlive);
+            for (Entity entity : nearbyEntities) {
+                if (entity == client.player) continue;
+                if (entity instanceof Player player && player.isInvisible()
+                        && entity != targetEspTarget) continue;
+                spawnTargetFrame(level, entity);
+            }
         }
     }
 
