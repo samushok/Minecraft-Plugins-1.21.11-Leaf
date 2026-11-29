@@ -43,3 +43,19 @@ Run gradle build from this directory. The remapped mod JAR is produced in build/
 ## PvP hit particle presets
 
 The client hit effect now offers nine selectable presets: neon diamonds, critical shards, enchanted stars, electric sparks, firework pops, soul flame, floating sparkles, musical notes, and heavy impact. The preset is saved in `config/giddyk-visuals.properties`.
+
+## Reconstructed five-column GUI
+
+The main screen follows the supplied preview layout with five translucent columns: **Visual**, **World**, **Particles**, **Utils**, and **Client**. Left-click a row to toggle it. Right-click **Target Render** or **Hit Particles** to open its additional settings panel. Feature names remain in English to match the reference.
+
+## Target Render and Hit Particles controls
+
+- Target Render duration is configurable from 1–30 seconds (10 seconds by default).
+- Target box particles can be disabled and the ESP color can cycle through cyan, pink, blue, and rainbow.
+- The target HUD can show or hide distance. A visible player's name is shown only while that player is visible to the client.
+- An invisible player is only retained after the local player directly attacks that player. During that short confirmation window, the ESP uses the generic label **Target** and never displays the invisible player's name. The mod does not scan for invisible players or inspect hidden-player lists.
+- Hit Particles has nine presets plus adjustable particle count (8–64), speed (0.25x–3.00x), and color mode (default, cyan, pink, rainbow).
+
+## Current implementation scope
+
+The five-column interface includes the recovered feature names as configuration entries. Not every entry has its original visual implementation yet: several names currently persist as menu toggles while their effect backend is still to be rebuilt. The working effects in this revision are the local-player ambience tint, jump rings, chin hat, movement trails, cape layer, hit particles, and the current Target Render overlay/box. This distinction is intentional so the menu does not imply that an unfinished feature is already functional.
