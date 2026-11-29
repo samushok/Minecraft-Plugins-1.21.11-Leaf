@@ -1,29 +1,44 @@
-# Original archive inspection
+# Reverse-engineering notes
 
-The supplied archive is `topkavisualfree-1_2_fabric.zip`.
+## Supplied archive
+- TopkaVisuals Free 1.2 compiled JAR, targeting Minecraft 1.16.5.
+- No Java source files are present.
+- Its main feature/module package is obfuscated/protected.
+- The manifest declares CC0-1.0.
 
-## Verified contents
+## Original visual reference groups
+The 18 files under assets/topkavisuals/images/ are 868x720 gameplay screenshots:
+- ambience0..2: red, pink and green full-scene color tint.
+- jumpcircles0..2: blue/cyan ring-shaped ground visuals, including rings at several positions.
+- chinahat0..2: two wide umbrella-style hats and a red cap worn on the player's head.
+- targeting0..2: cyan, pink and blue visual distortion/highlight around a targeted entity.
+- trails0..2: orange, aqua and blue light trails following the player.
+- particles0..2: colored orbs around an attacked/damaged entity.
 
-- `TopkaVisuals-Free-1.2-Fabric-1.16.5.jar`
-- `READE!!!!.txt`
+These PNGs are screenshots, not raw effect textures.
 
-The included JAR metadata identifies the original as TopkaVisuals version 2.5, with Minecraft dependency `1.16.x`, Fabric entrypoint `dev.sxmurxy.topkavisuals.TopkaVisuals`, and a Mixin configuration.
+## Additional render hooks visible in mixin metadata
+- HUD, mouse, keyboard and Minecraft client hooks.
+- Living entity rendering.
+- Cape renderer and player model accessor.
+- Elytra renderer.
+- Armor renderer.
+- Held-item renderer.
 
-The JAR contains visual resource groups for:
-- particles
-- trails
-- ambience
-- jump circles
-- targeting
-- chin hat
-- cape
+The exact feature names and configuration behind the protected modules cannot be decoded reliably from the supplied JAR. The archive text also says the Free version is a reduced build of the paid TopkaVisuals v2.5.
 
-It also contains Mixin classes affecting HUD, keyboard, mouse, player/living-entity rendering, armor, cape, elytra, held items, and the Minecraft client.
+## Current 1.21.11 reconstruction
+- Ambience now uses a full-screen tint rather than ambient particles.
+- Jump Circles create expanding rings anchored at the takeoff position.
+- Chin Hat is rendered as head-attached 3D geometry rather than floating particles.
+- Targeting enables an outline and style-colored edge markers around the crosshair entity.
+- Trails retain recent player positions to create a motion-following trace.
+- Particles are emitted in a colored burst when the local player attacks an entity.
+- Cape uses the supplied cape texture with the 1.21.11 animated player cape model.
 
-The archive includes Discord RPC classes and a Windows DLL. These are not part of the visual feature set and will not be included in Giddyk Visuals.
-
-## Porting constraints
-
-This is a compiled 1.16.5 JAR, not source code. Many classes are obfuscated, so a literal source-level port is not available. Giddyk Visuals will be implemented as a clean Fabric 1.21.11 client mod, using the supplied archive to identify feature categories and visual assets where licensing permits. Each feature must be reimplemented and tested against the 1.21.11 client APIs.
-
-No feature should be marked complete until it has working in-game behavior.
+## Still not exact
+- The original post-processing shader / glitch distortion.
+- Exact original trail mesh and particle movement curves.
+- Exact original hat meshes and animation.
+- The obfuscated modules related to armor, elytra and held-item rendering.
+- Exact GUI design, fonts and motion transitions.
