@@ -63,4 +63,14 @@ The five-column interface includes the recovered feature names as configuration 
 
 ## Additional style controls
 
-Right-click **Trails**, **Jump Circles**, **Ambient Particles**, or **China Hat** in the main menu to cycle its three saved visual styles. Right-click **Target Render** and **Hit Particles** to open their detailed settings panels. Left-click continues to enable or disable a feature.
+Right-click **Trails**, **Jump Circles**, **Ambient Particles**, or **China Hat** in the main menu to cycle its three saved visual styles. Right-click **Hit Color** or **HitSound** to cycle four saved variants. Right-click **Target Render** and **Hit Particles** to open their detailed settings panels. Left-click continues to enable or disable a feature.
+
+## Hit feedback
+
+- **Hit Color** draws a short colored particle pulse around the entity struck by the local player. Four styles are available: red, cyan, pink, and rainbow.
+- **HitSound** plays one of four local hit-confirmation sounds when the local player attacks an entity. Its sound style is saved independently.
+- These feedback effects are separate from the hit-particle burst and can be enabled independently.
+
+## Target Render limitation
+
+The current target box is constructed from world particles along the target's bounding-box edges. It is not yet a dedicated through-wall render outline, and visibility/occlusion behavior should be tested in-game.
