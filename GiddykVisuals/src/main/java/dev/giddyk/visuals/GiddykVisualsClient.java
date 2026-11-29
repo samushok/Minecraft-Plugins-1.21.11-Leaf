@@ -14,6 +14,7 @@ import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionResult;
@@ -144,13 +145,64 @@ public final class GiddykVisualsClient implements ClientModInitializer {
     private static void spawnHitBurst(ClientLevel level, Entity entity) {
         Vec3 center = entity.position().add(0.0, entity.getBbHeight() * 0.52, 0.0);
         double radius = Math.max(0.25, entity.getBbWidth() * 0.68);
-        DustParticleOptions dust = particleDust(1.05f);
-        for (int i = 0; i < 26; i++) {
-            double angle = Math.PI * 2.0 * i / 26.0;
+        int style = Math.floorMod(VisualFeatureSettings.particlesStyle, 9);
+        int count = style == 0 ? 32 : 26;
+        DustParticleOptions dust = particleDust(style == 1 || style == 4 ? 0.82f : 1.12f);
+        for (int i = 0; i < count; i++) {
+            double angle = Math.PI * 2.0 * i / count;
             double vertical = ((i % 7) - 3) * 0.105;
-            level.addParticle(dust, center.x + Math.cos(angle) * radius,
-                    center.y + vertical, center.z + Math.sin(angle) * radius,
-                    Math.cos(angle) * 0.018, 0.018 + (i % 3) * 0.006, Math.sin(angle) * 0.018);
+            double vx = Math.cos(angle) * 0.025;
+            double vy = 0.025 + (i % 3) * 0.009;
+            double vz = Math.sin(angle) * 0.025;
+            double x = center.x + Math.cos(angle) * radius;
+            double y = center.y + vertical;
+            double z = center.z + Math.sin(angle) * radius;
+            switch (style) {
+                case 0 -> { // Neon diamond burst
+                    level.addParticle(dust, x, y, z, vx, vy, vz);
+                    if (i % 2 == 0) level.addParticle(ParticleTypes.END_ROD, x, y + 0.04, z, vx * 0.7, vy, vz * 0.7);
+                }
+                case 1 -> { // Sharp critical-hit shards
+                    level.addParticle(ParticleTypes.CRIT, x, y, z, vx * 1.7, vy * 1.4, vz * 1.7);
+                    if (i % 3 == 0) level.addParticle(dust, x, y, z, vx, vy, vz);
+                }
+                case 2 -> { // Enchanted star swirl
+                    level.addParticle(ParticleTypes.ENCHANT, x, y, z, -vx * 0.6, vy * 0.5, -vz * 0.6);
+                    if (i % 3 == 0) level.addParticle(ParticleTypes.HAPPY_VILLAGER, x, y + 0.12, z, vx, vy, vz);
+                }
+                case 3 -> { // Electric cyan sparks
+                    level.addParticle(ParticleTypes.ELECTRIC_SPARK, x, y, z, vx * 2.0, vy * 1.5, vz * 2.0);
+                    level.addParticle(dust, x, y, z, vx, vy, vz);
+                }
+                case 4 -> { // Firework pop
+                    level.addParticle(ParticleTypes.FIREWORK, x, y, z, vx * 1.3, vy * 1.3, vz * 1.3);
+                    if (i % 2 == 0) level.addParticle(ParticleTypes.END_ROD, x, y, z, vx, vy, vz);
+                }
+                case 5 -> { // Soul flame impact
+                    level.addParticle(ParticleTypes.SOUL_FIRE_FLAME, x, y, z, vx * 0.45, vy * 1.2, vz * 0.45);
+                    if (i % 2 == 0) level.addParticle(dust, x, y, z, vx, vy, vz);
+                }
+                case 6 -> { // Floating sparkle ring
+                    level.addParticle(ParticleTypes.WAX_ON, x, y, z, vx * 0.5, vy * 0.7, vz * 0.5);
+                    level.addParticle(dust, x, y, z, vx, vy, vz);
+                }
+                case 7 -> { // Musical neon notes
+                    level.addParticle(ParticleTypes.NOTE, x, y, z, vx * 0.35, vy, vz * 0.35);
+                    if (i % 2 == 0) level.addParticle(ParticleTypes.END_ROD, x, y, z, vx, vy, vz);
+                }
+                default -> { // Heavy impact burst
+                    level.addParticle(ParticleTypes.DAMAGE_INDICATOR, x, y, z, vx * 0.2, vy * 0.6, vz * 0.2);
+                    level.addParticle(ParticleTypes.CRIT, x, y, z, vx * 1.2, vy, vz * 1.2);
+                }
+            }
+        }
+        // A second, smaller vertical burst makes the hit read clearly from different angles.
+        for (int i = 0; i < 8; i++) {
+            double angle = Math.PI * 2.0 * i / 8.0;
+            level.addParticle(dust, center.x + Math.cos(angle) * radius * 0.48,
+                    center.y + (i % 2 == 0 ? 0.34 : -0.22),
+                    center.z + Math.sin(angle) * radius * 0.48,
+                    Math.cos(angle) * 0.012, 0.018, Math.sin(angle) * 0.012);
         }
     }
 
