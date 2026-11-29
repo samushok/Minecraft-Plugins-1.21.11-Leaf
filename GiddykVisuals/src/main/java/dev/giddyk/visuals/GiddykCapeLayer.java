@@ -26,7 +26,7 @@ public final class GiddykCapeLayer extends RenderLayer<AvatarRenderState, Player
                        AvatarRenderState state, float limbAngle, float limbDistance) {
         if (!VisualFeatureSettings.cape || state.isInvisibleToPlayer || state.isSpectator) return;
         cape.setupAnim(state);
-        coloredCutoutModelCopyLayerRender(cape, CAPE_TEXTURE, poseStack, collector, light,
+        coloredCutoutModelCopyLayerRender(cape, CAPE_TEXTURE, poseStack, collector, light, state,
                 0xFFFFFFFF, OverlayTexture.NO_OVERLAY);
     }
 }
