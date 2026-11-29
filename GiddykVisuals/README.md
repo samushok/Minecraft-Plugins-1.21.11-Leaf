@@ -38,3 +38,8 @@ The original archive's manifest declares CC0-1.0. Discord RPC and the Windows na
 ## Build
 
 Run gradle build from this directory. The remapped mod JAR is produced in build/libs/.
+
+
+## PvP hit particle presets
+
+The client hit effect now offers nine selectable presets: neon diamonds, critical shards, enchanted stars, electric sparks, firework pops, soul flame, floating sparkles, musical notes, and heavy impact. The preset is saved in `config/giddyk-visuals.properties`.
