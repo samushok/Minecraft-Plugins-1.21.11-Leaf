@@ -42,7 +42,8 @@ public final class GiddykVisualsClient implements ClientModInitializer {
     private static Entity glowingTarget;
     private static boolean targetWasAlreadyGlowing;
     private static boolean wasOnGround = true;
-    private static int tick;\n    private static int lastTrailMovementTick;
+    private static int tick;
+    private static int lastTrailMovementTick;
 
     @Override
     public void onInitializeClient() {
