@@ -6,7 +6,7 @@ import net.minecraft.client.model.player.PlayerCapeModel;
 import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
-import net.minecraft.client.renderer.entity.layers.RenderLayerParent;
+import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
@@ -26,7 +26,7 @@ public final class GiddykCapeLayer extends RenderLayer<AvatarRenderState, Player
                        AvatarRenderState state, float limbAngle, float limbDistance) {
         if (!VisualFeatureSettings.cape || state.isInvisibleToPlayer || state.isSpectator) return;
         cape.setupAnim(state);
-        render(cape, CAPE_TEXTURE, poseStack, collector, light, state,
+        coloredCutoutModelCopyLayerRender(cape, CAPE_TEXTURE, poseStack, collector, light,
                 0xFFFFFFFF, OverlayTexture.NO_OVERLAY);
     }
 }
