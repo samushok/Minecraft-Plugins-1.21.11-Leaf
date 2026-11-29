@@ -42,8 +42,8 @@ public final class GiddykVisualsClient implements ClientModInitializer {
                     GLFW.GLFW_KEY_RIGHT_CONTROL, CATEGORY));
     private static final Deque<Vec3> MOVEMENT_PATH = new ArrayDeque<>();
     private static final Deque<JumpRing> JUMP_RINGS = new ArrayDeque<>();
-    private static Player recentTarget;
-    private static Player targetEspTarget;
+    private static Entity recentTarget;
+    private static Entity targetEspTarget;
     private static int recentTargetTicks;
     private static boolean wasOnGround = true;
     private static int tick;
@@ -62,10 +62,12 @@ public final class GiddykVisualsClient implements ClientModInitializer {
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
             Minecraft client = Minecraft.getInstance();
             if (player == client.player && world.isClientSide() && world instanceof ClientLevel level) {
-                if (entity instanceof Player target && VisualFeatureSettings.targeting) {
-                    recentTarget = target;
+                if (VisualFeatureSettings.targeting) {
+                    // Directly attacked entities become the temporary ESP target.
+                    // Invisible players are only retained after this explicit attack; no scanning is performed.
+                    recentTarget = entity;
                     recentTargetTicks = VisualFeatureSettings.targetEspDurationSeconds * 20;
-                    targetEspTarget = target;
+                    targetEspTarget = entity;
                 }
                 if (VisualFeatureSettings.particles) spawnHitBurst(level, entity);
                 if (VisualFeatureSettings.enabled("Hit Color")) spawnHitColor(level, entity);
@@ -308,14 +310,15 @@ public final class GiddykVisualsClient implements ClientModInitializer {
         if (recentTargetTicks > 0) recentTargetTicks--;
         else recentTarget = null;
 
-        Player crosshairPlayer = client.hitResult instanceof EntityHitResult hit
-                && hit.getEntity() instanceof Player player && !player.isInvisible() ? player : null;
-        if (crosshairPlayer != null) {
-            if (crosshairPlayer != recentTarget) {
-                recentTarget = crosshairPlayer;
+        Entity crosshairEntity = client.hitResult instanceof EntityHitResult hit
+                && !(hit.getEntity() instanceof Player player && player.isInvisible())
+                ? hit.getEntity() : null;
+        if (crosshairEntity != null) {
+            if (crosshairEntity != recentTarget) {
+                recentTarget = crosshairEntity;
                 recentTargetTicks = VisualFeatureSettings.targetEspDurationSeconds * 20;
             }
-            targetEspTarget = crosshairPlayer;
+            targetEspTarget = crosshairEntity;
         } else {
             targetEspTarget = recentTargetTicks > 0 ? recentTarget : null;
         }
@@ -379,15 +382,15 @@ public final class GiddykVisualsClient implements ClientModInitializer {
 
     private static void renderTargetHud(net.minecraft.client.gui.GuiGraphics graphics) {
         if (!VisualFeatureSettings.targeting || targetEspTarget == null || Minecraft.getInstance().player == null) return;
-        boolean invisible = targetEspTarget.isInvisible();
+        boolean invisiblePlayer = targetEspTarget instanceof Player player && player.isInvisible();
         String label;
-        if (invisible) {
+        if (invisiblePlayer) {
             label = VisualFeatureSettings.targetEspShowDistance
                     ? String.format(java.util.Locale.ROOT, "Target  •  %.1fm",
                     Minecraft.getInstance().player.distanceTo(targetEspTarget))
                     : "Target";
         } else {
-            label = targetEspTarget.getName().getString();
+            label = targetEspTarget.getDisplayName().getString();
             if (VisualFeatureSettings.targetEspShowDistance) {
                 label += String.format(java.util.Locale.ROOT, "  •  %.1fm",
                         Minecraft.getInstance().player.distanceTo(targetEspTarget));
