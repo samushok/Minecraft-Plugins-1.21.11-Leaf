@@ -1,21 +1,32 @@
 # Giddyk Visuals
 
-Client-side Fabric visual mod for **Minecraft Java 1.21.11**.
+Client-side Fabric visual mod for Minecraft Java 1.21.11.
 
-## Current implementation
+This revision replaces the placeholder particle effects from the first draft with reconstructed visual behavior based on the supplied TopkaVisuals Free 1.2 archive and its in-game preview screenshots.
 
-The current port is a clean reimplementation based on the feature groups and resources present in the supplied compiled Topka Visuals archive. The original archive targets Minecraft 1.16.5 and does not contain source code, so this project does not claim byte-for-byte or exact visual parity.
+## Reconstructed visual features
 
-Implemented in this branch:
-- **Particles** — rotating particle accent around the player.
-- **Trails** — movement particles behind the player.
-- **Ambience** — sparse ambient sparkles.
-- **Jump Circles** — particle ring when jumping.
-- **Chin Hat** — particle ring above the player's head.
-- **Targeting HUD** — target name and distance when looking at an entity.
-- **Cape Trail (Elytra)** — particle trail while fall-flying; this is not a custom 3D cape.
+- **Ambience** — full-screen color tint, with red, pink and lime variants.
+- **Jump Circles** — expanding glowing ring outlines at the player's takeoff point, with blue, cyan and violet variants.
+- **Chin Hat** — an actual head-attached 3D model. Two umbrella-style hat palettes and a red cap model are available.
+- **Targeting** — the entity under the crosshair receives the vanilla outline plus palette-matched corner/edge particles.
+- **Trails** — a short motion-following colored particle trace behind the local player, with orange, aqua and blue variants.
+- **Particles** — colored bursts around the entity when the local player attacks it, with pink, cyan and red variants.
+- **Cape** — a custom animated player cape model using the cape texture supplied in the original archive.
 
-Press **Right Ctrl** to open the feature menu. Settings are saved to `config/giddyk-visuals.properties`.
+Press Right Ctrl to open the settings. Features can be toggled independently. Features with original color/style variants have a three-style selector. Settings are saved to the config directory as giddyk-visuals.properties.
+
+## What was recovered from the archive
+
+The archive contains a compiled and obfuscated Minecraft 1.16.5 JAR, not original Java source. The six feature PNG groups (ambience, jumpcircles, chinahat, targeting, trails, particles) are whole-screen gameplay screenshots, not texture atlases. The cape PNG is an actual texture and is reused by the new renderer.
+
+The old mixin manifest also hooks HUD, keyboard/mouse, living-entity rendering, cape rendering, armor, elytra and held items. Some of those internal feature classes and their exact settings are protected/obfuscated, so their original names and algorithms cannot be reconstructed reliably from the supplied binary alone.
+
+## Fidelity limitations
+
+This is now a source-informed rebuild rather than the previous set of generic effects, but it is not an exact byte-for-byte port. The old custom shaders, exact targeting distortion, exact particle/trail geometry, exact hat geometry and any protected armor/elytra/held-item features still need un-obfuscated source or clear in-game reference footage to reproduce exactly. The cape uses the actual supplied texture and the 1.21.11 player cape model.
+
+The original archive's manifest declares CC0-1.0. Discord RPC and the Windows native DLL are not included.
 
 ## Requirements
 
@@ -26,18 +37,4 @@ Press **Right Ctrl** to open the feature menu. Settings are saved to `config/gid
 
 ## Build
 
-From this directory, run:
-
-```bash
-gradle build
-```
-
-The remapped mod JAR is produced in `build/libs/`.
-
-## Not yet reproduced
-
-- A custom animated 3D cape renderer.
-- Any exact reproduction of the original resource-sheet animations and shaders.
-- Exact appearance parity with the obfuscated 1.16.5 binary.
-
-The archive's Discord RPC and native Windows DLL are intentionally excluded.
+Run gradle build from this directory. The remapped mod JAR is produced in build/libs/.
