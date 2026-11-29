@@ -8,16 +8,16 @@ import net.minecraft.network.chat.Component;
 
 public final class GiddykVisualsScreen extends Screen {
     private static final String[][] COLUMNS = {
-            {"Blink", "Chams", "China Hat", "Custom Crystals", "Dog", "Ghost Nimb",
-                    "Hands", "Hit Bubbles", "Hit Color", "HitBox", "Jump Circles", "Target Render", "Trails"},
+            {"Custom Crystals", "Dog", "Ghost Nimb", "Hands", "Hit Bubbles", "Hit Color",
+                    "HitBox", "Jump Circles", "Target Render", "Trails"},
             {"Bad Trip", "BlockHighLight", "Bright", "CrystalColor", "Custom Fog", "Custom Weather",
                     "Item Physics", "Sky Color", "WaveEffect", "World Time"},
-            {"Ambient Particles", "Arrows Particle", "Block Particle", "Damage Particle", "Hit Particles",
-                    "Jump Particles", "Kill Effect", "Particle Trail", "Pearl Particle", "Roll Particle"},
-            {"AM Talisman", "Armor Durability", "Arrows", "AspectRatio", "Cape", "Cursor Trail",
-                    "Dynamic Island", "FT Talisman", "Fake Player", "HitSound"},
-            {"Config Manager", "Custom Loading Screen", "Friends Manager", "Globals", "GuiSounds",
-                    "Interface", "Language", "LiquidGlass", "NameProtect", "NoRender"}
+            {"Arrows Particle", "Block Particle", "Damage Particle", "Hit Particles", "Jump Particles",
+                    "Kill Effect", "Particle Trail", "Pearl Particle", "Roll Particle", "Totem Pop Particles"},
+            {"Cursor Trail", "Dynamic Island", "FT Talisman", "Fake Player", "HitSound",
+                    "Kill Sound", "Shield Indicator", "Swing Animation", "Totem Animation", "ViewModel"},
+            {"Custom Loading Screen", "Friends Manager", "Globals", "GuiSounds", "Interface",
+                    "Language", "LiquidGlass", "NameProtect", "NotRender", "RPC"}
     };
     private static final String[] HEADERS = {"Visual", "World", "Particles", "Utils", "Client"};
     private static final int GAP = 7;
@@ -33,8 +33,8 @@ public final class GiddykVisualsScreen extends Screen {
     @Override
     protected void init() {
         columnWidth = Math.min(124, Math.max(50, (this.width - 28 - GAP * 4) / 5));
-        rowHeight = Math.max(12, Math.min(17, (this.height - 76) / 13));
-        int panelHeight = 25 + rowHeight * 13 + 5;
+        rowHeight = Math.max(15, Math.min(19, (this.height - 104) / 10));
+        int panelHeight = 25 + rowHeight * 10 + 5;
         panelTop = Math.max(22, (this.height - panelHeight) / 2);
         panelBottom = panelTop + panelHeight;
     }
@@ -59,8 +59,8 @@ public final class GiddykVisualsScreen extends Screen {
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
         graphics.fill(0, 0, this.width, this.height, 0x26000000);
-        graphics.drawString(this.font, "GIDDYK VISUALS", 12, 9, 0xFF63E3DE);
-        graphics.drawString(this.font, "LEFT CLICK: TOGGLE   •   RIGHT CLICK: OPTIONS / STYLE", 12, 19, 0xFFB1C5C8);
+        graphics.drawString(this.font, "GUI", 12, 8, 0xFFFFFFFF);
+        graphics.drawString(this.font, "GIDDYK VISUALS  /  LEFT CLICK: ENABLE  •  RIGHT CLICK: OPTIONS", 12, 19, 0xFF63DAD4);
 
         int startX = left();
         for (int column = 0; column < COLUMNS.length; column++) {
@@ -78,7 +78,7 @@ public final class GiddykVisualsScreen extends Screen {
                 if (hovered) graphics.fill(x + 2, y, x + columnWidth - 2, y + rowHeight, 0x553B9F9C);
                 String feature = COLUMNS[column][row];
                 boolean enabled = VisualFeatureSettings.enabled(feature);
-                int labelColor = enabled ? 0xFFF0FFFF : 0xFFD0D9DA;
+                int labelColor = enabled ? 0xFFF0FFFF : 0xFFB7C5C8;
                 graphics.drawString(this.font, fit(feature, columnWidth - 24), x + 6, y + 3, labelColor);
                 String mark = enabled ? "✓" : "·";
                 graphics.drawString(this.font, mark, x + columnWidth - 13, y + 3,
