@@ -42,7 +42,7 @@ public final class GiddykVisualsClient implements ClientModInitializer {
     private static Entity glowingTarget;
     private static boolean targetWasAlreadyGlowing;
     private static boolean wasOnGround = true;
-    private static int tick;
+    private static int tick;\n    private static int lastTrailMovementTick;
 
     @Override
     public void onInitializeClient() {
@@ -66,7 +66,7 @@ public final class GiddykVisualsClient implements ClientModInitializer {
             while (OPEN_MENU.consumeClick()) client.setScreen(new GiddykVisualsScreen());
             tickVisuals(client);
         });
-        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(MOD_ID, "visual_overlays"),
+        HudElementRegistry.addFirst(Identifier.fromNamespaceAndPath(MOD_ID, "visual_overlays"),
                 (graphics, deltaTracker) -> renderAmbience(graphics));
         LOGGER.info("Giddyk Visuals initialized. Original-style render features registered.");
     }
@@ -84,9 +84,16 @@ public final class GiddykVisualsClient implements ClientModInitializer {
         if (VisualFeatureSettings.trails) {
             Vec3 current = player.position().add(0.0, 0.08, 0.0);
             Vec3 previous = MOVEMENT_PATH.peekLast();
-            if (previous == null || current.distanceToSqr(previous) > 0.018) MOVEMENT_PATH.addLast(current);
+            if (previous != null && current.distanceToSqr(previous) > 0.018) {
+                MOVEMENT_PATH.addLast(current);
+                lastTrailMovementTick = tick;
+            } else if (previous == null) {
+                MOVEMENT_PATH.addLast(current);
+                lastTrailMovementTick = tick;
+            }
+            if (tick - lastTrailMovementTick > 5) MOVEMENT_PATH.clear();
             while (MOVEMENT_PATH.size() > 15) MOVEMENT_PATH.removeFirst();
-            if (tick % 2 == 0) {
+            if (tick % 2 == 0 && tick - lastTrailMovementTick <= 5) {
                 int index = 0;
                 for (Vec3 point : MOVEMENT_PATH) {
                     float scale = 0.38f + (index / 15.0f) * 0.62f;
