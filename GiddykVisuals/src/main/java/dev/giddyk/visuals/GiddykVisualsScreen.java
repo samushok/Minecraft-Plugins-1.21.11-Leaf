@@ -60,7 +60,7 @@ public final class GiddykVisualsScreen extends Screen {
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
         graphics.fill(0, 0, this.width, this.height, 0x26000000);
         graphics.drawString(this.font, "GIDDYK VISUALS", 12, 9, 0xFF63E3DE);
-        graphics.drawString(this.font, "LEFT CLICK: TOGGLE   •   RIGHT CLICK: OPTIONS", 12, 19, 0xFFB1C5C8);
+        graphics.drawString(this.font, "LEFT CLICK: TOGGLE   •   RIGHT CLICK: OPTIONS / STYLE", 12, 19, 0xFFB1C5C8);
 
         int startX = left();
         for (int column = 0; column < COLUMNS.length; column++) {
@@ -109,6 +109,15 @@ public final class GiddykVisualsScreen extends Screen {
                 if (button == 1 && "Hit Particles".equals(feature)) {
                     this.minecraft.setScreen(new HitParticlesSettingsScreen(this));
                     return true;
+                }
+                if (button == 1) {
+                    int style = VisualFeatureSettings.cycleStyle(feature);
+                    if (style >= 0) {
+                        VisualFeatureSettings.save();
+                        this.minecraft.player.displayClientMessage(
+                                Component.literal(feature + " style: " + (style + 1) + " / 3"), true);
+                        return true;
+                    }
                 }
                 boolean enabled = !VisualFeatureSettings.enabled(feature);
                 VisualFeatureSettings.setEnabled(feature, enabled);
