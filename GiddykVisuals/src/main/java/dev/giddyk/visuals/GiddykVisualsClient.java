@@ -224,9 +224,9 @@ public final class GiddykVisualsClient implements ClientModInitializer {
         if (client.player == null) return;
         switch (Math.floorMod(VisualFeatureSettings.hitSoundStyle, 4)) {
             case 0 -> client.player.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.75f, 1.35f);
-            case 1 -> client.player.playSound(SoundEvents.NOTE_BLOCK_PLING, 0.8f, 1.55f);
+            case 1 -> client.player.playSound(SoundEvents.NOTE_BLOCK_PLING.value(), 0.8f, 1.55f);
             case 2 -> client.player.playSound(SoundEvents.AMETHYST_BLOCK_CHIME, 0.85f, 1.25f);
-            default -> client.player.playSound(SoundEvents.UI_BUTTON_CLICK, 0.8f, 0.9f);
+            default -> client.player.playSound(SoundEvents.UI_BUTTON_CLICK.value(), 0.8f, 0.9f);
         }
     }
 
