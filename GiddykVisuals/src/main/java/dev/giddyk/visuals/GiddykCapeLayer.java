@@ -1,6 +1,7 @@
 package dev.giddyk.visuals;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.player.PlayerCapeModel;
 import net.minecraft.client.model.player.PlayerModel;
@@ -24,7 +25,9 @@ public final class GiddykCapeLayer extends RenderLayer<AvatarRenderState, Player
     @Override
     public void submit(PoseStack poseStack, SubmitNodeCollector collector, int light,
                        AvatarRenderState state, float limbAngle, float limbDistance) {
-        if (!VisualFeatureSettings.cape || state.isInvisibleToPlayer || state.isSpectator) return;
+        var localPlayer = Minecraft.getInstance().player;
+        if (!VisualFeatureSettings.cape || localPlayer == null || state.id != localPlayer.getId()
+                || !state.showCape || state.isInvisibleToPlayer || state.isSpectator) return;
         cape.setupAnim(state);
         coloredCutoutModelCopyLayerRender(cape, CAPE_TEXTURE, poseStack, collector, light, state,
                 0xFFFFFFFF, OverlayTexture.NO_OVERLAY);
