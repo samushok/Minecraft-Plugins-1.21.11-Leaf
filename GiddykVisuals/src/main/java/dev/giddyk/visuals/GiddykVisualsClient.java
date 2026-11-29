@@ -19,6 +19,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 import org.lwjgl.glfw.GLFW;
@@ -40,8 +41,9 @@ public final class GiddykVisualsClient implements ClientModInitializer {
                     GLFW.GLFW_KEY_RIGHT_CONTROL, CATEGORY));
     private static final Deque<Vec3> MOVEMENT_PATH = new ArrayDeque<>();
     private static final Deque<JumpRing> JUMP_RINGS = new ArrayDeque<>();
-    private static Entity glowingTarget;
-    private static boolean targetWasAlreadyGlowing;
+    private static Player recentTarget;
+    private static Player targetEspTarget;
+    private static int recentTargetTicks;
     private static boolean wasOnGround = true;
     private static int tick;
     private static int lastTrailMovementTick;
@@ -60,6 +62,11 @@ public final class GiddykVisualsClient implements ClientModInitializer {
             Minecraft client = Minecraft.getInstance();
             if (player == client.player && world.isClientSide() && VisualFeatureSettings.particles
                     && world instanceof ClientLevel level) {
+                if (entity instanceof Player target && VisualFeatureSettings.targeting) {
+                    recentTarget = target;
+                    recentTargetTicks = VisualFeatureSettings.targetEspDurationSeconds * 20;
+                    targetEspTarget = target;
+                }
                 spawnHitBurst(level, entity);
             }
             return InteractionResult.PASS;
@@ -69,13 +76,16 @@ public final class GiddykVisualsClient implements ClientModInitializer {
             tickVisuals(client);
         });
         HudElementRegistry.addFirst(Identifier.fromNamespaceAndPath(MOD_ID, "visual_overlays"),
-                (graphics, deltaTracker) -> renderAmbience(graphics));
+                (graphics, deltaTracker) -> {
+                    renderAmbience(graphics);
+                    renderTargetHud(graphics);
+                });
         LOGGER.info("Giddyk Visuals initialized. Local cosmetics, reconstructed visuals and custom render layers registered.");
     }
 
     private static void tickVisuals(Minecraft client) {
         if (client.player == null || client.level == null) {
-            clearTargetGlow();
+            clearTargetEsp();
             MOVEMENT_PATH.clear();
             JUMP_RINGS.clear();
             wasOnGround = true;
@@ -83,13 +93,13 @@ public final class GiddykVisualsClient implements ClientModInitializer {
             return;
         }
         if (client.screen != null) {
-            clearTargetGlow();
+            targetEspTarget = null;
             return;
         }
         tick++;
         var player = client.player;
         ClientLevel level = client.level;
-        updateTargetGlow(client);
+        updateTargetEsp(client);
 
         if (VisualFeatureSettings.trails) {
             Vec3 current = player.position().add(0.0, 0.08, 0.0);
@@ -146,14 +156,15 @@ public final class GiddykVisualsClient implements ClientModInitializer {
         Vec3 center = entity.position().add(0.0, entity.getBbHeight() * 0.52, 0.0);
         double radius = Math.max(0.25, entity.getBbWidth() * 0.68);
         int style = Math.floorMod(VisualFeatureSettings.particlesStyle, 9);
-        int count = style == 0 ? 32 : 26;
-        DustParticleOptions dust = particleDust(style == 1 || style == 4 ? 0.82f : 1.12f);
+        int count = Math.max(8, Math.min(64, VisualFeatureSettings.hitParticleCount));
+        double speed = VisualFeatureSettings.hitParticleSpeed;
         for (int i = 0; i < count; i++) {
             double angle = Math.PI * 2.0 * i / count;
             double vertical = ((i % 7) - 3) * 0.105;
-            double vx = Math.cos(angle) * 0.025;
-            double vy = 0.025 + (i % 3) * 0.009;
-            double vz = Math.sin(angle) * 0.025;
+            double vx = Math.cos(angle) * 0.025 * speed;
+            double vy = (0.025 + (i % 3) * 0.009) * speed;
+            double vz = Math.sin(angle) * 0.025 * speed;
+            DustParticleOptions dust = particleDust(style == 1 || style == 4 ? 0.82f : 1.12f, i, count);
             double x = center.x + Math.cos(angle) * radius;
             double y = center.y + vertical;
             double z = center.z + Math.sin(angle) * radius;
@@ -199,20 +210,43 @@ public final class GiddykVisualsClient implements ClientModInitializer {
         // A second, smaller vertical burst makes the hit read clearly from different angles.
         for (int i = 0; i < 8; i++) {
             double angle = Math.PI * 2.0 * i / 8.0;
+            DustParticleOptions dust = particleDust(0.9f, i, 8);
             level.addParticle(dust, center.x + Math.cos(angle) * radius * 0.48,
                     center.y + (i % 2 == 0 ? 0.34 : -0.22),
                     center.z + Math.sin(angle) * radius * 0.48,
-                    Math.cos(angle) * 0.012, 0.018, Math.sin(angle) * 0.012);
+                    Math.cos(angle) * 0.012 * speed, 0.018 * speed, Math.sin(angle) * 0.012 * speed);
         }
     }
 
-    private static DustParticleOptions particleDust(float scale) {
-        int color = switch (Math.floorMod(VisualFeatureSettings.particlesStyle, 3)) {
-            case 0 -> 0xFFFF48D7;
+    private static DustParticleOptions particleDust(float scale, int index, int count) {
+        int color = switch (Math.floorMod(VisualFeatureSettings.hitParticleColor, 4)) {
             case 1 -> 0xFF38F2FF;
-            default -> 0xFFFF3434;
+            case 2 -> 0xFFFF48D7;
+            case 3 -> rainbowColor((float) index / Math.max(1, count));
+            default -> switch (Math.floorMod(VisualFeatureSettings.particlesStyle, 3)) {
+                case 0 -> 0xFFFF48D7;
+                case 1 -> 0xFF38F2FF;
+                default -> 0xFFFF3434;
+            };
         };
         return new DustParticleOptions(color, scale);
+    }
+
+    private static int rainbowColor(float offset) {
+        float h = (float) ((offset + (System.currentTimeMillis() % 5000L) / 5000.0) % 1.0) * 6.0f;
+        int sector = (int) h;
+        float f = h - sector;
+        float q = 1.0f - f;
+        int r, g, b;
+        switch (sector % 6) {
+            case 0 -> { r = 255; g = Math.round(f * 255); b = 0; }
+            case 1 -> { r = Math.round(q * 255); g = 255; b = 0; }
+            case 2 -> { r = 0; g = 255; b = Math.round(f * 255); }
+            case 3 -> { r = 0; g = Math.round(q * 255); b = 255; }
+            case 4 -> { r = Math.round(f * 255); g = 0; b = 255; }
+            default -> { r = 255; g = 0; b = Math.round(q * 255); }
+        }
+        return 0xFF000000 | (r << 16) | (g << 8) | b;
     }
 
     private static DustParticleOptions trailDust(float scale) {
@@ -233,21 +267,35 @@ public final class GiddykVisualsClient implements ClientModInitializer {
         return new DustParticleOptions(color, scale);
     }
 
-    private static void updateTargetGlow(Minecraft client) {
-        Entity next = client.hitResult instanceof EntityHitResult hit ? hit.getEntity() : null;
-        if (!VisualFeatureSettings.targeting) next = null;
-        if (glowingTarget != next) {
-            clearTargetGlow();
-            glowingTarget = next;
-            if (glowingTarget != null) {
-                targetWasAlreadyGlowing = glowingTarget.hasGlowingTag();
-                glowingTarget.setGlowingTag(true);
-            }
-        } else if (glowingTarget != null) {
-            glowingTarget.setGlowingTag(true);
+    private static void updateTargetEsp(Minecraft client) {
+        if (!VisualFeatureSettings.targeting) {
+            clearTargetEsp();
+            return;
         }
-        if (glowingTarget != null && tick % 3 == 0 && client.level instanceof ClientLevel level) {
-            spawnTargetFrame(level, glowingTarget);
+
+        if (recentTargetTicks > 0) recentTargetTicks--;
+        else recentTarget = null;
+
+        Player crosshairPlayer = client.hitResult instanceof EntityHitResult hit
+                && hit.getEntity() instanceof Player player && !player.isInvisible() ? player : null;
+        if (crosshairPlayer != null) {
+            if (crosshairPlayer != recentTarget) {
+                recentTarget = crosshairPlayer;
+                recentTargetTicks = VisualFeatureSettings.targetEspDurationSeconds * 20;
+            }
+            targetEspTarget = crosshairPlayer;
+        } else {
+            targetEspTarget = recentTargetTicks > 0 ? recentTarget : null;
+        }
+
+        if (targetEspTarget != null && (targetEspTarget.isRemoved()
+                || targetEspTarget.level() != client.level)) {
+            clearTargetEsp();
+            return;
+        }
+        if (targetEspTarget != null && VisualFeatureSettings.targetEspShowBox
+                && tick % 2 == 0 && client.level instanceof ClientLevel level) {
+            spawnTargetFrame(level, targetEspTarget);
         }
     }
 
@@ -263,31 +311,62 @@ public final class GiddykVisualsClient implements ClientModInitializer {
                 {minX, maxY, minZ}, {maxX, maxY, minZ},
                 {minX, maxY, maxZ}, {maxX, maxY, maxZ}
         };
-        for (double[] corner : corners) {
-            level.addParticle(dust, corner[0], corner[1], corner[2], 0.0, 0.008, 0.0);
-        }
-        for (int i = 1; i <= 4; i++) {
-            double t = i / 5.0;
-            level.addParticle(dust, minX + (maxX - minX) * t, maxY, minZ, 0.0, 0.008, 0.0);
-            level.addParticle(dust, maxX, maxY, minZ + (maxZ - minZ) * t, 0.0, 0.008, 0.0);
-            level.addParticle(dust, maxX - (maxX - minX) * t, maxY, maxZ, 0.0, 0.008, 0.0);
-            level.addParticle(dust, minX, maxY, maxZ - (maxZ - minZ) * t, 0.0, 0.008, 0.0);
+        int[][] edges = {
+                {0, 1}, {0, 2}, {1, 3}, {2, 3},
+                {4, 5}, {4, 6}, {5, 7}, {6, 7},
+                {0, 4}, {1, 5}, {2, 6}, {3, 7}
+        };
+        for (int[] edge : edges) {
+            double[] a = corners[edge[0]], b = corners[edge[1]];
+            for (int step = 0; step <= 5; step++) {
+                double t = step / 5.0;
+                level.addParticle(dust,
+                        a[0] + (b[0] - a[0]) * t,
+                        a[1] + (b[1] - a[1]) * t,
+                        a[2] + (b[2] - a[2]) * t,
+                        0.0, 0.004, 0.0);
+            }
         }
     }
 
     private static DustParticleOptions targetDust(float scale) {
-        int color = switch (Math.floorMod(VisualFeatureSettings.targetingStyle, 3)) {
+        int color = switch (Math.floorMod(VisualFeatureSettings.targetEspColor, 4)) {
             case 0 -> 0xFF39F4FF;
             case 1 -> 0xFFFF38B8;
-            default -> 0xFF416CFF;
+            case 2 -> 0xFF416CFF;
+            default -> rainbowColor(0.35f);
         };
         return new DustParticleOptions(color, scale);
     }
 
-    private static void clearTargetGlow() {
-        if (glowingTarget != null && !targetWasAlreadyGlowing) glowingTarget.setGlowingTag(false);
-        glowingTarget = null;
-        targetWasAlreadyGlowing = false;
+    private static void clearTargetEsp() {
+        targetEspTarget = null;
+        recentTarget = null;
+        recentTargetTicks = 0;
+    }
+
+    private static void renderTargetHud(net.minecraft.client.gui.GuiGraphics graphics) {
+        if (!VisualFeatureSettings.targeting || targetEspTarget == null || Minecraft.getInstance().player == null) return;
+        boolean invisible = targetEspTarget.isInvisible();
+        String label;
+        if (invisible) {
+            label = VisualFeatureSettings.targetEspShowDistance
+                    ? String.format(java.util.Locale.ROOT, "Target  •  %.1fm",
+                    Minecraft.getInstance().player.distanceTo(targetEspTarget))
+                    : "Target";
+        } else {
+            label = targetEspTarget.getName().getString();
+            if (VisualFeatureSettings.targetEspShowDistance) {
+                label += String.format(java.util.Locale.ROOT, "  •  %.1fm",
+                        Minecraft.getInstance().player.distanceTo(targetEspTarget));
+            }
+        }
+        int width = Minecraft.getInstance().font.width(label) + 18;
+        int centerX = Minecraft.getInstance().getWindow().getGuiScaledWidth() / 2;
+        int y = Minecraft.getInstance().getWindow().getGuiScaledHeight() - 62;
+        graphics.fill(centerX - width / 2, y - 4, centerX + width / 2, y + 15, 0xB50A151A);
+        graphics.fill(centerX - width / 2, y - 4, centerX + width / 2, y - 2, 0xFF45D9D0);
+        graphics.drawCenteredString(Minecraft.getInstance().font, label, centerX, y, 0xFFF2FFFF);
     }
 
     private static void renderAmbience(net.minecraft.client.gui.GuiGraphics graphics) {
