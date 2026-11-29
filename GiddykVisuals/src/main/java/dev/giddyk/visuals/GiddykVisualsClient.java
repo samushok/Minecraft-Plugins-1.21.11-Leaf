@@ -60,14 +60,13 @@ public final class GiddykVisualsClient implements ClientModInitializer {
         });
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
             Minecraft client = Minecraft.getInstance();
-            if (player == client.player && world.isClientSide() && VisualFeatureSettings.particles
-                    && world instanceof ClientLevel level) {
+            if (player == client.player && world.isClientSide() && world instanceof ClientLevel level) {
                 if (entity instanceof Player target && VisualFeatureSettings.targeting) {
                     recentTarget = target;
                     recentTargetTicks = VisualFeatureSettings.targetEspDurationSeconds * 20;
                     targetEspTarget = target;
                 }
-                spawnHitBurst(level, entity);
+                if (VisualFeatureSettings.particles) spawnHitBurst(level, entity);
             }
             return InteractionResult.PASS;
         });
