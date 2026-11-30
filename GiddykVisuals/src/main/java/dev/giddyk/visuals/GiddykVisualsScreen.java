@@ -110,6 +110,10 @@ public final class GiddykVisualsScreen extends Screen {
                     this.minecraft.setScreen(new HitParticlesSettingsScreen(this));
                     return true;
                 }
+                if (button == 1 && "BlockHighLight".equals(feature)) {
+                    this.minecraft.setScreen(new BlockHighlightSettingsScreen(this));
+                    return true;
+                }
                 if (button == 1) {
                     int style = VisualFeatureSettings.cycleStyle(feature);
                     if (style >= 0) {
@@ -264,4 +268,85 @@ public final class GiddykVisualsScreen extends Screen {
             super.render(graphics, mouseX, mouseY, delta);
         }
     }
+
+    private static final class BlockHighlightSettingsScreen extends Screen {
+        private final Screen parent;
+
+        private BlockHighlightSettingsScreen(Screen parent) {
+            super(Component.literal("BlockHighLight"));
+            this.parent = parent;
+        }
+
+        @Override
+        protected void init() {
+            int x = this.width / 2 - 110;
+            int y = this.height / 2 - 62;
+            addRenderableWidget(Button.builder(colorText(), b -> {
+                VisualFeatureSettings.blockHighlightColor =
+                        (VisualFeatureSettings.blockHighlightColor + 1) % 4;
+                VisualFeatureSettings.save();
+                b.setMessage(colorText());
+            }).bounds(x, y, 220, 20).build());
+            addRenderableWidget(Button.builder(fillText(), b -> {
+                VisualFeatureSettings.blockHighlightFill = !VisualFeatureSettings.blockHighlightFill;
+                VisualFeatureSettings.save();
+                b.setMessage(fillText());
+            }).bounds(x, y + 24, 220, 20).build());
+            addRenderableWidget(Button.builder(opacityText(), b -> {
+                VisualFeatureSettings.blockHighlightOpacity += 5;
+                if (VisualFeatureSettings.blockHighlightOpacity > 40) {
+                    VisualFeatureSettings.blockHighlightOpacity = 5;
+                }
+                VisualFeatureSettings.save();
+                b.setMessage(opacityText());
+            }).bounds(x, y + 48, 220, 20).build());
+            addRenderableWidget(Button.builder(outlineText(), b -> {
+                VisualFeatureSettings.blockHighlightOutlineWidth =
+                        VisualFeatureSettings.blockHighlightOutlineWidth % 4 + 1;
+                VisualFeatureSettings.save();
+                b.setMessage(outlineText());
+            }).bounds(x, y + 72, 220, 20).build());
+            addRenderableWidget(Button.builder(glowText(), b -> {
+                VisualFeatureSettings.blockHighlightInnerGlow =
+                        !VisualFeatureSettings.blockHighlightInnerGlow;
+                VisualFeatureSettings.save();
+                b.setMessage(glowText());
+            }).bounds(x, y + 96, 220, 20).build());
+            addRenderableWidget(Button.builder(Component.literal("Done"), b -> this.minecraft.setScreen(parent))
+                    .bounds(x, y + 124, 220, 20).build());
+        }
+
+        private static Component colorText() {
+            return Component.literal("Palette: "
+                    + new String[]{"Cyan", "Pink", "Blue", "Rainbow"}[VisualFeatureSettings.blockHighlightColor]);
+        }
+        private static Component fillText() {
+            return Component.literal("Translucent Fill: "
+                    + (VisualFeatureSettings.blockHighlightFill ? "ON" : "OFF"));
+        }
+        private static Component opacityText() {
+            return Component.literal("Fill Opacity: " + VisualFeatureSettings.blockHighlightOpacity + "%");
+        }
+        private static Component outlineText() {
+            return Component.literal("Outline Width: " + VisualFeatureSettings.blockHighlightOutlineWidth);
+        }
+        private static Component glowText() {
+            return Component.literal("Inner Glow: "
+                    + (VisualFeatureSettings.blockHighlightInnerGlow ? "ON" : "OFF"));
+        }
+
+        @Override
+        public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+            graphics.fill(0, 0, this.width, this.height, 0xA9091118);
+            int x = this.width / 2 - 132, y = this.height / 2 - 91;
+            graphics.fill(x, y, x + 264, y + 188, 0xE5101B22);
+            graphics.fill(x, y, x + 264, y + 3, 0xFF52CBC6);
+            graphics.drawCenteredString(this.font, "BLOCK HIGHLIGHT SETTINGS",
+                    this.width / 2, y + 12, 0xFFFFFFFF);
+            graphics.drawCenteredString(this.font, "Shape-aware translucent 3D selection",
+                    this.width / 2, y + 27, 0xFF9FB6CA);
+            super.render(graphics, mouseX, mouseY, delta);
+        }
+    }
+
 }
