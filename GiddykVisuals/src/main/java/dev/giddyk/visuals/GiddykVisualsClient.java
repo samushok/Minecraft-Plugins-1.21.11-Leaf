@@ -398,9 +398,9 @@ public final class GiddykVisualsClient implements ClientModInitializer {
     private static void renderAmbience(net.minecraft.client.gui.GuiGraphics graphics) {
         if (!VisualFeatureSettings.ambience) return;
         int tint = switch (Math.floorMod(VisualFeatureSettings.ambienceStyle, 3)) {
-            case 0 -> 0x45A90000;
-            case 1 -> 0x46E52D76;
-            default -> 0x4634E51B;
+            case 0 -> 0x58F23A86; // Pulse: saturated rose wash
+            case 1 -> 0x52FF547D; // hot pink/red KFG
+            default -> 0x4C9B4BFF; // violet alternative
         };
         Minecraft client = Minecraft.getInstance();
         graphics.fill(0, 0, client.getWindow().getGuiScaledWidth(),
@@ -410,10 +410,11 @@ public final class GiddykVisualsClient implements ClientModInitializer {
     public static int chinHatColor() {
         // Alpha is intentional: ChinHatModel uses entityTranslucent, not cutout,
         // so the hat reads like softly tinted violet glass instead of an opaque block.
-        return switch (Math.floorMod(VisualFeatureSettings.chinHatStyle, 3)) {
-            case 0 -> 0xB39A6BE8; // lavender glass umbrella
-            case 1 -> 0xB17D59D8; // deeper violet cap
-            default -> 0xAAB5A0FF; // pale lilac pearl umbrella
+        return switch (Math.floorMod(VisualFeatureSettings.chinHatStyle, 4)) {
+            case 0 -> 0xD9F04462; // Pulse red umbrella
+            case 1 -> 0xD9C43D8F; // hot pink cap
+            case 2 -> 0xD9FF789D; // rose pearl umbrella
+            default -> 0xD9F04462; // fourth option keeps the red umbrella silhouette
         };
     }
 
