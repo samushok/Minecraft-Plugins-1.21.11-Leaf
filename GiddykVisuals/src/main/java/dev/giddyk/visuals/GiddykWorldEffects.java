@@ -311,9 +311,9 @@ public final class GiddykWorldEffects {
                     double sz = ring.z + Math.sin(angle) * starRadius;
                     double bob = Math.sin(progress * 5.0 + i * 1.71) * 0.006;
                     double sizeJitter = 0.78 + ((i * 3) % 4) * 0.11;
-                    double size = 0.066 * starSize * sizeJitter;
+                    double size = 0.085 * starSize * sizeJitter;
                     float twinkle = 0.76f + 0.24f * (float) Math.sin(now / 105_000_000.0 + i * 1.9);
-                    float starAlpha = alpha * twinkle * (i % 4 == 0 ? 0.94f : 0.72f);
+                    float starAlpha = alpha * twinkle * (i % 4 == 0 ? 1.0f : 0.86f);
                     drawGroundStar(out, matrix, sx, y + 0.004 + bob, sz,
                             size, angle * 0.12 + rotation * 0.18, i % 4 == 0 ? 0xFFFFFFFF : ring.color,
                             starAlpha);
@@ -351,9 +351,9 @@ public final class GiddykWorldEffects {
             double vertical = 0.16 + (0.5 + 0.5 * Math.sin(angle * 1.7 + phase)) * height * 0.68;
             double x = centerX + Math.cos(angle) * radius;
             double z = centerZ + Math.sin(angle) * radius;
-            double size = 0.048 * VisualFeatureSettings.targetAuraScale
+            double size = 0.088 * VisualFeatureSettings.targetAuraScale
                     * (0.82 + 0.18 * Math.sin(now / 180_000_000.0 + i));
-            float alpha = 0.68f + 0.20f * (float) Math.sin(now / 130_000_000.0 + i * 1.4);
+            float alpha = 0.84f + 0.14f * (float) Math.sin(now / 130_000_000.0 + i * 1.4);
             drawWorldStar(out, matrix, x, bounds.minY + vertical, z,
                     size, angle * 0.24, i % 4 == 0 ? 0xFFFFFFFF : color, alpha);
         }
