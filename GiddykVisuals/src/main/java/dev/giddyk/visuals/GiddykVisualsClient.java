@@ -189,10 +189,13 @@ public final class GiddykVisualsClient implements ClientModInitializer {
                 case 8 -> i % 4 == 0 ? GiddykParticleEffects.Shape.GLYPH : GiddykParticleEffects.Shape.PRISM;
                 case 9 -> i % 5 == 0 ? GiddykParticleEffects.Shape.RING : GiddykParticleEffects.Shape.CROSS;
                 case 10 -> i % 2 == 0 ? GiddykParticleEffects.Shape.STAR : GiddykParticleEffects.Shape.DIAMOND;
-                default -> i % 3 == 0 ? GiddykParticleEffects.Shape.FLARE : GiddykParticleEffects.Shape.SHARD;
+                case 11 -> i % 3 == 0 ? GiddykParticleEffects.Shape.FLARE : GiddykParticleEffects.Shape.SHARD;
+                default -> i % 3 == 0 ? GiddykParticleEffects.Shape.STAR : GiddykParticleEffects.Shape.SHARD;
             };
 
-            int particlePalette = i % 5 == 0 ? 7 : (i % 11 == 0 ? 4 : palette);
+            int particlePalette = style == 12
+                    ? (i % 4 == 0 ? 7 : (i % 2 == 0 ? 5 : 1))
+                    : (i % 5 == 0 ? 7 : (i % 11 == 0 ? 4 : palette));
             double velocityX = style == 2 ? -vx * 0.55 : vx;
             double velocityZ = style == 2 ? -vz * 0.55 : vz;
             GiddykParticleEffects.spawn(level, shape, particlePalette, x, y, z,
@@ -279,6 +282,7 @@ public final class GiddykVisualsClient implements ClientModInitializer {
                 case 3, 5, 8 -> 3;
                 case 7 -> 4;
                 case 9 -> 5;
+                case 12 -> 5;
                 default -> 6;
             };
         };
