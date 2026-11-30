@@ -83,7 +83,7 @@ public final class VisualFeatureSettings {
         particlesStyle = style(p, "particlesStyle", 13);
         trailsStyle = style(p, "trailsStyle", 6);
         ambienceStyle = style(p, "ambienceStyle", 3);
-        jumpCirclesStyle = style(p, "jumpCirclesStyle", 4);
+        jumpCirclesStyle = style(p, "jumpCirclesStyle", 5);
         chinHatStyle = style(p, "chinHatStyle", 4);
         targetingStyle = style(p, "targetingStyle", 3);
 
@@ -194,7 +194,7 @@ public final class VisualFeatureSettings {
             case "Hit Color" -> hitColorStyle = (hitColorStyle + 1) % 4;
             case "HitSound" -> hitSoundStyle = (hitSoundStyle + 1) % 4;
             case "Trails" -> trailsStyle = (trailsStyle + 1) % 6;
-            case "Jump Circles" -> jumpCirclesStyle = (jumpCirclesStyle + 1) % 4;
+            case "Jump Circles" -> jumpCirclesStyle = (jumpCirclesStyle + 1) % 5;
             case "Ambient Particles", "Color Overlay" -> ambienceStyle = (ambienceStyle + 1) % 3;
             case "China Hat" -> chinHatStyle = (chinHatStyle + 1) % 4;
             case "BlockHighLight" -> blockHighlightColor = (blockHighlightColor + 1) % 4;
