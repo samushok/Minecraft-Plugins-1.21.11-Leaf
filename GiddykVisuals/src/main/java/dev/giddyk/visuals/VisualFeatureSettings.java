@@ -38,9 +38,23 @@ public final class VisualFeatureSettings {
     public static boolean targetEspShowBox = true;
     public static boolean targetEspShowDistance = true;
 
-    public static int hitParticleCount = 32;
+    public static int hitParticleCount = 36;
     public static double hitParticleSpeed = 1.0;
     public static int hitParticleColor = 0;
+    public static double particleScale = 1.0;
+    public static double particleLifetimeScale = 1.0;
+    public static double hitParticleSpread = 1.0;
+    public static int criticalParticleColor = 0;
+    public static boolean targetAuraEnabled = true;
+    public static int targetAuraDensity = 14;
+    public static double targetAuraScale = 1.0;
+    public static int trailLifetimeMillis = 2250;
+    public static double trailWidth = 0.74;
+    public static int trailOpacity = 82;
+    public static double jumpCircleScale = 1.0;
+    public static int jumpCircleDurationMillis = 640;
+    public static int jumpCircleStarCount = 12;
+    public static boolean jumpCircleStars = true;
     public static int hitColorStyle = 0;
     public static int hitSoundStyle = 0;
     public static int blockHighlightColor = 0;
@@ -69,10 +83,10 @@ public final class VisualFeatureSettings {
         chinHat = bool(p, "chinHat");
         cape = bool(p, "cape");
         targeting = bool(p, "targeting");
-        particlesStyle = style(p, "particlesStyle", 9);
-        trailsStyle = style(p, "trailsStyle", 3);
+        particlesStyle = style(p, "particlesStyle", 12);
+        trailsStyle = style(p, "trailsStyle", 6);
         ambienceStyle = style(p, "ambienceStyle", 3);
-        jumpCirclesStyle = style(p, "jumpCirclesStyle", 3);
+        jumpCirclesStyle = style(p, "jumpCirclesStyle", 4);
         chinHatStyle = style(p, "chinHatStyle", 3);
         targetingStyle = style(p, "targetingStyle", 3);
 
@@ -80,9 +94,23 @@ public final class VisualFeatureSettings {
         targetEspColor = style(p, "targetEspColor", 4);
         targetEspShowBox = bool(p, "targetEspShowBox", true);
         targetEspShowDistance = bool(p, "targetEspShowDistance", true);
-        hitParticleCount = integer(p, "hitParticleCount", 32, 8, 64);
+        hitParticleCount = integer(p, "hitParticleCount", 36, 8, 96);
         hitParticleSpeed = decimal(p, "hitParticleSpeed", 1.0, 0.25, 3.0);
         hitParticleColor = style(p, "hitParticleColor", 4);
+        particleScale = decimal(p, "particleScale", 1.0, 0.5, 2.5);
+        particleLifetimeScale = decimal(p, "particleLifetimeScale", 1.0, 0.5, 2.5);
+        hitParticleSpread = decimal(p, "hitParticleSpread", 1.0, 0.25, 3.0);
+        criticalParticleColor = style(p, "criticalParticleColor", 4);
+        targetAuraEnabled = bool(p, "targetAuraEnabled", true);
+        targetAuraDensity = integer(p, "targetAuraDensity", 14, 6, 32);
+        targetAuraScale = decimal(p, "targetAuraScale", 1.0, 0.5, 2.0);
+        trailLifetimeMillis = integer(p, "trailLifetimeMillis", 2250, 600, 5000);
+        trailWidth = decimal(p, "trailWidth", 0.74, 0.15, 1.6);
+        trailOpacity = integer(p, "trailOpacity", 82, 20, 100);
+        jumpCircleScale = decimal(p, "jumpCircleScale", 1.0, 0.5, 2.0);
+        jumpCircleDurationMillis = integer(p, "jumpCircleDurationMillis", 640, 300, 1800);
+        jumpCircleStarCount = integer(p, "jumpCircleStarCount", 12, 4, 24);
+        jumpCircleStars = bool(p, "jumpCircleStars", true);
         hitColorStyle = style(p, "hitColorStyle", 4);
         hitSoundStyle = style(p, "hitSoundStyle", 4);
         blockHighlightColor = style(p, "blockHighlightColor", 4);
@@ -156,10 +184,11 @@ public final class VisualFeatureSettings {
     }
     public static int cycleStyle(String feature) {
         return switch (feature) {
+            case "Hit Particles" -> particlesStyle = (particlesStyle + 1) % 12;
             case "Hit Color" -> hitColorStyle = (hitColorStyle + 1) % 4;
             case "HitSound" -> hitSoundStyle = (hitSoundStyle + 1) % 4;
-            case "Trails" -> trailsStyle = (trailsStyle + 1) % 3;
-            case "Jump Circles" -> jumpCirclesStyle = (jumpCirclesStyle + 1) % 3;
+            case "Trails" -> trailsStyle = (trailsStyle + 1) % 6;
+            case "Jump Circles" -> jumpCirclesStyle = (jumpCirclesStyle + 1) % 4;
             case "Ambient Particles" -> ambienceStyle = (ambienceStyle + 1) % 3;
             case "China Hat" -> chinHatStyle = (chinHatStyle + 1) % 3;
             case "BlockHighLight" -> blockHighlightColor = (blockHighlightColor + 1) % 4;
@@ -193,6 +222,20 @@ public final class VisualFeatureSettings {
         p.setProperty("hitParticleCount", Integer.toString(hitParticleCount));
         p.setProperty("hitParticleSpeed", Double.toString(hitParticleSpeed));
         p.setProperty("hitParticleColor", Integer.toString(hitParticleColor));
+        p.setProperty("particleScale", Double.toString(particleScale));
+        p.setProperty("particleLifetimeScale", Double.toString(particleLifetimeScale));
+        p.setProperty("hitParticleSpread", Double.toString(hitParticleSpread));
+        p.setProperty("criticalParticleColor", Integer.toString(criticalParticleColor));
+        p.setProperty("targetAuraEnabled", Boolean.toString(targetAuraEnabled));
+        p.setProperty("targetAuraDensity", Integer.toString(targetAuraDensity));
+        p.setProperty("targetAuraScale", Double.toString(targetAuraScale));
+        p.setProperty("trailLifetimeMillis", Integer.toString(trailLifetimeMillis));
+        p.setProperty("trailWidth", Double.toString(trailWidth));
+        p.setProperty("trailOpacity", Integer.toString(trailOpacity));
+        p.setProperty("jumpCircleScale", Double.toString(jumpCircleScale));
+        p.setProperty("jumpCircleDurationMillis", Integer.toString(jumpCircleDurationMillis));
+        p.setProperty("jumpCircleStarCount", Integer.toString(jumpCircleStarCount));
+        p.setProperty("jumpCircleStars", Boolean.toString(jumpCircleStars));
         p.setProperty("hitColorStyle", Integer.toString(hitColorStyle));
         p.setProperty("hitSoundStyle", Integer.toString(hitSoundStyle));
         p.setProperty("blockHighlightColor", Integer.toString(blockHighlightColor));

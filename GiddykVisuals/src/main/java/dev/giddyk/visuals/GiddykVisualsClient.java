@@ -105,7 +105,7 @@ public final class GiddykVisualsClient implements ClientModInitializer {
 
         tick++;
         updateTargetEsp(client);
-        if (tick % 4 == 0) tickBlockHighlight(client);
+        tickBlockHighlight(client);
 
         boolean onGround = player.onGround();
         if (VisualFeatureSettings.jumpCircles && !wasOnGround && onGround) {
@@ -113,6 +113,7 @@ public final class GiddykVisualsClient implements ClientModInitializer {
                     player.getX(), player.getY() + 0.012, player.getZ(),
                     VisualFeatureSettings.jumpCirclesStyle
             );
+            if (VisualFeatureSettings.jumpCircleStars) spawnLandingStars(level, player);
         }
         if (!VisualFeatureSettings.jumpCircles) GiddykWorldEffects.clearLandingRings();
         wasOnGround = onGround;
@@ -444,6 +445,10 @@ public final class GiddykVisualsClient implements ClientModInitializer {
                     cz + Math.sin(angle) * (maxZ - minZ) * 0.22,
                     0.0, 0.002, 0.0);
         }
+    }
+
+    public static Entity currentTarget() {
+        return targetEspTarget;
     }
 
     private static void clearTargetEsp() {

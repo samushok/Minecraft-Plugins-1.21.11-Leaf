@@ -114,6 +114,14 @@ public final class GiddykVisualsScreen extends Screen {
                     this.minecraft.setScreen(new HitParticlesSettingsScreen(this));
                     return true;
                 }
+                if (button == 1 && "Trails".equals(feature)) {
+                    this.minecraft.setScreen(new TrailsSettingsScreen(this));
+                    return true;
+                }
+                if (button == 1 && "Jump Circles".equals(feature)) {
+                    this.minecraft.setScreen(new JumpCircleSettingsScreen(this));
+                    return true;
+                }
                 if (button == 1 && "BlockHighLight".equals(feature)) {
                     this.minecraft.setScreen(new BlockHighlightSettingsScreen(this));
                     return true;
@@ -212,64 +220,86 @@ public final class GiddykVisualsScreen extends Screen {
 
     private static final class HitParticlesSettingsScreen extends Screen {
         private final Screen parent;
+        private HitParticlesSettingsScreen(Screen parent) { super(Component.literal("Hit Particles")); this.parent=parent; }
 
-        private HitParticlesSettingsScreen(Screen parent) {
-            super(Component.literal("Hit Particles"));
-            this.parent = parent;
-        }
-
-        @Override
-        protected void init() {
-            int x = this.width / 2 - 105;
-            int y = this.height / 2 - 48;
-            addRenderableWidget(Button.builder(styleText(), b -> {
-                VisualFeatureSettings.particlesStyle = (VisualFeatureSettings.particlesStyle + 1) % 9;
-                VisualFeatureSettings.save();
-                b.setMessage(styleText());
-            }).bounds(x, y, 210, 20).build());
-            addRenderableWidget(Button.builder(countText(), b -> {
-                VisualFeatureSettings.hitParticleCount += 4;
-                if (VisualFeatureSettings.hitParticleCount > 64) VisualFeatureSettings.hitParticleCount = 8;
-                VisualFeatureSettings.save();
-                b.setMessage(countText());
-            }).bounds(x, y + 26, 210, 20).build());
-            addRenderableWidget(Button.builder(speedText(), b -> {
-                VisualFeatureSettings.hitParticleSpeed += 0.25;
-                if (VisualFeatureSettings.hitParticleSpeed > 3.0) VisualFeatureSettings.hitParticleSpeed = 0.25;
-                VisualFeatureSettings.save();
-                b.setMessage(speedText());
-            }).bounds(x, y + 52, 210, 20).build());
-            addRenderableWidget(Button.builder(particleColorText(), b -> {
-                VisualFeatureSettings.hitParticleColor = (VisualFeatureSettings.hitParticleColor + 1) % 4;
-                VisualFeatureSettings.save();
-                b.setMessage(particleColorText());
-            }).bounds(x, y + 78, 210, 20).build());
-            addRenderableWidget(Button.builder(Component.literal("Done"), b -> this.minecraft.setScreen(parent))
-                    .bounds(x, y + 108, 210, 20).build());
+        @Override protected void init() {
+            int x=width/2-110, y=height/2-105, step=21;
+            addRenderableWidget(Button.builder(styleText(),b->{VisualFeatureSettings.particlesStyle=(VisualFeatureSettings.particlesStyle+1)%12;VisualFeatureSettings.save();b.setMessage(styleText());}).bounds(x,y,220,18).build());
+            addRenderableWidget(Button.builder(countText(),b->{VisualFeatureSettings.hitParticleCount+=4;if(VisualFeatureSettings.hitParticleCount>96)VisualFeatureSettings.hitParticleCount=8;VisualFeatureSettings.save();b.setMessage(countText());}).bounds(x,y+step,220,18).build());
+            addRenderableWidget(Button.builder(speedText(),b->{VisualFeatureSettings.hitParticleSpeed+=0.25;if(VisualFeatureSettings.hitParticleSpeed>3.0)VisualFeatureSettings.hitParticleSpeed=0.25;VisualFeatureSettings.save();b.setMessage(speedText());}).bounds(x,y+step*2,220,18).build());
+            addRenderableWidget(Button.builder(colorText(),b->{VisualFeatureSettings.hitParticleColor=(VisualFeatureSettings.hitParticleColor+1)%4;VisualFeatureSettings.save();b.setMessage(colorText());}).bounds(x,y+step*3,220,18).build());
+            addRenderableWidget(Button.builder(scaleText(),b->{VisualFeatureSettings.particleScale+=0.25;if(VisualFeatureSettings.particleScale>2.5)VisualFeatureSettings.particleScale=0.5;VisualFeatureSettings.save();b.setMessage(scaleText());}).bounds(x,y+step*4,220,18).build());
+            addRenderableWidget(Button.builder(spreadText(),b->{VisualFeatureSettings.hitParticleSpread+=0.25;if(VisualFeatureSettings.hitParticleSpread>3.0)VisualFeatureSettings.hitParticleSpread=0.25;VisualFeatureSettings.save();b.setMessage(spreadText());}).bounds(x,y+step*5,220,18).build());
+            addRenderableWidget(Button.builder(lifetimeText(),b->{VisualFeatureSettings.particleLifetimeScale+=0.25;if(VisualFeatureSettings.particleLifetimeScale>2.5)VisualFeatureSettings.particleLifetimeScale=0.5;VisualFeatureSettings.save();b.setMessage(lifetimeText());}).bounds(x,y+step*6,220,18).build());
+            addRenderableWidget(Button.builder(criticalColorText(),b->{VisualFeatureSettings.criticalParticleColor=(VisualFeatureSettings.criticalParticleColor+1)%4;VisualFeatureSettings.save();b.setMessage(criticalColorText());}).bounds(x,y+step*7,220,18).build());
+            addRenderableWidget(Button.builder(Component.literal("Done"),b->this.minecraft.setScreen(parent)).bounds(x,y+step*8,220,18).build());
         }
 
-        private static Component styleText() {
-            return Component.literal("Preset: " + (VisualFeatureSettings.particlesStyle + 1) + " / 9");
-        }
-        private static Component countText() {
-            return Component.literal("Particle Count: " + VisualFeatureSettings.hitParticleCount);
-        }
-        private static Component speedText() {
-            return Component.literal(String.format(java.util.Locale.ROOT, "Particle Speed: %.2fx", VisualFeatureSettings.hitParticleSpeed));
-        }
-        private static Component particleColorText() {
-            return Component.literal("Color: " + new String[]{"Style Default", "Cyan", "Pink", "Rainbow"}[VisualFeatureSettings.hitParticleColor]);
-        }
+        private static Component styleText(){return Component.literal("Preset: "+(VisualFeatureSettings.particlesStyle+1)+" / 12");}
+        private static Component countText(){return Component.literal("Particle Count: "+VisualFeatureSettings.hitParticleCount);}
+        private static Component speedText(){return Component.literal(String.format(java.util.Locale.ROOT,"Speed: %.2fx",VisualFeatureSettings.hitParticleSpeed));}
+        private static Component colorText(){return Component.literal("Color: "+new String[]{"Auto","Cyan","Pink","Rainbow"}[VisualFeatureSettings.hitParticleColor]);}
+        private static Component scaleText(){return Component.literal(String.format(java.util.Locale.ROOT,"Particle Scale: %.2fx",VisualFeatureSettings.particleScale));}
+        private static Component spreadText(){return Component.literal(String.format(java.util.Locale.ROOT,"Spread: %.2fx",VisualFeatureSettings.hitParticleSpread));}
+        private static Component lifetimeText(){return Component.literal(String.format(java.util.Locale.ROOT,"Lifetime: %.2fx",VisualFeatureSettings.particleLifetimeScale));}
+        private static Component criticalColorText(){return Component.literal("Critical Color: "+new String[]{"Violet","Cyan","Gold","Rainbow"}[VisualFeatureSettings.criticalParticleColor]);}
 
-        @Override
-        public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
-            graphics.fill(0, 0, this.width, this.height, 0xA9091118);
-            int x = this.width / 2 - 120, y = this.height / 2 - 82;
-            graphics.fill(x, y, x + 240, y + 174, 0xE5101B22);
-            graphics.fill(x, y, x + 240, y + 3, 0xFF52CBC6);
-            graphics.drawCenteredString(this.font, "GIDDYK CUSTOM SPRITE PARTICLES", this.width / 2, y + 13, 0xFFFFFFFF);
-            graphics.drawCenteredString(this.font, "Nine custom shard / star / ring presets", this.width / 2, y + 29, 0xFF9FB6CA);
-            super.render(graphics, mouseX, mouseY, delta);
+        @Override public void render(GuiGraphics g,int mx,int my,float d){
+            g.fill(0,0,width,height,0xA9091118);int x=width/2-134,y=height/2-124;
+            g.fill(x,y,x+268,y+248,0xE5101B22);g.fill(x,y,x+268,y+3,0xFF52CBC6);
+            g.drawCenteredString(font,"GIDDYK PARTICLE LAB",width/2,y+11,0xFFFFFFFF);
+            g.drawCenteredString(font,"12 presets • shape / size / spread / timing",width/2,y+26,0xFF9FB6CA);
+            super.render(g,mx,my,d);
+        }
+    }
+
+    private static final class TrailsSettingsScreen extends Screen {
+        private final Screen parent;
+        private TrailsSettingsScreen(Screen parent){super(Component.literal("Trails"));this.parent=parent;}
+        @Override protected void init(){
+            int x=width/2-110,y=height/2-58;
+            addRenderableWidget(Button.builder(styleText(),b->{VisualFeatureSettings.trailsStyle=(VisualFeatureSettings.trailsStyle+1)%6;VisualFeatureSettings.save();b.setMessage(styleText());}).bounds(x,y,220,20).build());
+            addRenderableWidget(Button.builder(widthText(),b->{VisualFeatureSettings.trailWidth+=0.10;if(VisualFeatureSettings.trailWidth>1.6)VisualFeatureSettings.trailWidth=0.15;VisualFeatureSettings.save();b.setMessage(widthText());}).bounds(x,y+24,220,20).build());
+            addRenderableWidget(Button.builder(timeText(),b->{VisualFeatureSettings.trailLifetimeMillis+=400;if(VisualFeatureSettings.trailLifetimeMillis>5000)VisualFeatureSettings.trailLifetimeMillis=600;VisualFeatureSettings.save();b.setMessage(timeText());}).bounds(x,y+48,220,20).build());
+            addRenderableWidget(Button.builder(opacityText(),b->{VisualFeatureSettings.trailOpacity+=10;if(VisualFeatureSettings.trailOpacity>100)VisualFeatureSettings.trailOpacity=20;VisualFeatureSettings.save();b.setMessage(opacityText());}).bounds(x,y+72,220,20).build());
+            addRenderableWidget(Button.builder(Component.literal("Done"),b->this.minecraft.setScreen(parent)).bounds(x,y+104,220,20).build());
+        }
+        private static Component styleText(){return Component.literal("Style: "+new String[]{"Ribbon","Amber","Blue","Rainbow","Pulse","Gradient"}[VisualFeatureSettings.trailsStyle]);}
+        private static Component widthText(){return Component.literal(String.format(java.util.Locale.ROOT,"Ribbon Width: %.2f",VisualFeatureSettings.trailWidth));}
+        private static Component timeText(){return Component.literal("Fade Time: "+VisualFeatureSettings.trailLifetimeMillis+" ms");}
+        private static Component opacityText(){return Component.literal("Opacity: "+VisualFeatureSettings.trailOpacity+"%");}
+        @Override public void render(GuiGraphics g,int mx,int my,float d){
+            g.fill(0,0,width,height,0xA9091118);int x=width/2-130,y=height/2-82;
+            g.fill(x,y,x+260,y+168,0xE5101B22);g.fill(x,y,x+260,y+3,0xFF52CBC6);
+            g.drawCenteredString(font,"MOTION RIBBON SETTINGS",width/2,y+13,0xFFFFFFFF);
+            g.drawCenteredString(font,"Smoothed, tapered and time-faded",width/2,y+29,0xFF9FB6CA);
+            super.render(g,mx,my,d);
+        }
+    }
+
+    private static final class JumpCircleSettingsScreen extends Screen {
+        private final Screen parent;
+        private JumpCircleSettingsScreen(Screen parent){super(Component.literal("Jump Circles"));this.parent=parent;}
+        @Override protected void init(){
+            int x=width/2-110,y=height/2-72;
+            addRenderableWidget(Button.builder(styleText(),b->{VisualFeatureSettings.jumpCirclesStyle=(VisualFeatureSettings.jumpCirclesStyle+1)%4;VisualFeatureSettings.save();b.setMessage(styleText());}).bounds(x,y,220,20).build());
+            addRenderableWidget(Button.builder(scaleText(),b->{VisualFeatureSettings.jumpCircleScale+=0.25;if(VisualFeatureSettings.jumpCircleScale>2.0)VisualFeatureSettings.jumpCircleScale=0.5;VisualFeatureSettings.save();b.setMessage(scaleText());}).bounds(x,y+24,220,20).build());
+            addRenderableWidget(Button.builder(timeText(),b->{VisualFeatureSettings.jumpCircleDurationMillis+=150;if(VisualFeatureSettings.jumpCircleDurationMillis>1800)VisualFeatureSettings.jumpCircleDurationMillis=300;VisualFeatureSettings.save();b.setMessage(timeText());}).bounds(x,y+48,220,20).build());
+            addRenderableWidget(Button.builder(starsText(),b->{VisualFeatureSettings.jumpCircleStars=!VisualFeatureSettings.jumpCircleStars;VisualFeatureSettings.save();b.setMessage(starsText());}).bounds(x,y+72,220,20).build());
+            addRenderableWidget(Button.builder(countText(),b->{VisualFeatureSettings.jumpCircleStarCount+=2;if(VisualFeatureSettings.jumpCircleStarCount>24)VisualFeatureSettings.jumpCircleStarCount=4;VisualFeatureSettings.save();b.setMessage(countText());}).bounds(x,y+96,220,20).build());
+            addRenderableWidget(Button.builder(Component.literal("Done"),b->this.minecraft.setScreen(parent)).bounds(x,y+128,220,20).build());
+        }
+        private static Component styleText(){return Component.literal("Ring Color: "+new String[]{"Cyan","Blue","Pink","White"}[VisualFeatureSettings.jumpCirclesStyle]);}
+        private static Component scaleText(){return Component.literal(String.format(java.util.Locale.ROOT,"Radius: %.2fx",VisualFeatureSettings.jumpCircleScale));}
+        private static Component timeText(){return Component.literal("Ring Lifetime: "+VisualFeatureSettings.jumpCircleDurationMillis+" ms");}
+        private static Component starsText(){return Component.literal("Star Burst: "+(VisualFeatureSettings.jumpCircleStars?"ON":"OFF"));}
+        private static Component countText(){return Component.literal("Star Count: "+VisualFeatureSettings.jumpCircleStarCount);}
+        @Override public void render(GuiGraphics g,int mx,int my,float d){
+            g.fill(0,0,width,height,0xA9091118);int x=width/2-130,y=height/2-96;
+            g.fill(x,y,x+260,y+196,0xE5101B22);g.fill(x,y,x+260,y+3,0xFF52CBC6);
+            g.drawCenteredString(font,"LANDING RING SETTINGS",width/2,y+13,0xFFFFFFFF);
+            g.drawCenteredString(font,"Ground-locked ring + optional star burst",width/2,y+29,0xFF9FB6CA);
+            super.render(g,mx,my,d);
         }
     }
 
@@ -356,68 +386,31 @@ public final class GiddykVisualsScreen extends Screen {
 
     private static final class EntityEspSettingsScreen extends Screen {
         private final Screen parent;
-
-        private EntityEspSettingsScreen(Screen parent) {
-            super(Component.literal("Dog Target ESP"));
-            this.parent = parent;
+        private EntityEspSettingsScreen(Screen parent){super(Component.literal("Dog Target ESP"));this.parent=parent;}
+        @Override protected void init(){
+            int x=width/2-110,y=height/2-90;
+            addRenderableWidget(Button.builder(colorText(),b->{VisualFeatureSettings.entityEspColor=(VisualFeatureSettings.entityEspColor+1)%4;VisualFeatureSettings.targetEspColor=VisualFeatureSettings.entityEspColor;VisualFeatureSettings.save();b.setMessage(colorText());}).bounds(x,y,220,18).build());
+            addRenderableWidget(Button.builder(rangeText(),b->{VisualFeatureSettings.entityEspRange+=8;if(VisualFeatureSettings.entityEspRange>64)VisualFeatureSettings.entityEspRange=8;VisualFeatureSettings.save();b.setMessage(rangeText());}).bounds(x,y+21,220,18).build());
+            addRenderableWidget(Button.builder(fillText(),b->{VisualFeatureSettings.entityEspOpacity+=4;if(VisualFeatureSettings.entityEspOpacity>20)VisualFeatureSettings.entityEspOpacity=0;VisualFeatureSettings.save();b.setMessage(fillText());}).bounds(x,y+42,220,18).build());
+            addRenderableWidget(Button.builder(outlineText(),b->{VisualFeatureSettings.entityEspOutlineWidth=VisualFeatureSettings.entityEspOutlineWidth%4+1;VisualFeatureSettings.save();b.setMessage(outlineText());}).bounds(x,y+63,220,18).build());
+            addRenderableWidget(Button.builder(auraText(),b->{VisualFeatureSettings.targetAuraEnabled=!VisualFeatureSettings.targetAuraEnabled;VisualFeatureSettings.save();b.setMessage(auraText());}).bounds(x,y+84,220,18).build());
+            addRenderableWidget(Button.builder(densityText(),b->{VisualFeatureSettings.targetAuraDensity+=2;if(VisualFeatureSettings.targetAuraDensity>32)VisualFeatureSettings.targetAuraDensity=6;VisualFeatureSettings.save();b.setMessage(densityText());}).bounds(x,y+105,220,18).build());
+            addRenderableWidget(Button.builder(sizeText(),b->{VisualFeatureSettings.targetAuraScale+=0.25;if(VisualFeatureSettings.targetAuraScale>2.0)VisualFeatureSettings.targetAuraScale=0.5;VisualFeatureSettings.save();b.setMessage(sizeText());}).bounds(x,y+126,220,18).build());
+            addRenderableWidget(Button.builder(Component.literal("Done"),b->this.minecraft.setScreen(parent)).bounds(x,y+150,220,18).build());
         }
-
-        @Override
-        protected void init() {
-            int x = this.width / 2 - 110;
-            int y = this.height / 2 - 50;
-            addRenderableWidget(Button.builder(colorText(), b -> {
-                VisualFeatureSettings.entityEspColor = (VisualFeatureSettings.entityEspColor + 1) % 4;
-                VisualFeatureSettings.save();
-                b.setMessage(colorText());
-            }).bounds(x, y, 220, 20).build());
-            addRenderableWidget(Button.builder(rangeText(), b -> {
-                VisualFeatureSettings.entityEspRange += 8;
-                if (VisualFeatureSettings.entityEspRange > 64) VisualFeatureSettings.entityEspRange = 8;
-                VisualFeatureSettings.save();
-                b.setMessage(rangeText());
-            }).bounds(x, y + 24, 220, 20).build());
-            addRenderableWidget(Button.builder(fillText(), b -> {
-                VisualFeatureSettings.entityEspOpacity += 4;
-                if (VisualFeatureSettings.entityEspOpacity > 20) VisualFeatureSettings.entityEspOpacity = 0;
-                VisualFeatureSettings.save();
-                b.setMessage(fillText());
-            }).bounds(x, y + 48, 220, 20).build());
-            addRenderableWidget(Button.builder(outlineText(), b -> {
-                VisualFeatureSettings.entityEspOutlineWidth =
-                        VisualFeatureSettings.entityEspOutlineWidth % 4 + 1;
-                VisualFeatureSettings.save();
-                b.setMessage(outlineText());
-            }).bounds(x, y + 72, 220, 20).build());
-            addRenderableWidget(Button.builder(Component.literal("Done"), b -> this.minecraft.setScreen(parent))
-                    .bounds(x, y + 102, 220, 20).build());
-        }
-
-        private static Component colorText() {
-            return Component.literal("ESP Color: "
-                    + new String[]{"Cyan", "Pink", "Blue", "Rainbow"}[VisualFeatureSettings.entityEspColor]);
-        }
-        private static Component rangeText() {
-            return Component.literal("ESP Range: " + VisualFeatureSettings.entityEspRange + " blocks");
-        }
-        private static Component fillText() {
-            return Component.literal("Inner Sparkles: " + (VisualFeatureSettings.entityEspOpacity / 4));
-        }
-        private static Component outlineText() {
-            return Component.literal("Outline Width: " + VisualFeatureSettings.entityEspOutlineWidth);
-        }
-
-        @Override
-        public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
-            graphics.fill(0, 0, this.width, this.height, 0xA9091118);
-            int x = this.width / 2 - 132, y = this.height / 2 - 76;
-            graphics.fill(x, y, x + 264, y + 154, 0xE5101B22);
-            graphics.fill(x, y, x + 264, y + 3, 0xFF52CBC6);
-            graphics.drawCenteredString(this.font, "UNIVERSAL CUSTOM-SPRITE ESP",
-                    this.width / 2, y + 12, 0xFFFFFFFF);
-            graphics.drawCenteredString(this.font, "Crystal shards • stars • sparks • rune glints",
-                    this.width / 2, y + 27, 0xFF9FB6CA);
-            super.render(graphics, mouseX, mouseY, delta);
+        private static Component colorText(){return Component.literal("ESP Color: "+new String[]{"Cyan","Pink","Blue","Rainbow"}[VisualFeatureSettings.entityEspColor]);}
+        private static Component rangeText(){return Component.literal("ESP Range: "+VisualFeatureSettings.entityEspRange+" blocks");}
+        private static Component fillText(){return Component.literal("Box Fill: "+VisualFeatureSettings.entityEspOpacity+"/20");}
+        private static Component outlineText(){return Component.literal("Outline Width: "+VisualFeatureSettings.entityEspOutlineWidth);}
+        private static Component auraText(){return Component.literal("Selected Target Particles: "+(VisualFeatureSettings.targetAuraEnabled?"ON":"OFF"));}
+        private static Component densityText(){return Component.literal("Target Aura Density: "+VisualFeatureSettings.targetAuraDensity);}
+        private static Component sizeText(){return Component.literal(String.format(java.util.Locale.ROOT,"Target Aura Size: %.2fx",VisualFeatureSettings.targetAuraScale));}
+        @Override public void render(GuiGraphics g,int mx,int my,float d){
+            g.fill(0,0,width,height,0xA9091118);int x=width/2-132,y=height/2-115;
+            g.fill(x,y,x+264,y+224,0xE5101B22);g.fill(x,y,x+264,y+3,0xFF52CBC6);
+            g.drawCenteredString(font,"UNIVERSAL ESP + SELECTED AURA",width/2,y+12,0xFFFFFFFF);
+            g.drawCenteredString(font,"Entity boxes for all; particles only on target",width/2,y+28,0xFF9FB6CA);
+            super.render(g,mx,my,d);
         }
     }
 

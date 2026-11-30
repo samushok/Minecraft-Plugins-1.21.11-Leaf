@@ -12,7 +12,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 
 public final class GiddykParticleEffects {
-    private static final String[] PALETTES = {"cyan", "pink", "blue", "rainbow", "orange", "red", "violet"};
+    private static final String[] PALETTES = {"cyan", "pink", "blue", "rainbow", "orange", "red", "violet", "white"};
     private static final SimpleParticleType[][] TYPES =
             new SimpleParticleType[PALETTES.length][Shape.values().length];
 
@@ -100,9 +100,11 @@ public final class GiddykParticleEffects {
             this.gravity = this.anchored ? 0.0f : shape.gravity;
             this.friction = this.anchored ? 1.0f : shape.friction;
             this.hasPhysics = false;
-            this.lifetime = this.anchored ? 7 + random.nextInt(3) : shape.lifetime + random.nextInt(6);
+            int rawLifetime = this.anchored ? 7 + random.nextInt(3) : shape.lifetime + random.nextInt(6);
+            this.lifetime = Math.max(4, Math.round(rawLifetime * (float) VisualFeatureSettings.particleLifetimeScale));
 
-            this.baseSize = shape.size * (0.82f + random.nextFloat() * 0.42f);
+            this.baseSize = shape.size * (0.82f + random.nextFloat() * 0.42f)
+                    * (float) VisualFeatureSettings.particleScale;
             this.quadSize = this.baseSize;
             this.baseAlpha = this.anchored ? 0.96f : 0.94f;
             this.spinSpeed = shape.spin * (random.nextBoolean() ? 1.0f : -1.0f);
@@ -163,7 +165,8 @@ public final class GiddykParticleEffects {
                 }
                 case 4 -> new float[]{1.00f, 0.62f, 0.27f};
                 case 5 -> new float[]{1.00f, 0.28f, 0.36f};
-                default -> new float[]{0.76f, 0.43f, 1.00f};
+                case 6 -> new float[]{0.76f, 0.43f, 1.00f};
+                default -> new float[]{1.00f, 1.00f, 1.00f};
             };
         }
     }

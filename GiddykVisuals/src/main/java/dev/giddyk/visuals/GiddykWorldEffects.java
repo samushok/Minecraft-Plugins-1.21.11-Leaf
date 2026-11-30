@@ -6,7 +6,9 @@ import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4fc;
 
@@ -14,16 +16,14 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 
 /**
- * Purpose-built world geometry for ground landing rings and the player's motion ribbon.
- * Billboard particles remain reserved for short-lived hit sparks and fragments.
+ * World-space effects: a fading motion ribbon, grounded jump rings,
+ * filled block selection, and universal entity wireframes.
+ * Entity wireframes are geometry, not billboard particles; only the selected
+ * target receives the animated sprite aura from GiddykVisualsClient.
  */
 public final class GiddykWorldEffects {
-    private static final int MAX_TRAIL_POINTS = 112;
-    private static final long TRAIL_LIFETIME_NANOS = 2_250_000_000L;
-    private static final long LANDING_RING_LIFETIME_NANOS = 640_000_000L;
-    private static final double TRAIL_POINT_SPACING_SQUARED = 0.0036;
-    private static final double TRAIL_WIDTH = 0.74;
-
+    private static final int MAX_TRAIL_POINTS = 160;
+    private static final double TRAIL_POINT_SPACING_SQUARED = 0.0025;
     private static final double[] X = new double[MAX_TRAIL_POINTS];
     private static final double[] Y = new double[MAX_TRAIL_POINTS];
     private static final double[] Z = new double[MAX_TRAIL_POINTS];
@@ -33,10 +33,10 @@ public final class GiddykWorldEffects {
     private static int start;
     private static int count;
     private static ClientLevel trackedWorld;
+    private static AABB blockHighlight;
 
     private GiddykWorldEffects() { }
 
-    /** Returns true when the client changed worlds, so the caller can reset its ground-state edge. */
     public static boolean tick(Minecraft client) {
         if (client.player == null || client.level == null) {
             reset();
@@ -47,6 +47,7 @@ public final class GiddykWorldEffects {
         if (worldChanged) {
             clearTrail();
             LANDING_RINGS.clear();
+            blockHighlight = null;
             trackedWorld = client.level;
         }
 
@@ -61,7 +62,16 @@ public final class GiddykWorldEffects {
         }
 
         if (!VisualFeatureSettings.jumpCircles) LANDING_RINGS.clear();
+        if (!VisualFeatureSettings.enabled("BlockHighLight")) blockHighlight = null;
         return worldChanged;
+    }
+
+    private static long trailLifetimeNanos() {
+        return Math.max(600L, VisualFeatureSettings.trailLifetimeMillis) * 1_000_000L;
+    }
+
+    private static long ringLifetimeNanos() {
+        return Math.max(300L, VisualFeatureSettings.jumpCircleDurationMillis) * 1_000_000L;
     }
 
     private static void addTrailPosition(Vec3 position, long now) {
@@ -72,7 +82,7 @@ public final class GiddykWorldEffects {
             double dz = position.z - Z[last];
             double distanceSquared = dx * dx + dy * dy + dz * dz;
 
-            // Never draw a long line across a teleport or dimension transition.
+            // Prevent giant ribbons after a teleport, respawn, or world switch.
             if (distanceSquared > 16.0) clearTrail();
             else if (distanceSquared < TRAIL_POINT_SPACING_SQUARED) return;
         }
@@ -90,25 +100,28 @@ public final class GiddykWorldEffects {
     }
 
     private static void pruneTrail(long now) {
-        while (count > 0 && now - TIME[start] > TRAIL_LIFETIME_NANOS) {
+        long lifetime = trailLifetimeNanos();
+        while (count > 0 && now - TIME[start] > lifetime) {
             start = (start + 1) % MAX_TRAIL_POINTS;
             count--;
         }
     }
 
     private static void pruneLandingRings(long now) {
+        long lifetime = ringLifetimeNanos();
         while (!LANDING_RINGS.isEmpty()
-                && now - LANDING_RINGS.peekFirst().createdAt > LANDING_RING_LIFETIME_NANOS) {
+                && now - LANDING_RINGS.peekFirst().createdAt > lifetime) {
             LANDING_RINGS.removeFirst();
         }
     }
 
     public static void addLandingRing(double x, double y, double z, int style) {
         while (LANDING_RINGS.size() >= 6) LANDING_RINGS.removeFirst();
-        int color = switch (Math.floorMod(style, 3)) {
-            case 0 -> 0xFF739FFF;
-            case 1 -> 0xFF5BE7EA;
-            default -> 0xFFFF78D8;
+        int color = switch (Math.floorMod(style, 4)) {
+            case 1 -> 0xFF739FFF;
+            case 2 -> 0xFFFF78D8;
+            case 3 -> 0xFFFFFFFF;
+            default -> 0xFF5BE7EA;
         };
         LANDING_RINGS.addLast(new LandingRing(x, y, z, color, System.nanoTime()));
     }
@@ -117,9 +130,14 @@ public final class GiddykWorldEffects {
         LANDING_RINGS.clear();
     }
 
+    public static void setBlockHighlight(AABB bounds) {
+        blockHighlight = bounds;
+    }
+
     public static void reset() {
         clearTrail();
         LANDING_RINGS.clear();
+        blockHighlight = null;
         trackedWorld = null;
     }
 
@@ -139,7 +157,12 @@ public final class GiddykWorldEffects {
         long now = System.nanoTime();
         pruneTrail(now);
         pruneLandingRings(now);
-        if (count < 2 && LANDING_RINGS.isEmpty()) return;
+
+        boolean entityEsp = VisualFeatureSettings.enabled("Dog");
+        boolean blockGlow = VisualFeatureSettings.enabled("BlockHighLight") && blockHighlight != null;
+        boolean hasTrail = VisualFeatureSettings.trails && count >= 2;
+        boolean hasRings = VisualFeatureSettings.jumpCircles && !LANDING_RINGS.isEmpty();
+        if (!entityEsp && !blockGlow && !hasTrail && !hasRings) return;
 
         Vec3 camera = context.worldState().cameraRenderState.pos;
         PoseStack matrices = context.matrices();
@@ -150,6 +173,8 @@ public final class GiddykWorldEffects {
 
         renderTrail(quads, matrix, now);
         renderLandingRings(quads, matrix, now);
+        if (entityEsp) renderUniversalEsp(client, quads, matrix, now);
+        if (blockGlow) renderBlockHighlight(quads, matrix);
 
         matrices.popPose();
     }
@@ -157,10 +182,11 @@ public final class GiddykWorldEffects {
     private static void renderTrail(VertexConsumer out, Matrix4fc matrix, long now) {
         if (!VisualFeatureSettings.trails || count < 2) return;
 
-        int subdivisions = 1 + Math.round(VisualFeatureSettings.trailsStyle == 0 ? 3 : 4);
+        int subdivisions = VisualFeatureSettings.trailsStyle == 0 ? 4 : 5;
         int segments = (count - 1) * subdivisions;
         double previousX = 0.0, previousY = 0.0, previousZ = 0.0;
         boolean hasPrevious = false;
+        long lifetime = trailLifetimeNanos();
 
         for (int step = 0; step <= segments; step++) {
             int pair = Math.min(count - 2, step / subdivisions);
@@ -177,20 +203,20 @@ public final class GiddykWorldEffects {
 
             if (hasPrevious) {
                 long sampleTime = TIME[b] + (long) ((TIME[c] - TIME[b]) * t);
-                float ageFade = 1.0f - Math.min(1.0f,
-                        (now - sampleTime) / (float) TRAIL_LIFETIME_NANOS);
+                float ageFade = 1.0f - Math.min(1.0f, (now - sampleTime) / (float) lifetime);
                 ageFade *= ageFade;
                 float progress = step / (float) Math.max(1, segments);
-                float taper = 0.22f + 0.78f * progress;
-                float alpha = 0.82f * ageFade * taper;
-                int color = trailColor(progress);
+                float taper = 0.18f + 0.82f * progress;
+                float alpha = (VisualFeatureSettings.trailOpacity / 100.0f) * 0.82f * ageFade * taper;
+                int color = trailColor(progress, now);
+                double width = VisualFeatureSettings.trailWidth * taper;
 
-                drawRibbon(out, matrix, previousX, previousY, previousZ,
-                        x, y, z, TRAIL_WIDTH * taper * 1.8, color, alpha * 0.14f);
-                drawRibbon(out, matrix, previousX, previousY + 0.0015, previousZ,
-                        x, y + 0.0015, z, TRAIL_WIDTH * taper, color, alpha * 0.42f);
-                drawRibbon(out, matrix, previousX, previousY + 0.003, previousZ,
-                        x, y + 0.003, z, TRAIL_WIDTH * taper * 0.26, 0xFFFFFFFF, alpha * 0.72f);
+                drawBeam(out, matrix, previousX, previousY, previousZ,
+                        x, y, z, width * 1.9, color, alpha * 0.13f);
+                drawBeam(out, matrix, previousX, previousY + 0.0015, previousZ,
+                        x, y + 0.0015, z, width, color, alpha * 0.45f);
+                drawBeam(out, matrix, previousX, previousY + 0.003, previousZ,
+                        x, y + 0.003, z, width * 0.22, 0xFFFFFFFF, alpha * 0.75f);
             }
 
             previousX = x;
@@ -203,117 +229,221 @@ public final class GiddykWorldEffects {
     private static void renderLandingRings(VertexConsumer out, Matrix4fc matrix, long now) {
         if (!VisualFeatureSettings.jumpCircles) return;
 
+        long lifetime = ringLifetimeNanos();
+        double scale = VisualFeatureSettings.jumpCircleScale;
         for (LandingRing ring : LANDING_RINGS) {
             float progress = Math.max(0.0f, Math.min(1.0f,
-                    (now - ring.createdAt) / (float) LANDING_RING_LIFETIME_NANOS));
+                    (now - ring.createdAt) / (float) lifetime));
             float remaining = 1.0f - progress;
             double eased = 1.0 - remaining * remaining;
-            double radius = 0.40 + 0.86 * eased;
-            float alpha = 0.88f * remaining * remaining;
-            double y = ring.y; // fixed height: the ring stays on the landing plane.
+            double radius = (0.40 + 0.86 * eased) * scale;
+            float alpha = 0.90f * remaining * remaining;
+            double y = ring.y; // Fixed landing plane: the ring never rises with the sprites.
 
             drawFlatRing(out, matrix, ring.x, y, ring.z,
-                    radius, 0.052 * (1.0 - progress * 0.35), ring.color, alpha);
+                    radius, 0.052 * scale * (1.0 - progress * 0.35), ring.color, alpha);
             drawFlatRing(out, matrix, ring.x, y + 0.0018, ring.z,
-                    radius * 0.76, 0.020, 0xFFFFFFFF, alpha * 0.42f);
+                    radius * 0.76, 0.018 * scale, 0xFFFFFFFF, alpha * 0.46f);
         }
+    }
+
+    private static void renderUniversalEsp(Minecraft client, VertexConsumer out, Matrix4fc matrix, long now) {
+        if (client.player == null || client.level == null) return;
+        Entity selected = GiddykVisualsClient.currentTarget();
+        var box = client.player.getBoundingBox().inflate(VisualFeatureSettings.entityEspRange);
+        var nearby = client.level.getEntities(client.player, box, entity -> !entity.isRemoved());
+        int palette = Math.floorMod(VisualFeatureSettings.entityEspColor, 4);
+
+        for (Entity entity : nearby) {
+            if (entity == client.player) continue;
+            // Hidden players are not discovered or identified. An invisible entity is
+            // included only after the local player explicitly attacks/selects that entity.
+            if (entity instanceof Player player && player.isInvisible() && entity != selected) continue;
+
+            int color = espColor(palette, entity.getId(), now);
+            drawEntityBox(out, matrix, entity.getBoundingBox(), color);
+        }
+    }
+
+    private static int espColor(int palette, int entityId, long now) {
+        return switch (palette) {
+            case 1 -> 0xFFFF72C9;
+            case 2 -> 0xFF739FFF;
+            case 3 -> hsv((entityId * 0.071f + now / 8_000_000_000.0f) % 1.0f);
+            default -> 0xFF5BE7EA;
+        };
+    }
+
+    private static void drawEntityBox(VertexConsumer out, Matrix4fc matrix, AABB b, int color) {
+        double x0=b.minX-0.018, y0=b.minY+0.015, z0=b.minZ-0.018;
+        double x1=b.maxX+0.018, y1=b.maxY-0.015, z1=b.maxZ+0.018;
+        if (x1<=x0 || y1<=y0 || z1<=z0) return;
+
+        if (VisualFeatureSettings.entityEspOpacity > 0) {
+            float fillAlpha = 0.10f * (VisualFeatureSettings.entityEspOpacity / 20.0f);
+            drawBoxFill(out, matrix, x0,y0,z0,x1,y1,z1,color,fillAlpha);
+        }
+
+        double[][] p = {
+                {x0,y0,z0},{x1,y0,z0},{x0,y0,z1},{x1,y0,z1},
+                {x0,y1,z0},{x1,y1,z0},{x0,y1,z1},{x1,y1,z1}
+        };
+        int[][] edges = {{0,1},{0,2},{1,3},{2,3},{4,5},{4,6},{5,7},{6,7},{0,4},{1,5},{2,6},{3,7}};
+        double width = 0.0035 + VisualFeatureSettings.entityEspOutlineWidth * 0.0025;
+        for (int[] edge : edges) {
+            double[] a=p[edge[0]], c=p[edge[1]];
+            drawBeam(out,matrix,a[0],a[1],a[2],c[0],c[1],c[2],width*2.7,color,0.14f);
+            drawBeam(out,matrix,a[0],a[1],a[2],c[0],c[1],c[2],width,color,0.92f);
+        }
+    }
+
+    private static void renderBlockHighlight(VertexConsumer out, Matrix4fc matrix) {
+        AABB b=blockHighlight;
+        if (b==null) return;
+        int palette=Math.floorMod(VisualFeatureSettings.blockHighlightColor,4);
+        int color=switch(palette) {
+            case 1 -> 0xFFFF82D4;
+            case 2 -> 0xFF779FFF;
+            case 3 -> 0xFF63E3B6;
+            default -> 0xFF55E8E8;
+        };
+
+        if (VisualFeatureSettings.blockHighlightFill) {
+            float alpha=0.22f*(VisualFeatureSettings.blockHighlightOpacity/40.0f);
+            drawBoxFill(out,matrix,b.minX,b.minY,b.minZ,b.maxX,b.maxY,b.maxZ,color,alpha);
+        }
+        double[][] p = {
+                {b.minX,b.minY,b.minZ},{b.maxX,b.minY,b.minZ},
+                {b.minX,b.minY,b.maxZ},{b.maxX,b.minY,b.maxZ},
+                {b.minX,b.maxY,b.minZ},{b.maxX,b.maxY,b.minZ},
+                {b.minX,b.maxY,b.maxZ},{b.maxX,b.maxY,b.maxZ}
+        };
+        int[][] edges={{0,1},{0,2},{1,3},{2,3},{4,5},{4,6},{5,7},{6,7},{0,4},{1,5},{2,6},{3,7}};
+        double width=0.004+VisualFeatureSettings.blockHighlightOutlineWidth*0.0024;
+        for(int[] edge:edges) {
+            double[] a=p[edge[0]], c=p[edge[1]];
+            if(VisualFeatureSettings.blockHighlightInnerGlow)
+                drawBeam(out,matrix,a[0],a[1],a[2],c[0],c[1],c[2],width*3.3,color,0.15f);
+            drawBeam(out,matrix,a[0],a[1],a[2],c[0],c[1],c[2],width,color,0.98f);
+        }
+    }
+
+    private static void drawBoxFill(VertexConsumer out, Matrix4fc matrix,
+                                    double x0,double y0,double z0,double x1,double y1,double z1,
+                                    int color,float alpha) {
+        emitQuad(out,matrix,x0,y0,z0,x0,y0,z1,x1,y0,z1,x1,y0,z0,color,alpha);
+        emitQuad(out,matrix,x0,y1,z0,x1,y1,z0,x1,y1,z1,x0,y1,z1,color,alpha);
+        emitQuad(out,matrix,x0,y0,z0,x1,y0,z0,x1,y1,z0,x0,y1,z0,color,alpha);
+        emitQuad(out,matrix,x1,y0,z1,x0,y0,z1,x0,y1,z1,x1,y1,z1,color,alpha);
+        emitQuad(out,matrix,x0,y0,z1,x0,y0,z0,x0,y1,z0,x0,y1,z1,color,alpha);
+        emitQuad(out,matrix,x1,y0,z0,x1,y0,z1,x1,y1,z1,x1,y1,z0,color,alpha);
     }
 
     private static void drawFlatRing(VertexConsumer out, Matrix4fc matrix,
-                                     double centerX, double y, double centerZ,
-                                     double radius, double thickness, int color, float alpha) {
-        int sections = 48;
-        double inner = Math.max(0.01, radius - thickness * 0.5);
-        double outer = radius + thickness * 0.5;
-        for (int i = 0; i < sections; i++) {
-            double angle0 = Math.PI * 2.0 * i / sections;
-            double angle1 = Math.PI * 2.0 * (i + 1) / sections;
-            double cos0 = Math.cos(angle0), sin0 = Math.sin(angle0);
-            double cos1 = Math.cos(angle1), sin1 = Math.sin(angle1);
-            emitQuad(out, matrix,
-                    centerX + cos0 * outer, y, centerZ + sin0 * outer,
-                    centerX + cos0 * inner, y, centerZ + sin0 * inner,
-                    centerX + cos1 * inner, y, centerZ + sin1 * inner,
-                    centerX + cos1 * outer, y, centerZ + sin1 * outer,
-                    color, alpha);
+                                     double centerX,double y,double centerZ,
+                                     double radius,double thickness,int color,float alpha) {
+        int sections=56;
+        double inner=Math.max(0.01,radius-thickness*0.5);
+        double outer=radius+thickness*0.5;
+        for(int i=0;i<sections;i++) {
+            double a0=Math.PI*2.0*i/sections, a1=Math.PI*2.0*(i+1)/sections;
+            double c0=Math.cos(a0),s0=Math.sin(a0),c1=Math.cos(a1),s1=Math.sin(a1);
+            emitQuad(out,matrix,
+                    centerX+c0*outer,y,centerZ+s0*outer,
+                    centerX+c0*inner,y,centerZ+s0*inner,
+                    centerX+c1*inner,y,centerZ+s1*inner,
+                    centerX+c1*outer,y,centerZ+s1*outer,color,alpha);
         }
     }
 
-    private static void drawRibbon(VertexConsumer out, Matrix4fc matrix,
-                                   double ax, double ay, double az,
-                                   double bx, double by, double bz,
-                                   double width, int color, float alpha) {
-        double dx = bx - ax;
-        double dz = bz - az;
-        double length = Math.sqrt(dx * dx + dz * dz);
-        if (length < 0.00001) return;
-
-        double nx = -dz / length;
-        double nz = dx / length;
-        double half = width * 0.5;
-        emitQuad(out, matrix,
-                ax + nx * half, ay, az + nz * half,
-                ax - nx * half, ay, az - nz * half,
-                bx - nx * half, by, bz - nz * half,
-                bx + nx * half, by, bz + nz * half,
-                color, alpha);
+    /** A camera-facing ribbon segment; unlike the old X/Z-only version it also handles vertical motion. */
+    private static void drawBeam(VertexConsumer out, Matrix4fc matrix,
+                                 double ax,double ay,double az,double bx,double by,double bz,
+                                 double width,int color,float alpha) {
+        double dx=bx-ax,dy=by-ay,dz=bz-az;
+        double len=Math.sqrt(dx*dx+dy*dy+dz*dz);
+        if(len<0.00001) return;
+        double sx=-dz, sy=0.0, sz=dx;
+        double sideLen=Math.sqrt(sx*sx+sy*sy+sz*sz);
+        if(sideLen<0.00001) {
+            sx=0.0; sy=dz; sz=-dy;
+            sideLen=Math.sqrt(sx*sx+sy*sy+sz*sz);
+        }
+        if(sideLen<0.00001) return;
+        sx=sx/sideLen*width*0.5;
+        sy=sy/sideLen*width*0.5;
+        sz=sz/sideLen*width*0.5;
+        emitQuad(out,matrix,
+                ax+sx,ay+sy,az+sz,
+                ax-sx,ay-sy,az-sz,
+                bx-sx,by-sy,bz-sz,
+                bx+sx,by+sy,bz+sz,color,alpha);
     }
 
     private static void emitQuad(VertexConsumer out, Matrix4fc matrix,
-                                 double ax, double ay, double az,
-                                 double bx, double by, double bz,
-                                 double cx, double cy, double cz,
-                                 double dx, double dy, double dz,
-                                 int color, float alpha) {
-        emitVertex(out, matrix, ax, ay, az, color, alpha);
-        emitVertex(out, matrix, bx, by, bz, color, alpha);
-        emitVertex(out, matrix, cx, cy, cz, color, alpha);
-        emitVertex(out, matrix, dx, dy, dz, color, alpha);
+                                 double ax,double ay,double az,double bx,double by,double bz,
+                                 double cx,double cy,double cz,double dx,double dy,double dz,
+                                 int color,float alpha) {
+        emitVertex(out,matrix,ax,ay,az,color,alpha);
+        emitVertex(out,matrix,bx,by,bz,color,alpha);
+        emitVertex(out,matrix,cx,cy,cz,color,alpha);
+        emitVertex(out,matrix,dx,dy,dz,color,alpha);
     }
 
     private static void emitVertex(VertexConsumer out, Matrix4fc matrix,
-                                   double x, double y, double z, int color, float alpha) {
-        int a = Math.max(0, Math.min(255, Math.round(alpha * 255.0f)));
-        out.addVertex(matrix, (float) x, (float) y, (float) z)
-                .setColor((color >> 16) & 255, (color >> 8) & 255, color & 255, a);
+                                   double x,double y,double z,int color,float alpha) {
+        int a=Math.max(0,Math.min(255,Math.round(alpha*255.0f)));
+        out.addVertex(matrix,(float)x,(float)y,(float)z)
+                .setColor((color>>16)&255,(color>>8)&255,color&255,a);
     }
 
-    private static double catmull(double a, double b, double c, double d, double t) {
-        double t2 = t * t;
-        double t3 = t2 * t;
-        return 0.5 * ((2.0 * b) + (-a + c) * t
-                + (2.0 * a - 5.0 * b + 4.0 * c - d) * t2
-                + (-a + 3.0 * b - 3.0 * c + d) * t3);
+    private static double catmull(double a,double b,double c,double d,double t) {
+        double t2=t*t,t3=t2*t;
+        return 0.5*((2.0*b)+(-a+c)*t+(2.0*a-5.0*b+4.0*c-d)*t2
+                +(-a+3.0*b-3.0*c+d)*t3);
     }
 
-    private static int trailColor(float progress) {
-        int base = switch (Math.floorMod(VisualFeatureSettings.trailsStyle, 3)) {
-            case 0 -> 0xFFFFA34F;
-            case 1 -> 0xFF56E7EA;
-            default -> 0xFF749BFF;
+    private static int trailColor(float progress,long now) {
+        return switch(Math.floorMod(VisualFeatureSettings.trailsStyle,6)) {
+            case 0 -> mix(0xFF54DDE5,0xFFFFFFFF,0.12f+0.2f*progress);
+            case 1 -> mix(0xFFFFA34F,0xFFFFE6A3,0.14f+0.2f*progress);
+            case 2 -> mix(0xFF638FFF,0xFFD8E7FF,0.12f+0.22f*progress);
+            case 3 -> hsv((progress*0.82f+0.52f)%1.0f);
+            case 4 -> mix(0xFF51DCEB,0xFFFFFFFF,0.22f+0.3f*(0.5f+0.5f*(float)Math.sin(now/170_000_000.0)));
+            default -> mix(0xFF6B96FF,0xFFFB78D6,progress);
         };
-        return mix(base, 0xFFFFFFFF, 0.10f + 0.22f * progress);
     }
 
-    private static int mix(int first, int second, float amount) {
-        float t = Math.max(0.0f, Math.min(1.0f, amount));
-        int r = Math.round(((first >> 16) & 255) * (1.0f - t) + ((second >> 16) & 255) * t);
-        int g = Math.round(((first >> 8) & 255) * (1.0f - t) + ((second >> 8) & 255) * t);
-        int b = Math.round((first & 255) * (1.0f - t) + (second & 255) * t);
-        return (r << 16) | (g << 8) | b;
+    private static int hsv(float hue) {
+        float h=(hue-(float)Math.floor(hue))*6.0f;
+        int sector=(int)h;
+        float f=h-sector, q=1.0f-f;
+        float r,g,b;
+        switch(sector%6) {
+            case 0 -> {r=1.0f;g=f;b=0.0f;}
+            case 1 -> {r=q;g=1.0f;b=0.0f;}
+            case 2 -> {r=0.0f;g=1.0f;b=f;}
+            case 3 -> {r=0.0f;g=q;b=1.0f;}
+            case 4 -> {r=f;g=0.0f;b=1.0f;}
+            default -> {r=1.0f;g=0.0f;b=q;}
+        }
+        return (Math.round(r*255.0f)<<16)|(Math.round(g*255.0f)<<8)|Math.round(b*255.0f);
+    }
+
+    private static int mix(int first,int second,float amount) {
+        float t=Math.max(0.0f,Math.min(1.0f,amount));
+        int r=Math.round(((first>>16)&255)*(1.0f-t)+((second>>16)&255)*t);
+        int g=Math.round(((first>>8)&255)*(1.0f-t)+((second>>8)&255)*t);
+        int b=Math.round((first&255)*(1.0f-t)+(second&255)*t);
+        return (r<<16)|(g<<8)|b;
     }
 
     private static final class LandingRing {
-        private final double x, y, z;
+        private final double x,y,z;
         private final int color;
         private final long createdAt;
-
-        private LandingRing(double x, double y, double z, int color, long createdAt) {
-            this.x = x;
-            this.y = y;
-            this.z = z;
-            this.color = color;
-            this.createdAt = createdAt;
+        private LandingRing(double x,double y,double z,int color,long createdAt) {
+            this.x=x; this.y=y; this.z=z; this.color=color; this.createdAt=createdAt;
         }
     }
 }
