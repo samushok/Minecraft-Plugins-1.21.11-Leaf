@@ -191,8 +191,7 @@ public final class GiddykVisualsClient implements ClientModInitializer {
         var state = client.level.getBlockState(pos);
         if (state.isAir()) return;
 
-        // Follow the block's actual outline/collision shape (stairs, slabs, fences, etc.)
-        // instead of drawing a misleading full cube around every block.
+        // Use the selected block's real shape, so slabs and stairs are not outlined as full cubes.
         var shape = state.getShape(client.level, pos);
         if (shape.isEmpty()) shape = state.getCollisionShape(client.level, pos);
         if (shape.isEmpty()) return;
@@ -200,6 +199,7 @@ public final class GiddykVisualsClient implements ClientModInitializer {
         double minX = bounds.minX + 0.012, minY = bounds.minY + 0.012, minZ = bounds.minZ + 0.012;
         double maxX = bounds.maxX - 0.012, maxY = bounds.maxY - 0.012, maxZ = bounds.maxZ - 0.012;
         if (maxX <= minX || maxY <= minY || maxZ <= minZ) return;
+
         double[][] corners = {
                 {minX, minY, minZ}, {maxX, minY, minZ},
                 {minX, minY, maxZ}, {maxX, minY, maxZ},
@@ -220,8 +220,8 @@ public final class GiddykVisualsClient implements ClientModInitializer {
         DustParticleOptions outline = new DustParticleOptions(highlightColor, 0.82f);
         for (int[] edge : edges) {
             double[] a = corners[edge[0]], b = corners[edge[1]];
-            for (int step = 0; step <= 4; step++) {
-                double t = step / 4.0;
+            for (int step = 0; step <= 2; step++) {
+                double t = step / 2.0;
                 client.level.addParticle(outline,
                         a[0] + (b[0] - a[0]) * t,
                         a[1] + (b[1] - a[1]) * t,
@@ -230,25 +230,15 @@ public final class GiddykVisualsClient implements ClientModInitializer {
             }
         }
 
-        // Sparse face shimmer gives the selected block a translucent-looking inner fill.
+        // Six low-density face glints create depth while keeping particle use modest.
         DustParticleOptions fill = new DustParticleOptions(highlightColor, 0.48f);
-        for (int face = 0; face < 6; face++) {
-            for (int u = 1; u <= 3; u++) {
-                for (int v = 1; v <= 3; v++) {
-                    double a = u / 4.0, b = v / 4.0;
-                    double x, y, z;
-                    switch (face) {
-                        case 0 -> { x = minX; y = pos.getY() + a; z = pos.getZ() + b; }
-                        case 1 -> { x = maxX; y = pos.getY() + a; z = pos.getZ() + b; }
-                        case 2 -> { x = pos.getX() + a; y = minY; z = pos.getZ() + b; }
-                        case 3 -> { x = pos.getX() + a; y = maxY; z = pos.getZ() + b; }
-                        case 4 -> { x = pos.getX() + a; y = pos.getY() + b; z = minZ; }
-                        default -> { x = pos.getX() + a; y = pos.getY() + b; z = maxZ; }
-                    }
-                    client.level.addParticle(fill, x, y, z, 0.0, 0.0005, 0.0);
-                }
-            }
-        }
+        double cx = (minX + maxX) * 0.5, cy = (minY + maxY) * 0.5, cz = (minZ + maxZ) * 0.5;
+        client.level.addParticle(fill, minX, cy, cz, 0.0, 0.0005, 0.0);
+        client.level.addParticle(fill, maxX, cy, cz, 0.0, 0.0005, 0.0);
+        client.level.addParticle(fill, cx, minY, cz, 0.0, 0.0005, 0.0);
+        client.level.addParticle(fill, cx, maxY, cz, 0.0, 0.0005, 0.0);
+        client.level.addParticle(fill, cx, cy, minZ, 0.0, 0.0005, 0.0);
+        client.level.addParticle(fill, cx, cy, maxZ, 0.0, 0.0005, 0.0);
     }
 
     private static void spawnHitBurst(ClientLevel level, Entity entity) {
