@@ -28,13 +28,13 @@ public final class VisualFeatureSettings {
     public static boolean targetEspShowBox = true;
     public static boolean targetEspShowDistance = true;
 
-    public static int hitParticleCount = 36;
+    public static int hitParticleCount = 44;
     public static double hitParticleSpeed = 1.0;
     public static int hitParticleColor = 0;
-    public static double particleScale = 1.0;
+    public static double particleScale = 1.35;
     public static double particleLifetimeScale = 1.0;
-    public static double hitParticleSpread = 1.0;
-    public static int criticalParticleColor = 0;
+    public static double hitParticleSpread = 1.25;
+    public static int criticalParticleColor = 1;
     public static boolean targetAuraEnabled = true;
     public static int targetAuraDensity = 14;
     public static double targetAuraScale = 1.0;
@@ -91,13 +91,14 @@ public final class VisualFeatureSettings {
         targetEspColor = style(p, "targetEspColor", 4);
         targetEspShowBox = bool(p, "targetEspShowBox", true);
         targetEspShowDistance = bool(p, "targetEspShowDistance", true);
-        hitParticleCount = integer(p, "hitParticleCount", 36, 8, 96);
+        hitParticleCount = integer(p, "hitParticleCount", 44, 8, 96);
         hitParticleSpeed = decimal(p, "hitParticleSpeed", 1.0, 0.25, 3.0);
         hitParticleColor = style(p, "hitParticleColor", 4);
-        particleScale = decimal(p, "particleScale", 1.0, 0.5, 2.5);
+        particleScale = decimal(p, "particleScale", 1.35, 0.5, 2.5);
         particleLifetimeScale = decimal(p, "particleLifetimeScale", 1.0, 0.5, 2.5);
-        hitParticleSpread = decimal(p, "hitParticleSpread", 1.0, 0.25, 3.0);
+        hitParticleSpread = decimal(p, "hitParticleSpread", 1.25, 0.25, 3.0);
         criticalParticleColor = style(p, "criticalParticleColor", 4);
+        if (!p.containsKey("criticalParticleColor")) criticalParticleColor = 1;
         targetAuraEnabled = bool(p, "targetAuraEnabled", true);
         targetAuraDensity = integer(p, "targetAuraDensity", 14, 6, 32);
         targetAuraScale = decimal(p, "targetAuraScale", 1.0, 0.5, 2.0);
