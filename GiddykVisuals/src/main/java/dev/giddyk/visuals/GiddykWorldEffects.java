@@ -8,6 +8,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.core.Direction;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4fc;
@@ -34,6 +35,7 @@ public final class GiddykWorldEffects {
     private static int count;
     private static ClientLevel trackedWorld;
     private static AABB blockHighlight;
+    private static Direction blockHighlightFace;
 
     private GiddykWorldEffects() { }
 
@@ -48,6 +50,7 @@ public final class GiddykWorldEffects {
             clearTrail();
             LANDING_RINGS.clear();
             blockHighlight = null;
+            blockHighlightFace = null;
             trackedWorld = client.level;
         }
 
@@ -133,13 +136,19 @@ public final class GiddykWorldEffects {
     }
 
     public static void setBlockHighlight(AABB bounds) {
+        setBlockHighlight(bounds, Direction.UP);
+    }
+
+    public static void setBlockHighlight(AABB bounds, Direction face) {
         blockHighlight = bounds;
+        blockHighlightFace = face;
     }
 
     public static void reset() {
         clearTrail();
         LANDING_RINGS.clear();
         blockHighlight = null;
+        blockHighlightFace = null;
         trackedWorld = null;
     }
 
@@ -161,7 +170,7 @@ public final class GiddykWorldEffects {
         pruneLandingRings(now);
 
         boolean entityEsp = VisualFeatureSettings.enabled("Dog");
-        boolean blockGlow = VisualFeatureSettings.enabled("BlockHighLight") && blockHighlight != null;
+        boolean blockGlow = VisualFeatureSettings.enabled("BlockHighLight") && blockHighlight != null && blockHighlightFace != null;
         boolean hasTrail = VisualFeatureSettings.trails && count >= 2;
         boolean hasRings = VisualFeatureSettings.jumpCircles && !LANDING_RINGS.isEmpty();
         Entity selected = GiddykVisualsClient.currentTarget();
@@ -410,33 +419,64 @@ public final class GiddykWorldEffects {
     }
 
     private static void renderBlockHighlight(VertexConsumer out, Matrix4fc matrix) {
-        AABB b=blockHighlight;
-        if (b==null) return;
-        int palette=Math.floorMod(VisualFeatureSettings.blockHighlightColor,4);
-        int color=switch(palette) {
+        AABB b = blockHighlight;
+        Direction face = blockHighlightFace;
+        if (b == null || face == null) return;
+
+        int palette = Math.floorMod(VisualFeatureSettings.blockHighlightColor, 4);
+        int color = switch (palette) {
             case 1 -> 0xFFFF82D4;
             case 2 -> 0xFF779FFF;
             case 3 -> 0xFF63E3B6;
             default -> 0xFF55E8E8;
         };
 
-        if (VisualFeatureSettings.blockHighlightFill) {
-            float alpha=0.22f*(VisualFeatureSettings.blockHighlightOpacity/40.0f);
-            drawBoxFill(out,matrix,b.minX,b.minY,b.minZ,b.maxX,b.maxY,b.maxZ,color,alpha);
-        }
-        double[][] p = {
-                {b.minX,b.minY,b.minZ},{b.maxX,b.minY,b.minZ},
-                {b.minX,b.minY,b.maxZ},{b.maxX,b.minY,b.maxZ},
-                {b.minX,b.maxY,b.minZ},{b.maxX,b.maxY,b.minZ},
-                {b.minX,b.maxY,b.maxZ},{b.maxX,b.maxY,b.maxZ}
+        // The reference highlights the face under the crosshair, not a full glass cube.
+        // A tiny outward offset prevents z-fighting while keeping the plane attached to the block.
+        double e = 0.0025;
+        double[][] p = switch (face) {
+            case UP -> {
+                double y = b.maxY + e;
+                yield new double[][]{{b.minX,y,b.minZ},{b.minX,y,b.maxZ},{b.maxX,y,b.maxZ},{b.maxX,y,b.minZ}};
+            }
+            case DOWN -> {
+                double y = b.minY - e;
+                yield new double[][]{{b.minX,y,b.minZ},{b.maxX,y,b.minZ},{b.maxX,y,b.maxZ},{b.minX,y,b.maxZ}};
+            }
+            case NORTH -> {
+                double z = b.minZ - e;
+                yield new double[][]{{b.minX,b.minY,z},{b.maxX,b.minY,z},{b.maxX,b.maxY,z},{b.minX,b.maxY,z}};
+            }
+            case SOUTH -> {
+                double z = b.maxZ + e;
+                yield new double[][]{{b.maxX,b.minY,z},{b.minX,b.minY,z},{b.minX,b.maxY,z},{b.maxX,b.maxY,z}};
+            }
+            case WEST -> {
+                double x = b.minX - e;
+                yield new double[][]{{x,b.minY,b.minZ},{x,b.minY,b.maxZ},{x,b.maxY,b.maxZ},{x,b.maxY,b.minZ}};
+            }
+            case EAST -> {
+                double x = b.maxX + e;
+                yield new double[][]{{x,b.minY,b.maxZ},{x,b.minY,b.minZ},{x,b.maxY,b.minZ},{x,b.maxY,b.maxZ}};
+            }
         };
-        int[][] edges={{0,1},{0,2},{1,3},{2,3},{4,5},{4,6},{5,7},{6,7},{0,4},{1,5},{2,6},{3,7}};
-        double width=0.004+VisualFeatureSettings.blockHighlightOutlineWidth*0.0024;
-        for(int[] edge:edges) {
-            double[] a=p[edge[0]], c=p[edge[1]];
-            if(VisualFeatureSettings.blockHighlightInnerGlow)
-                drawBeam(out,matrix,a[0],a[1],a[2],c[0],c[1],c[2],width*3.3,color,0.15f);
-            drawBeam(out,matrix,a[0],a[1],a[2],c[0],c[1],c[2],width,color,0.98f);
+
+        if (VisualFeatureSettings.blockHighlightFill) {
+            float alpha = 0.32f * (VisualFeatureSettings.blockHighlightOpacity / 40.0f);
+            emitQuad(out, matrix,
+                    p[0][0],p[0][1],p[0][2], p[1][0],p[1][1],p[1][2],
+                    p[2][0],p[2][1],p[2][2], p[3][0],p[3][1],p[3][2], color, alpha);
+        }
+
+        int[][] edges = {{0,1},{1,2},{2,3},{3,0}};
+        double width = 0.004 + VisualFeatureSettings.blockHighlightOutlineWidth * 0.0024;
+        for (int[] edge : edges) {
+            double[] a = p[edge[0]], c = p[edge[1]];
+            if (VisualFeatureSettings.blockHighlightInnerGlow) {
+                drawBeam(out,matrix,a[0],a[1],a[2],c[0],c[1],c[2],width*4.8,color,0.24f);
+            }
+            drawBeam(out,matrix,a[0],a[1],a[2],c[0],c[1],c[2],width,color,1.0f);
+            drawBeam(out,matrix,a[0],a[1],a[2],c[0],c[1],c[2],width*0.22,0xFFEFFFFF,0.62f);
         }
     }
 
