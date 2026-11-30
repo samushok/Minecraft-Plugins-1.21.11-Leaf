@@ -127,6 +127,10 @@ public final class GiddykVisualsScreen extends Screen {
                     this.minecraft.setScreen(new BlockHighlightSettingsScreen(this));
                     return true;
                 }
+                if (button == 1 && "Color Overlay".equals(feature)) {
+                    this.minecraft.setScreen(new ColorOverlaySettingsScreen(this));
+                    return true;
+                }
                 if (button == 1) {
                     int style = VisualFeatureSettings.cycleStyle(feature);
                     if (style >= 0) {
@@ -546,6 +550,54 @@ public final class GiddykVisualsScreen extends Screen {
             g.drawCenteredString(font,"UNIVERSAL ESP + SELECTED AURA",width/2,y+12,0xFFFFFFFF);
             g.drawCenteredString(font,"Entity boxes + a clean geometry aura on the target",width/2,y+28,0xFF9FB6CA);
             super.render(g,mx,my,d);
+        }
+    }
+
+
+    private static final class ColorOverlaySettingsScreen extends Screen {
+        private final Screen parent;
+        private ColorOverlaySettingsScreen(Screen parent) {
+            super(Component.literal("Color Overlay"));
+            this.parent = parent;
+        }
+
+        @Override
+        protected void init() {
+            int x = width / 2 - 110;
+            int y = height / 2 - 42;
+            addRenderableWidget(Button.builder(paletteText(), b -> {
+                VisualFeatureSettings.ambienceStyle = (VisualFeatureSettings.ambienceStyle + 1) % 4;
+                VisualFeatureSettings.save();
+                b.setMessage(paletteText());
+            }).bounds(x, y, 220, 20).build());
+            addRenderableWidget(Button.builder(opacityText(), b -> {
+                VisualFeatureSettings.ambienceOpacity += 5;
+                if (VisualFeatureSettings.ambienceOpacity > 80) VisualFeatureSettings.ambienceOpacity = 0;
+                VisualFeatureSettings.save();
+                b.setMessage(opacityText());
+            }).bounds(x, y + 26, 220, 20).build());
+            addRenderableWidget(Button.builder(Component.literal("Done"), b -> this.minecraft.setScreen(parent))
+                    .bounds(x, y + 56, 220, 20).build());
+        }
+
+        private static Component paletteText() {
+            return Component.literal("Tint Palette: " +
+                    new String[]{"Pulse Rose", "Hot Pink / Red", "Violet", "Ice Blue"}[VisualFeatureSettings.ambienceStyle]);
+        }
+        private static Component opacityText() {
+            return Component.literal("Overlay Opacity: " + VisualFeatureSettings.ambienceOpacity + "%");
+        }
+        @Override
+        public void render(GuiGraphics g, int mx, int my, float delta) {
+            g.fill(0, 0, width, height, 0xA0081015);
+            g.drawCenteredString(font, "COLOR OVERLAY CUSTOMIZER", width / 2, height / 2 - 70, 0xFFFF8DB8);
+            g.drawCenteredString(font, "Choose a tint and control its strength", width / 2, height / 2 - 56, 0xFFD2C6F4);
+            super.render(g, mx, my, delta);
+        }
+        @Override
+        public void onClose() {
+            VisualFeatureSettings.save();
+            this.minecraft.setScreen(parent);
         }
     }
 
