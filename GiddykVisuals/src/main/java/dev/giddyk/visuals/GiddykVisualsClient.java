@@ -150,7 +150,7 @@ public final class GiddykVisualsClient implements ClientModInitializer {
         }
 
         GiddykWorldEffects.setBlockHighlight(
-                new net.minecraft.world.phys.AABB(minX, minY, minZ, maxX, maxY, maxZ));
+                new net.minecraft.world.phys.AABB(minX, minY, minZ, maxX, maxY, maxZ), hit.getDirection());
     }
 
     private static void spawnHitBurst(ClientLevel level, Entity entity, boolean critical) {
