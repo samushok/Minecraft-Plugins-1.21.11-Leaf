@@ -1,10 +1,10 @@
 package dev.giddyk.visuals.mixin;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import dev.giddyk.visuals.VisualFeatureSettings;
 import net.minecraft.client.renderer.ItemInHandRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.world.entity.HumanoidArm;
-import com.mojang.blaze3d.vertex.PoseStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Applies local-only shape adjustments to the first-person player arm.
- * Item rendering and player/world state remain untouched.
+ * The pose stack is isolated so the transform cannot leak into later rendering.
  */
 @Mixin(ItemInHandRenderer.class)
 public abstract class CustomHandRendererMixin {
@@ -27,39 +27,42 @@ public abstract class CustomHandRendererMixin {
             CallbackInfo ci
     ) {
         poseStack.pushPose();
-        if (VisualFeatureSettings.customHand) {
-            float userScale = VisualFeatureSettings.customHandScale / 100.0F;
-            float scaleX;
-            float scaleY;
-            float scaleZ;
-    
-            switch (Math.floorMod(VisualFeatureSettings.customHandStyle, 4)) {
-                case 1 -> {
-                    scaleX = 0.88F;
-                    scaleY = 1.04F;
-                    scaleZ = 0.88F;
-                }
-                case 2 -> {
-                    scaleX = 1.12F;
-                    scaleY = 0.96F;
-                    scaleZ = 1.12F;
-                }
-                case 3 -> {
-                    scaleX = 0.94F;
-                    scaleY = 1.14F;
-                    scaleZ = 0.94F;
-                }
-                default -> {
-                    scaleX = 1.0F;
-                    scaleY = 1.0F;
-                    scaleZ = 1.0F;
-                }
+
+        if (!VisualFeatureSettings.customHand) {
+            return;
+        }
+
+        float userScale = VisualFeatureSettings.customHandScale / 100.0F;
+        float scaleX;
+        float scaleY;
+        float scaleZ;
+
+        switch (Math.floorMod(VisualFeatureSettings.customHandStyle, 4)) {
+            case 1 -> {
+                scaleX = 0.88F;
+                scaleY = 1.04F;
+                scaleZ = 0.88F;
             }
-    
-            float side = arm == HumanoidArm.LEFT ? -1.0F : 1.0F;
-            poseStack.translate(side * 0.004F, 0.0F, 0.0F);
-            poseStack.scale(scaleX * userScale, scaleY * userScale, scaleZ * userScale);
-    
+            case 2 -> {
+                scaleX = 1.12F;
+                scaleY = 0.96F;
+                scaleZ = 1.12F;
+            }
+            case 3 -> {
+                scaleX = 0.94F;
+                scaleY = 1.14F;
+                scaleZ = 0.94F;
+            }
+            default -> {
+                scaleX = 1.0F;
+                scaleY = 1.0F;
+                scaleZ = 1.0F;
+            }
+        }
+
+        float side = arm == HumanoidArm.LEFT ? -1.0F : 1.0F;
+        poseStack.translate(side * 0.004F, 0.0F, 0.0F);
+        poseStack.scale(scaleX * userScale, scaleY * userScale, scaleZ * userScale);
     }
 
     @Inject(method = "renderPlayerArm", at = @At("RETURN"))
