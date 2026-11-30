@@ -333,7 +333,7 @@ public final class GiddykVisualsScreen extends Screen {
         @Override
         protected void init() {
             int x = width / 2 - 112;
-            int y = height / 2 - 123;
+            int y = height / 2 - 108;
             int step = 20;
             addRenderableWidget(Button.builder(styleText(), b -> {
                 VisualFeatureSettings.jumpCirclesStyle = (VisualFeatureSettings.jumpCirclesStyle + 1) % 4;
