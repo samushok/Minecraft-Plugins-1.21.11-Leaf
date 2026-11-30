@@ -1,1 +1,5 @@
-{"textures":["giddyk_visuals:giddyk_spark"]}
+{
+  "textures": [
+    "giddyk_visuals:particle/giddyk_spark"
+  ]
+}
