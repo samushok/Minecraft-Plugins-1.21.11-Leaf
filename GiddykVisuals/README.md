@@ -64,7 +64,7 @@ The five-column interface includes the recovered feature names as configuration 
 
 ## Additional style controls
 
-Right-click **Trails**, **Jump Circles**, **Ambient Particles**, or **China Hat** in the main menu to cycle its three saved visual styles. Right-click **Hit Color** or **HitSound** to cycle four saved variants. Right-click **Target Render** and **Hit Particles** to open their detailed settings panels. Right-click **BlockHighLight** to cycle cyan, pink, blue, and rainbow colors. Left-click continues to enable or disable a feature.
+Right-click **Trails**, **Jump Circles**, **Ambient Particles**, or **China Hat** in the main menu to cycle its three saved visual styles. Right-click **Hit Color** or **HitSound** to cycle four saved variants. Right-click **Target Render** and **Hit Particles** to open their detailed settings panels. Right-click **BlockHighLight** to open its palette, fill-opacity, outline-width, and inner-glow controls. Left-click continues to enable or disable a feature.
 
 ## Hit feedback
 
@@ -79,4 +79,4 @@ Entity ESP and BlockHighLight now use Minecraft's buffered world-rendering pipel
 
 ## BlockHighLight
 
-When enabled, aiming at a non-air block draws a translucent 3D fill and bright outline using Minecraft's world-rendering buffers. The selected block's VoxelShape bounds are used, so common partial blocks such as slabs and stairs are not treated as full cubes. Right-click the menu entry to cycle cyan, pink, blue, and rainbow palettes.
+When enabled, aiming at a non-air block draws a translucent 3D fill and bright outline using Minecraft's world-rendering buffers. The selected block's VoxelShape bounds are used, so common partial blocks such as slabs and stairs are not treated as full cubes. Right-click the menu entry to open its settings: palette, fill on/off, fill opacity (5–40%), outline width, and inner glow are individually configurable.
