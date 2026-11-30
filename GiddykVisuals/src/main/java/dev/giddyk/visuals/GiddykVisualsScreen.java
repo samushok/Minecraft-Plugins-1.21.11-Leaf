@@ -488,11 +488,11 @@ public final class GiddykVisualsScreen extends Screen {
                     + new String[]{"Cyan", "Pink", "Blue", "Rainbow"}[VisualFeatureSettings.blockHighlightColor]);
         }
         private static Component fillText() {
-            return Component.literal("Face Shimmer: "
+            return Component.literal("Face Fill: "
                     + (VisualFeatureSettings.blockHighlightFill ? "ON" : "OFF"));
         }
         private static Component opacityText() {
-            return Component.literal("Rune Density: " + Math.max(1, Math.min(6, VisualFeatureSettings.blockHighlightOpacity / 7)));
+            return Component.literal("Fill Opacity: " + VisualFeatureSettings.blockHighlightOpacity + "/40");
         }
         private static Component outlineText() {
             return Component.literal("Outline Width: " + VisualFeatureSettings.blockHighlightOutlineWidth);
@@ -508,9 +508,9 @@ public final class GiddykVisualsScreen extends Screen {
             int x = this.width / 2 - 132, y = this.height / 2 - 91;
             graphics.fill(x, y, x + 264, y + 188, 0xE5101B22);
             graphics.fill(x, y, x + 264, y + 3, 0xFF52CBC6);
-            graphics.drawCenteredString(this.font, "CUSTOM CRYSTAL BLOCK HIGHLIGHT",
+            graphics.drawCenteredString(this.font, "SELECTED FACE HIGHLIGHT",
                     this.width / 2, y + 12, 0xFFFFFFFF);
-            graphics.drawCenteredString(this.font, "Custom shards, sparks and rune sprites",
+            graphics.drawCenteredString(this.font, "Translucent face fill + crisp neon border",
                     this.width / 2, y + 27, 0xFF9FB6CA);
             super.render(graphics, mouseX, mouseY, delta);
         }
