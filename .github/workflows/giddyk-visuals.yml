@@ -28,6 +28,34 @@ jobs:
           distribution: temurin
           java-version: "21"
       - uses: gradle/actions/setup-gradle@v4
+      - name: Validate particle texture references
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          assets = Path("src/main/resources/assets")
+          errors = []
+          checked = 0
+
+          for descriptor in sorted(assets.glob("*/particles/*.json")):
+              namespace = descriptor.parent.parent.name
+              data = json.loads(descriptor.read_text(encoding="utf-8"))
+              for texture in data.get("textures", []):
+                  texture_namespace, separator, texture_path = texture.partition(":")
+                  if not separator:
+                      texture_namespace, texture_path = namespace, texture
+                  texture_file = assets / texture_namespace / "textures" / "particle" / (texture_path + ".png")
+                  checked += 1
+                  if not texture_file.is_file():
+                      errors.append(f"{descriptor}: {texture!r} -> missing {texture_file}")
+
+          if errors:
+              print("\\n".join(errors))
+              raise SystemExit(1)
+
+          print(f"Validated {checked} particle texture references.")
+          PY
       - name: Build mod
         run: gradle build --no-daemon
       - name: Upload JAR
