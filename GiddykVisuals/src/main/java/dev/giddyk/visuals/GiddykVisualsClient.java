@@ -7,6 +7,7 @@ import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityModelLayerRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -25,8 +26,6 @@ import net.minecraft.world.phys.Vec3;
 import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import java.util.ArrayDeque;
-import java.util.Deque;
 
 public final class GiddykVisualsClient implements ClientModInitializer {
     public static final String MOD_ID = "giddyk_visuals";
@@ -39,19 +38,17 @@ public final class GiddykVisualsClient implements ClientModInitializer {
     private static final KeyMapping OPEN_MENU = KeyBindingHelper.registerKeyBinding(
             new KeyMapping("key.giddyk_visuals.open_menu", InputConstants.Type.KEYSYM,
                     GLFW.GLFW_KEY_RIGHT_CONTROL, CATEGORY));
-    private static final Deque<Vec3> MOVEMENT_PATH = new ArrayDeque<>();
-    private static final Deque<JumpRing> JUMP_RINGS = new ArrayDeque<>();
     private static Entity recentTarget;
     private static Entity targetEspTarget;
     private static int recentTargetTicks;
     private static boolean wasOnGround = true;
     private static int tick;
-    private static int lastTrailMovementTick;
 
     @Override
     public void onInitializeClient() {
         VisualFeatureSettings.load();
         GiddykParticleEffects.registerFactories();
+        WorldRenderEvents.AFTER_ENTITIES.register(GiddykWorldEffects::render);
         EntityModelLayerRegistry.registerModelLayer(CHIN_HAT_LAYER, ChinHatModel::createLayer);
         LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {
             if (renderer instanceof net.minecraft.client.renderer.entity.player.AvatarRenderer<?> avatarRenderer) {
@@ -69,8 +66,9 @@ public final class GiddykVisualsClient implements ClientModInitializer {
                     recentTargetTicks = VisualFeatureSettings.targetEspDurationSeconds * 20;
                     targetEspTarget = entity;
                 }
-                if (VisualFeatureSettings.particles) spawnHitBurst(level, entity);
-                if (VisualFeatureSettings.enabled("Hit Color")) spawnHitColor(level, entity);
+                boolean critical = isCriticalAttack(player, entity);
+                if (VisualFeatureSettings.particles) spawnHitBurst(level, entity, critical);
+                if (VisualFeatureSettings.enabled("Hit Color")) spawnHitColor(level, entity, critical);
                 if (VisualFeatureSettings.enabled("HitSound")) playHitSound(client);
             }
             return InteractionResult.PASS;
@@ -90,107 +88,34 @@ public final class GiddykVisualsClient implements ClientModInitializer {
     private static void tickVisuals(Minecraft client) {
         if (client.player == null || client.level == null) {
             clearTargetEsp();
-            MOVEMENT_PATH.clear();
-            JUMP_RINGS.clear();
+            GiddykWorldEffects.reset();
             wasOnGround = true;
-            lastTrailMovementTick = 0;
             return;
         }
+
+        var player = client.player;
+        ClientLevel level = client.level;
+        boolean worldChanged = GiddykWorldEffects.tick(client);
+        if (worldChanged) wasOnGround = player.onGround();
+
         if (client.screen != null) {
             targetEspTarget = null;
             return;
         }
+
         tick++;
-        var player = client.player;
-        ClientLevel level = client.level;
         updateTargetEsp(client);
         if (tick % 4 == 0) tickBlockHighlight(client);
 
-        if (VisualFeatureSettings.trails) {
-            Vec3 current = player.position().add(0.0, 0.08, 0.0);
-            Vec3 previous = MOVEMENT_PATH.peekLast();
-            if (previous != null && current.distanceToSqr(previous) > 0.018) {
-                MOVEMENT_PATH.addLast(current);
-                lastTrailMovementTick = tick;
-            } else if (previous == null) {
-                MOVEMENT_PATH.addLast(current);
-                lastTrailMovementTick = tick;
-            }
-            if (tick - lastTrailMovementTick > 5) MOVEMENT_PATH.clear();
-            while (MOVEMENT_PATH.size() > 15) MOVEMENT_PATH.removeFirst();
-            if (tick % 2 == 0 && tick - lastTrailMovementTick <= 5) {
-                int index = 0;
-                int palette = switch (Math.floorMod(VisualFeatureSettings.trailsStyle, 3)) {
-                    case 0 -> 4;
-                    case 1 -> 0;
-                    default -> 2;
-                };
-                for (Vec3 point : MOVEMENT_PATH) {
-                    GiddykParticleEffects.spawn(level, GiddykParticleEffects.Shape.SPARK, palette,
-                            point.x, point.y + 0.04, point.z, 0.0, 0.004, 0.0);
-                    if (index % 3 == 0) {
-                        GiddykParticleEffects.spawn(level, GiddykParticleEffects.Shape.STAR, palette,
-                                point.x, point.y + 0.065, point.z, 0.0, 0.006, 0.0);
-                    }
-                    index++;
-                }
-            }
-        } else {
-            MOVEMENT_PATH.clear();
-        }
-
         boolean onGround = player.onGround();
-        if (VisualFeatureSettings.jumpCircles && wasOnGround && !onGround
-                && player.getDeltaMovement().y > 0.05) {
-            JUMP_RINGS.addLast(new JumpRing(player.getX(), player.getY() + 0.035, player.getZ()));
+        if (VisualFeatureSettings.jumpCircles && !wasOnGround && onGround) {
+            GiddykWorldEffects.addLandingRing(
+                    player.getX(), player.getY() + 0.012, player.getZ(),
+                    VisualFeatureSettings.jumpCirclesStyle
+            );
         }
+        if (!VisualFeatureSettings.jumpCircles) GiddykWorldEffects.clearLandingRings();
         wasOnGround = onGround;
-
-        if (VisualFeatureSettings.jumpCircles && tick % 2 == 0) {
-            var iterator = JUMP_RINGS.iterator();
-            int palette = switch (Math.floorMod(VisualFeatureSettings.jumpCirclesStyle, 3)) {
-                case 0 -> 2;
-                case 1 -> 0;
-                default -> 1;
-            };
-            while (iterator.hasNext()) {
-                JumpRing ring = iterator.next();
-                ring.age++;
-                double progress = ring.age / 13.0;
-                double radius = 0.28 + ring.age * 0.105;
-                double innerRadius = radius * 0.62;
-                double y = ring.y + ring.age * 0.0015;
-
-                for (int i = 0; i < 20; i++) {
-                    double angle = Math.PI * 2.0 * i / 20.0;
-                    double wobble = 1.0 + Math.sin(angle * 6.0 + ring.age * 0.42) * 0.035;
-                    double x = ring.x + Math.cos(angle) * radius * wobble;
-                    double z = ring.z + Math.sin(angle) * radius * wobble;
-                    GiddykParticleEffects.spawn(level, GiddykParticleEffects.Shape.RING, palette,
-                            x, y, z, Math.cos(angle) * 0.004, 0.005, Math.sin(angle) * 0.004);
-                }
-                for (int i = 0; i < 12; i++) {
-                    double angle = Math.PI * 2.0 * i / 12.0 - ring.age * 0.045;
-                    GiddykParticleEffects.spawn(level, GiddykParticleEffects.Shape.GLYPH, palette,
-                            ring.x + Math.cos(angle) * innerRadius, y + 0.012,
-                            ring.z + Math.sin(angle) * innerRadius,
-                            -Math.sin(angle) * 0.004, 0.003, Math.cos(angle) * 0.004);
-                }
-                if (ring.age <= 8) {
-                    for (int i = 0; i < 6; i++) {
-                        double angle = Math.PI * 2.0 * i / 6.0 + ring.age * 0.08;
-                        double r = radius * (0.82 + progress * 0.12);
-                        GiddykParticleEffects.spawn(level, GiddykParticleEffects.Shape.STAR, palette,
-                                ring.x + Math.cos(angle) * r, y + 0.035,
-                                ring.z + Math.sin(angle) * r,
-                                Math.cos(angle) * 0.006, 0.012, Math.sin(angle) * 0.006);
-                    }
-                }
-                if (ring.age >= 13) iterator.remove();
-            }
-        } else if (!VisualFeatureSettings.jumpCircles) {
-            JUMP_RINGS.clear();
-        }
     }
 
     private static void tickBlockHighlight(Minecraft client) {
@@ -259,9 +184,14 @@ public final class GiddykVisualsClient implements ClientModInitializer {
         }
     }
 
-    private static void spawnHitBurst(ClientLevel level, Entity entity) {
+    private static void spawnHitBurst(ClientLevel level, Entity entity, boolean critical) {
+        if (critical) {
+            spawnCriticalHitBurst(level, entity);
+            return;
+        }
+
         Vec3 center = entity.position().add(0.0, entity.getBbHeight() * 0.52, 0.0);
-        double radius = Math.max(0.25, entity.getBbWidth() * 0.68);
+        double radius = Math.max(0.25, entity.getBbWidth() * 0.62);
         int style = Math.floorMod(VisualFeatureSettings.particlesStyle, 9);
         int count = Math.max(8, Math.min(64, VisualFeatureSettings.hitParticleCount));
         double speed = VisualFeatureSettings.hitParticleSpeed;
@@ -269,52 +199,89 @@ public final class GiddykVisualsClient implements ClientModInitializer {
 
         for (int i = 0; i < count; i++) {
             double angle = Math.PI * 2.0 * i / count;
-            double vertical = ((i % 7) - 3) * 0.105;
-            double vx = Math.cos(angle) * 0.025 * speed;
-            double vy = (0.025 + (i % 3) * 0.009) * speed;
-            double vz = Math.sin(angle) * 0.025 * speed;
+            double vertical = ((i % 7) - 3) * 0.075;
+            double vx = Math.cos(angle) * 0.022 * speed;
+            double vy = (0.018 + (i % 3) * 0.008) * speed;
+            double vz = Math.sin(angle) * 0.022 * speed;
             double x = center.x + Math.cos(angle) * radius;
             double y = center.y + vertical;
             double z = center.z + Math.sin(angle) * radius;
 
-            GiddykParticleEffects.Shape particleShape = switch (style) {
-                case 0 -> i % 3 == 0 ? GiddykParticleEffects.Shape.STAR : GiddykParticleEffects.Shape.SHARD;
-                case 1 -> i % 4 == 0 ? GiddykParticleEffects.Shape.GLYPH : GiddykParticleEffects.Shape.SHARD;
-                case 2 -> i % 2 == 0 ? GiddykParticleEffects.Shape.STAR : GiddykParticleEffects.Shape.RING;
+            GiddykParticleEffects.Shape shape = switch (style) {
+                case 0 -> i % 4 == 0 ? GiddykParticleEffects.Shape.STAR : GiddykParticleEffects.Shape.SHARD;
+                case 1 -> i % 5 == 0 ? GiddykParticleEffects.Shape.SPARK : GiddykParticleEffects.Shape.SHARD;
+                case 2 -> i % 2 == 0 ? GiddykParticleEffects.Shape.GLYPH : GiddykParticleEffects.Shape.STAR;
                 case 3 -> GiddykParticleEffects.Shape.SPARK;
                 case 4 -> i % 3 == 0 ? GiddykParticleEffects.Shape.RING : GiddykParticleEffects.Shape.SHARD;
                 case 5 -> i % 2 == 0 ? GiddykParticleEffects.Shape.SPARK : GiddykParticleEffects.Shape.GLYPH;
                 case 6 -> i % 3 == 0 ? GiddykParticleEffects.Shape.GLYPH : GiddykParticleEffects.Shape.STAR;
                 case 7 -> i % 2 == 0 ? GiddykParticleEffects.Shape.STAR : GiddykParticleEffects.Shape.SPARK;
-                default -> i % 3 == 0 ? GiddykParticleEffects.Shape.RING : GiddykParticleEffects.Shape.SHARD;
+                default -> i % 4 == 0 ? GiddykParticleEffects.Shape.RING : GiddykParticleEffects.Shape.SHARD;
             };
-            double velocityX = style == 2 ? -vx * 0.65 : vx;
-            double velocityZ = style == 2 ? -vz * 0.65 : vz;
-            GiddykParticleEffects.spawn(level, particleShape, palette,
-                    x, y, z, velocityX, vy, velocityZ);
+
+            double velocityX = style == 2 ? -vx * 0.55 : vx;
+            double velocityZ = style == 2 ? -vz * 0.55 : vz;
+            GiddykParticleEffects.spawn(level, shape, palette, x, y, z,
+                    velocityX, vy, velocityZ);
         }
 
-        for (int i = 0; i < 12; i++) {
-            double angle = Math.PI * 2.0 * i / 12.0;
-            double ring = radius * (i % 2 == 0 ? 0.42 : 0.68);
-            GiddykParticleEffects.spawn(level,
-                    i % 3 == 0 ? GiddykParticleEffects.Shape.GLYPH : GiddykParticleEffects.Shape.STAR,
-                    palette,
-                    center.x + Math.cos(angle) * ring,
-                    center.y + Math.sin(angle * 2.0) * 0.16,
-                    center.z + Math.sin(angle) * ring,
-                    Math.cos(angle) * 0.018 * speed, 0.012 * speed,
+        for (int i = 0; i < 8; i++) {
+            double angle = Math.PI * 2.0 * i / 8.0;
+            GiddykParticleEffects.spawn(level, GiddykParticleEffects.Shape.SPARK, palette,
+                    center.x + Math.cos(angle) * radius * 0.34,
+                    center.y + ((i % 3) - 1) * 0.10,
+                    center.z + Math.sin(angle) * radius * 0.34,
+                    Math.cos(angle) * 0.012 * speed, 0.008 * speed,
+                    Math.sin(angle) * 0.012 * speed);
+        }
+    }
+
+    private static void spawnCriticalHitBurst(ClientLevel level, Entity entity) {
+        Vec3 center = entity.position().add(0.0, entity.getBbHeight() * 0.54, 0.0);
+        double radius = Math.max(0.34, entity.getBbWidth() * 0.78);
+        int count = Math.max(20, Math.min(56, VisualFeatureSettings.hitParticleCount + 12));
+        double speed = VisualFeatureSettings.hitParticleSpeed * 1.35;
+        int violet = 6;
+
+        // Critical hits get their own violet, sharper, upward crystal burst.
+        for (int i = 0; i < count; i++) {
+            double angle = i * 2.399963229728653;
+            double verticalBand = ((i % 9) - 4) / 4.0;
+            double radial = 0.55 + (i % 4) * 0.12;
+            double x = center.x + Math.cos(angle) * radius * radial;
+            double y = center.y + verticalBand * entity.getBbHeight() * 0.24;
+            double z = center.z + Math.sin(angle) * radius * radial;
+            double vx = Math.cos(angle) * 0.045 * speed;
+            double vy = (0.034 + (i % 4) * 0.012) * speed;
+            double vz = Math.sin(angle) * 0.045 * speed;
+
+            GiddykParticleEffects.Shape shape = i % 6 == 0
+                    ? GiddykParticleEffects.Shape.STAR
+                    : (i % 3 == 0 ? GiddykParticleEffects.Shape.GLYPH : GiddykParticleEffects.Shape.SHARD);
+            GiddykParticleEffects.spawn(level, shape, violet, x, y, z, vx, vy, vz);
+        }
+
+        // A short halo and bright sparks distinguish the crit from a normal hit.
+        for (int i = 0; i < 10; i++) {
+            double angle = Math.PI * 2.0 * i / 10.0;
+            double r = radius * 0.32;
+            GiddykParticleEffects.spawn(level, GiddykParticleEffects.Shape.RING, violet,
+                    center.x + Math.cos(angle) * r,
+                    center.y + Math.sin(angle * 2.0) * 0.12,
+                    center.z + Math.sin(angle) * r,
+                    Math.cos(angle) * 0.018 * speed,
+                    0.018 * speed,
                     Math.sin(angle) * 0.018 * speed);
         }
-        for (int i = 0; i < 6; i++) {
-            double angle = i * 2.399963229728653;
-            double y = center.y - 0.24 + i * 0.095;
-            GiddykParticleEffects.spawn(level, GiddykParticleEffects.Shape.SPARK, palette,
-                    center.x + Math.cos(angle) * radius * 0.22,
-                    y,
-                    center.z + Math.sin(angle) * radius * 0.22,
-                    Math.cos(angle) * 0.008 * speed, 0.014 * speed,
-                    Math.sin(angle) * 0.008 * speed);
+        for (int i = 0; i < 8; i++) {
+            double angle = Math.PI * 2.0 * i / 8.0;
+            GiddykParticleEffects.spawn(level, GiddykParticleEffects.Shape.SPARK, 0,
+                    center.x + Math.cos(angle) * radius * 0.52,
+                    center.y + 0.08 + (i % 2) * 0.08,
+                    center.z + Math.sin(angle) * radius * 0.52,
+                    Math.cos(angle) * 0.025 * speed,
+                    0.035 * speed,
+                    Math.sin(angle) * 0.025 * speed);
         }
     }
 
@@ -333,6 +300,17 @@ public final class GiddykVisualsClient implements ClientModInitializer {
         };
     }
 
+    private static boolean isCriticalAttack(Player attacker, Entity target) {
+        return target instanceof net.minecraft.world.entity.LivingEntity
+                && attacker.fallDistance > 0.0F
+                && attacker.getDeltaMovement().y < -0.02
+                && !attacker.onGround()
+                && !attacker.onClimbable()
+                && !attacker.isInWater()
+                && !attacker.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS)
+                && !attacker.isPassenger();
+    }
+
     private static void playHitSound(Minecraft client) {
         if (client.player == null) return;
         switch (Math.floorMod(VisualFeatureSettings.hitSoundStyle, 4)) {
@@ -343,24 +321,27 @@ public final class GiddykVisualsClient implements ClientModInitializer {
         }
     }
 
-    private static void spawnHitColor(ClientLevel level, Entity entity) {
+    private static void spawnHitColor(ClientLevel level, Entity entity, boolean critical) {
         Vec3 center = entity.position().add(0.0, entity.getBbHeight() * 0.52, 0.0);
-        double radius = Math.max(0.32, entity.getBbWidth() * 0.78);
-        int palette = switch (Math.floorMod(VisualFeatureSettings.hitColorStyle, 4)) {
+        double radius = Math.max(0.30, entity.getBbWidth() * 0.72);
+        int palette = critical ? 6 : switch (Math.floorMod(VisualFeatureSettings.hitColorStyle, 4)) {
             case 0 -> 5;
             case 1 -> 0;
             case 2 -> 1;
             default -> 3;
         };
-        for (int i = 0; i < 20; i++) {
-            double angle = Math.PI * 2.0 * i / 20.0;
+        for (int i = 0; i < 18; i++) {
+            double angle = Math.PI * 2.0 * i / 18.0;
             double x = center.x + Math.cos(angle) * radius;
             double z = center.z + Math.sin(angle) * radius;
-            double y = center.y + Math.sin(angle * 2.0) * 0.18;
-            GiddykParticleEffects.spawn(level,
-                    i % 4 == 0 ? GiddykParticleEffects.Shape.GLYPH : GiddykParticleEffects.Shape.RING,
-                    palette, x, y, z,
-                    Math.cos(angle) * 0.012, 0.018, Math.sin(angle) * 0.012);
+            double y = center.y + Math.sin(angle * 2.0) * 0.13;
+            GiddykParticleEffects.Shape shape = critical
+                    ? (i % 3 == 0 ? GiddykParticleEffects.Shape.GLYPH : GiddykParticleEffects.Shape.SPARK)
+                    : (i % 4 == 0 ? GiddykParticleEffects.Shape.GLYPH : GiddykParticleEffects.Shape.RING);
+            GiddykParticleEffects.spawn(level, shape, palette, x, y, z,
+                    Math.cos(angle) * (critical ? 0.020 : 0.012),
+                    critical ? 0.026 : 0.012,
+                    Math.sin(angle) * (critical ? 0.020 : 0.012));
         }
     }
 
@@ -523,11 +504,4 @@ public final class GiddykVisualsClient implements ClientModInitializer {
         }
     }
 
-    private static final class JumpRing {
-        private final double x, y, z;
-        private int age;
-        private JumpRing(double x, double y, double z) {
-            this.x = x; this.y = y; this.z = z;
-        }
-    }
 }

@@ -12,7 +12,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 
 public final class GiddykParticleEffects {
-    private static final String[] PALETTES = {"cyan", "pink", "blue", "rainbow", "orange", "red"};
+    private static final String[] PALETTES = {"cyan", "pink", "blue", "rainbow", "orange", "red", "violet"};
     private static final SimpleParticleType[][] TYPES =
             new SimpleParticleType[PALETTES.length][Shape.values().length];
 
@@ -162,7 +162,8 @@ public final class GiddykParticleEffects {
                     yield new float[]{red, green, blue};
                 }
                 case 4 -> new float[]{1.00f, 0.62f, 0.27f};
-                default -> new float[]{1.00f, 0.28f, 0.36f};
+                case 5 -> new float[]{1.00f, 0.28f, 0.36f};
+                default -> new float[]{0.76f, 0.43f, 1.00f};
             };
         }
     }

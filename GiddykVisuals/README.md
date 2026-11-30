@@ -7,12 +7,12 @@ This revision replaces the placeholder particle effects from the first draft wit
 ## Reconstructed visual features
 
 - **Ambience** — full-screen color tint, with red, pink and lime variants.
-- **Jump Circles** — layered expanding shockwaves built from custom broken-ring, rune-glyph and star sprites, with blue, cyan and pink-violet palettes.
+- **Jump Circles** — a flat, expanding ground ring triggered on landing. It stays on the floor plane and fades without floating particles.
 - **Chin Hat** — an actual head-attached 3D model rendered only on the local player. The umbrella silhouette uses a stepped canopy mesh; the red cap is a separate shape.
 - **Dog Target ESP** — this is a universal Entity ESP, not a dog-only effect: it draws animated crystal-shard corners, spark connectors and rune glints around nearby players, mobs, animals, dropped items and projectiles. Its settings include range, palette, frame width and interior glint density. Invisible players are not scanned; only a directly attacked invisible player can be retained briefly, with no name revealed. **Target Render** is a separate target-only highlight/HUD.
 - **BlockHighLight** — the selected non-air block receives custom crystal corners, animated spark edges and optional rune glints, in cyan, pink, blue or rainbow. The outline follows the selected block's shape bounds.
-- **Trails** — a motion-following trail of custom Giddyk spark and star sprites, with orange, aqua and blue variants.
-- **Particles** — nine custom sprite burst patterns using original Giddyk shard, star, spark, ring and rune textures. Colors are independently selectable.
+- **Trails** — a wide, smoothed ribbon behind the local player, with soft glow, a tapered tail and timed fade. It clears on teleport, disconnect and world change.
+- **Particles** — nine custom sprite patterns for normal hits. Critical hits use a separate violet crystal/rune burst with brighter spark accents.
 - **Cape** — a custom animated player cape model using the cape texture supplied in the original archive. It now respects the player's cape visibility setting and is rendered only on the local player.
 
 Press Right Ctrl to open the settings. All visual toggles and style selections are client-side and saved in `config/giddyk-visuals.properties`. Features can be toggled independently. Features with original color/style variants have a three-style selector. Settings are saved to the config directory as giddyk-visuals.properties.
@@ -43,7 +43,7 @@ Run gradle build from this directory. The remapped mod JAR is produced in build/
 
 ## PvP hit particle presets
 
-The client hit effect now offers nine selectable custom-sprite presets: neon crystals, shard fan, enchanted orbit, electric streaks, ring pop, arc burst, rune sparkles, star spiral and heavy impact. These use original Giddyk PNG sprites rather than Minecraft's vanilla particle textures. The preset is saved in `config/giddyk-visuals.properties`.
+Normal hit feedback offers nine selectable custom-sprite presets: neon crystals, shard fan, enchanted orbit, electric streaks, ring pop, arc burst, rune sparkles, star spiral and heavy impact. Predicted critical hits use a separate violet palette and a denser rising shard/spark burst. The crit prediction reads local falling state only; it does not change attacks or packets.
 
 ## Reconstructed five-column GUI
 
@@ -74,7 +74,7 @@ Right-click **Trails**, **Jump Circles**, **Ambient Particles**, or **China Hat*
 
 ## Target Render limitation
 
-All reconstructed particle effects now use Giddyk's own texture-backed particle types. The experimental raw buffered-world hook remains removed; no custom world-render pipeline is used for these effects. The sprites are client-side assets and do not require server installation.
+Short hit fragments use Giddyk's texture-backed particle types. The landing ring and motion trail use Fabric's supported world-render event with camera-relative ribbon geometry; the ring remains at the player's landing height, while the trail is smoothed and time-faded. All effects remain client-side and do not require server installation.
 
 
 ## BlockHighLight
