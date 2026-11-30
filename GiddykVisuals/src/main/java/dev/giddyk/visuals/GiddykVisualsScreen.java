@@ -102,6 +102,10 @@ public final class GiddykVisualsScreen extends Screen {
                 int row = (int) ((mouseY - (panelTop + 25)) / rowHeight);
                 if (row < 0 || row >= COLUMNS[column].length) return true;
                 String feature = COLUMNS[column][row];
+                if (button == 1 && "China Hat".equals(feature)) {
+                    this.minecraft.setScreen(new ChinaHatSettingsScreen(this));
+                    return true;
+                }
                 if (button == 1 && "Target Render".equals(feature)) {
                     this.minecraft.setScreen(new TargetEspSettingsScreen(this));
                     return true;
@@ -150,6 +154,51 @@ public final class GiddykVisualsScreen extends Screen {
     public void onClose() {
         VisualFeatureSettings.save();
         if (this.minecraft != null) this.minecraft.setScreen(null);
+    }
+
+    private static final class ChinaHatSettingsScreen extends Screen {
+        private final Screen parent;
+        private ChinaHatSettingsScreen(Screen parent) {
+            super(Component.literal("China Hat"));
+            this.parent = parent;
+        }
+        @Override
+        protected void init() {
+            int x = this.width / 2 - 110;
+            int y = this.height / 2 - 42;
+            addRenderableWidget(Button.builder(styleText(), b -> {
+                VisualFeatureSettings.chinHatStyle = (VisualFeatureSettings.chinHatStyle + 1) % 3;
+                VisualFeatureSettings.save();
+                b.setMessage(styleText());
+            }).bounds(x, y, 220, 20).build());
+            addRenderableWidget(Button.builder(scaleText(), b -> {
+                VisualFeatureSettings.chinHatScale += 0.1;
+                if (VisualFeatureSettings.chinHatScale > 1.5) VisualFeatureSettings.chinHatScale = 0.65;
+                VisualFeatureSettings.save();
+                b.setMessage(scaleText());
+            }).bounds(x, y + 26, 220, 20).build());
+            addRenderableWidget(Button.builder(Component.literal("Done"), b -> this.minecraft.setScreen(parent))
+                    .bounds(x, y + 56, 220, 20).build());
+        }
+        private static Component styleText() {
+            return Component.literal("Hat Design / Color: " +
+                    new String[]{"Lavender Umbrella", "Crimson Cap", "Pearl Umbrella"}[VisualFeatureSettings.chinHatStyle]);
+        }
+        private static Component scaleText() {
+            return Component.literal(String.format(java.util.Locale.ROOT, "Hat Size: %.2fx", VisualFeatureSettings.chinHatScale));
+        }
+        @Override
+        public void render(GuiGraphics g, int mx, int my, float delta) {
+            g.fill(0, 0, this.width, this.height, 0xA0081015);
+            g.drawCenteredString(this.font, "CHINA HAT CUSTOMIZATION", this.width / 2, this.height / 2 - 70, 0xFF62DED6);
+            g.drawCenteredString(this.font, "Right-click China Hat to open these settings", this.width / 2, this.height / 2 - 56, 0xFF9FB6CA);
+            super.render(g, mx, my, delta);
+        }
+        @Override
+        public void onClose() {
+            VisualFeatureSettings.save();
+            this.minecraft.setScreen(parent);
+        }
     }
 
     private static final class TargetEspSettingsScreen extends Screen {
