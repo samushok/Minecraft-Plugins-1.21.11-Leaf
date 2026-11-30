@@ -42,6 +42,7 @@ public final class VisualFeatureSettings {
     public static int trailLifetimeMillis = 2250;
     public static double trailWidth = 0.74;
     public static int trailOpacity = 82;
+    public static int trailGlow = 70;
     public static double jumpCircleScale = 1.0;
     public static int jumpCircleDurationMillis = 1800;
     public static int jumpCircleStarCount = 20;
@@ -106,6 +107,7 @@ public final class VisualFeatureSettings {
         trailLifetimeMillis = integer(p, "trailLifetimeMillis", 2250, 600, 5000);
         trailWidth = decimal(p, "trailWidth", 0.74, 0.15, 1.6);
         trailOpacity = integer(p, "trailOpacity", 82, 20, 100);
+        trailGlow = integer(p, "trailGlow", 70, 0, 100);
         jumpCircleScale = decimal(p, "jumpCircleScale", 1.0, 0.5, 2.0);
         jumpCircleDurationMillis = integer(p, "jumpCircleDurationMillis", 1800, 300, 1800);
         jumpCircleStarCount = integer(p, "jumpCircleStarCount", 20, 4, 24);
@@ -239,6 +241,7 @@ public final class VisualFeatureSettings {
         p.setProperty("trailLifetimeMillis", Integer.toString(trailLifetimeMillis));
         p.setProperty("trailWidth", Double.toString(trailWidth));
         p.setProperty("trailOpacity", Integer.toString(trailOpacity));
+        p.setProperty("trailGlow", Integer.toString(trailGlow));
         p.setProperty("jumpCircleScale", Double.toString(jumpCircleScale));
         p.setProperty("jumpCircleDurationMillis", Integer.toString(jumpCircleDurationMillis));
         p.setProperty("jumpCircleStarCount", Integer.toString(jumpCircleStarCount));
