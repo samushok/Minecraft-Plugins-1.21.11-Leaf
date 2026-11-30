@@ -408,10 +408,12 @@ public final class GiddykVisualsClient implements ClientModInitializer {
     }
 
     public static int chinHatColor() {
+        // Alpha is intentional: ChinHatModel uses entityTranslucent, not cutout,
+        // so the hat reads like softly tinted violet glass instead of an opaque block.
         return switch (Math.floorMod(VisualFeatureSettings.chinHatStyle, 3)) {
-            case 0 -> 0xFFE1A4FF;
-            case 1 -> 0xFFFF3434;
-            default -> 0xFFE8E8F4;
+            case 0 -> 0xB39A6BE8; // lavender glass umbrella
+            case 1 -> 0xB17D59D8; // deeper violet cap
+            default -> 0xAAB5A0FF; // pale lilac pearl umbrella
         };
     }
 
