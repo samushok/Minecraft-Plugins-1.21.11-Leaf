@@ -402,14 +402,14 @@ public final class GiddykVisualsScreen extends Screen {
         private static Component rangeText(){return Component.literal("ESP Range: "+VisualFeatureSettings.entityEspRange+" blocks");}
         private static Component fillText(){return Component.literal("Box Fill: "+VisualFeatureSettings.entityEspOpacity+"/20");}
         private static Component outlineText(){return Component.literal("Outline Width: "+VisualFeatureSettings.entityEspOutlineWidth);}
-        private static Component auraText(){return Component.literal("Selected Target Particles: "+(VisualFeatureSettings.targetAuraEnabled?"ON":"OFF"));}
-        private static Component densityText(){return Component.literal("Target Aura Density: "+VisualFeatureSettings.targetAuraDensity);}
+        private static Component auraText(){return Component.literal("Selected Target Aura: "+(VisualFeatureSettings.targetAuraEnabled?"ON":"OFF"));}
+        private static Component densityText(){return Component.literal("Aura Star Count: "+VisualFeatureSettings.targetAuraDensity);}
         private static Component sizeText(){return Component.literal(String.format(java.util.Locale.ROOT,"Target Aura Size: %.2fx",VisualFeatureSettings.targetAuraScale));}
         @Override public void render(GuiGraphics g,int mx,int my,float d){
             g.fill(0,0,width,height,0xA9091118);int x=width/2-132,y=height/2-115;
             g.fill(x,y,x+264,y+224,0xE5101B22);g.fill(x,y,x+264,y+3,0xFF52CBC6);
             g.drawCenteredString(font,"UNIVERSAL ESP + SELECTED AURA",width/2,y+12,0xFFFFFFFF);
-            g.drawCenteredString(font,"Entity boxes for all; particles only on target",width/2,y+28,0xFF9FB6CA);
+            g.drawCenteredString(font,"Entity boxes + a clean geometry aura on the target",width/2,y+28,0xFF9FB6CA);
             super.render(g,mx,my,d);
         }
     }

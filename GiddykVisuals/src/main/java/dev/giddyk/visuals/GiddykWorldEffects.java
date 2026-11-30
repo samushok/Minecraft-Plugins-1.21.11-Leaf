@@ -116,14 +116,16 @@ public final class GiddykWorldEffects {
     }
 
     public static void addLandingRing(double x, double y, double z, int style) {
-        while (LANDING_RINGS.size() >= 6) LANDING_RINGS.removeFirst();
+        while (LANDING_RINGS.size() >= 3) LANDING_RINGS.removeFirst();
         int color = switch (Math.floorMod(style, 4)) {
             case 1 -> 0xFF739FFF;
             case 2 -> 0xFFFF78D8;
             case 3 -> 0xFFFFFFFF;
             default -> 0xFF5BE7EA;
         };
-        LANDING_RINGS.addLast(new LandingRing(x, y, z, color, System.nanoTime()));
+        long createdAt = System.nanoTime();
+        long seed = Double.doubleToLongBits(x * 31.0 + z * 17.0) ^ createdAt;
+        LANDING_RINGS.addLast(new LandingRing(x, y, z, color, createdAt, seed));
     }
 
     public static void clearLandingRings() {
@@ -162,7 +164,12 @@ public final class GiddykWorldEffects {
         boolean blockGlow = VisualFeatureSettings.enabled("BlockHighLight") && blockHighlight != null;
         boolean hasTrail = VisualFeatureSettings.trails && count >= 2;
         boolean hasRings = VisualFeatureSettings.jumpCircles && !LANDING_RINGS.isEmpty();
-        if (!entityEsp && !blockGlow && !hasTrail && !hasRings) return;
+        Entity selected = GiddykVisualsClient.currentTarget();
+        boolean hasSelected = selected != null && selected != client.player
+                && !selected.isRemoved() && selected.level() == client.level
+                && (VisualFeatureSettings.targetAuraEnabled
+                || (VisualFeatureSettings.targeting && VisualFeatureSettings.targetEspShowBox));
+        if (!entityEsp && !blockGlow && !hasTrail && !hasRings && !hasSelected) return;
 
         Vec3 camera = context.worldState().cameraRenderState.pos;
         PoseStack matrices = context.matrices();
@@ -174,6 +181,7 @@ public final class GiddykWorldEffects {
         renderTrail(quads, matrix, now);
         renderLandingRings(quads, matrix, now);
         if (entityEsp) renderUniversalEsp(client, quads, matrix, now);
+        if (hasSelected) renderSelectedTarget(quads, matrix, client, selected, entityEsp, now);
         if (blockGlow) renderBlockHighlight(quads, matrix);
 
         matrices.popPose();
@@ -231,19 +239,123 @@ public final class GiddykWorldEffects {
 
         long lifetime = ringLifetimeNanos();
         double scale = VisualFeatureSettings.jumpCircleScale;
+        double thickness = 0.026 * scale * VisualFeatureSettings.jumpCircleThickness;
+        float glow = VisualFeatureSettings.jumpCircleGlow / 100.0f;
+
         for (LandingRing ring : LANDING_RINGS) {
             float progress = Math.max(0.0f, Math.min(1.0f,
                     (now - ring.createdAt) / (float) lifetime));
             float remaining = 1.0f - progress;
-            double eased = 1.0 - remaining * remaining;
-            double radius = (0.40 + 0.86 * eased) * scale;
-            float alpha = 0.90f * remaining * remaining;
-            double y = ring.y; // Fixed landing plane: the ring never rises with the sprites.
+            float fade = remaining * remaining;
+            double ease = 1.0 - Math.pow(1.0 - progress, 2.0);
+            double radius = scale * (0.82 + 0.14 * ease);
+            float alpha = 0.94f * fade;
+            double y = ring.y + 0.002; // Ground-locked: never rises with the star accents.
 
-            drawFlatRing(out, matrix, ring.x, y, ring.z,
-                    radius, 0.052 * scale * (1.0 - progress * 0.35), ring.color, alpha);
-            drawFlatRing(out, matrix, ring.x, y + 0.0018, ring.z,
-                    radius * 0.76, 0.018 * scale, 0xFFFFFFFF, alpha * 0.46f);
+            // Soft underglow and a crisp cyan core recreate the thin neon ring in the reference.
+            if (glow > 0.0f) {
+                drawFlatRing(out, matrix, ring.x, y, ring.z,
+                        radius, thickness * 4.2, ring.color, alpha * glow * 0.18f);
+            }
+            drawFlatRing(out, matrix, ring.x, y + 0.0012, ring.z,
+                    radius, thickness, ring.color, alpha * 0.96f);
+
+            if (VisualFeatureSettings.jumpCircleInnerRing) {
+                drawFlatRing(out, matrix, ring.x, y + 0.0024, ring.z,
+                        radius * 0.79, thickness * 0.52, 0xFFE8FFFF, alpha * 0.48f);
+            }
+
+            double rotation = progress * Math.PI * 0.72
+                    + ((ring.seed >>> 9) & 1023) / 1023.0 * Math.PI * 2.0;
+            int pattern = Math.floorMod(VisualFeatureSettings.jumpCirclePattern, 5);
+            switch (pattern) {
+                case 0 -> { // Classic: four fine arc accents outside the main halo.
+                    for (int i = 0; i < 4; i++) {
+                        double startAngle = rotation + i * Math.PI * 0.5;
+                        drawRingArc(out, matrix, ring.x, y + 0.0036, ring.z,
+                                radius * 1.13, thickness * 0.56,
+                                startAngle, Math.PI * 0.19, ring.color, alpha * glow * 0.72f);
+                    }
+                }
+                case 1 -> { // Double halo: one quiet outer ring and a bright inner core.
+                    drawFlatRing(out, matrix, ring.x, y + 0.0032, ring.z,
+                            radius * 1.22, thickness * 0.55, ring.color, alpha * glow * 0.55f);
+                }
+                case 2 -> { // Orbit: six separated arcs move slowly around the landing point.
+                    for (int i = 0; i < 6; i++) {
+                        drawRingArc(out, matrix, ring.x, y + 0.0034, ring.z,
+                                radius * 1.16, thickness * 0.62,
+                                rotation + i * Math.PI / 3.0, Math.PI * 0.17,
+                                ring.color, alpha * glow * 0.76f);
+                    }
+                }
+                case 3 -> { // Pulse: a second ring expands and fades as the main ring settles.
+                    double pulseRadius = radius * (1.08 + progress * 0.16);
+                    drawFlatRing(out, matrix, ring.x, y + 0.0030, ring.z,
+                            pulseRadius, thickness * 0.7, 0xFFE8FFFF, alpha * glow * 0.42f);
+                }
+                default -> { /* Minimal keeps a single clean halo. */ }
+            }
+
+            // A small number of crisp, four-point stars are drawn as geometry, not spawned particles.
+            if (VisualFeatureSettings.jumpCircleStars) {
+                int starCount = Math.max(4, Math.min(24, VisualFeatureSettings.jumpCircleStarCount));
+                double seedPhase = ((ring.seed >>> 13) & 65535) / 65535.0 * Math.PI * 2.0;
+                double spread = VisualFeatureSettings.jumpCircleStarSpread;
+                double starSize = VisualFeatureSettings.jumpCircleStarSize;
+                for (int i = 0; i < starCount; i++) {
+                    double angle = i * 2.399963229728653 + seedPhase;
+                    double radialJitter = 0.72 + ((i * 7) % 5) * 0.105;
+                    double starRadius = radius * spread * radialJitter;
+                    double sx = ring.x + Math.cos(angle) * starRadius;
+                    double sz = ring.z + Math.sin(angle) * starRadius;
+                    double bob = Math.sin(progress * 5.0 + i * 1.71) * 0.006;
+                    double sizeJitter = 0.78 + ((i * 3) % 4) * 0.11;
+                    double size = 0.066 * starSize * sizeJitter;
+                    float twinkle = 0.76f + 0.24f * (float) Math.sin(now / 105_000_000.0 + i * 1.9);
+                    float starAlpha = alpha * twinkle * (i % 4 == 0 ? 0.94f : 0.72f);
+                    drawGroundStar(out, matrix, sx, y + 0.004 + bob, sz,
+                            size, angle * 0.12 + rotation * 0.18, i % 4 == 0 ? 0xFFFFFFFF : ring.color,
+                            starAlpha);
+                }
+            }
+        }
+    }
+
+    private static void renderSelectedTarget(VertexConsumer out, Matrix4fc matrix,
+                                             Minecraft client, Entity target,
+                                             boolean universalEsp, long now) {
+        int palette = Math.floorMod(VisualFeatureSettings.targetEspColor, 4);
+        int color = espColor(palette, target.getId(), now);
+        if (VisualFeatureSettings.targeting && VisualFeatureSettings.targetEspShowBox && !universalEsp) {
+            drawEntityBox(out, matrix, target.getBoundingBox(), color);
+        }
+        if (!VisualFeatureSettings.targetAuraEnabled) return;
+
+        AABB bounds = target.getBoundingBox();
+        double centerX = (bounds.minX + bounds.maxX) * 0.5;
+        double centerZ = (bounds.minZ + bounds.maxZ) * 0.5;
+        double radius = Math.max(0.30, target.getBbWidth() * 0.72) * VisualFeatureSettings.targetAuraScale;
+        double baseY = bounds.minY + 0.025;
+        drawFlatRing(out, matrix, centerX, baseY, centerZ,
+                radius, 0.024 * VisualFeatureSettings.targetAuraScale, color, 0.54f);
+        drawFlatRing(out, matrix, centerX, baseY + 0.0018, centerZ,
+                radius * 0.78, 0.010 * VisualFeatureSettings.targetAuraScale,
+                0xFFE8FFFF, 0.30f);
+
+        int count = Math.max(6, Math.min(24, VisualFeatureSettings.targetAuraDensity));
+        double phase = now / 3_400_000_000.0;
+        double height = Math.max(0.6, bounds.maxY - bounds.minY);
+        for (int i = 0; i < count; i++) {
+            double angle = phase + i * (Math.PI * 2.0 / count);
+            double vertical = 0.16 + (0.5 + 0.5 * Math.sin(angle * 1.7 + phase)) * height * 0.68;
+            double x = centerX + Math.cos(angle) * radius;
+            double z = centerZ + Math.sin(angle) * radius;
+            double size = 0.048 * VisualFeatureSettings.targetAuraScale
+                    * (0.82 + 0.18 * Math.sin(now / 180_000_000.0 + i));
+            float alpha = 0.68f + 0.20f * (float) Math.sin(now / 130_000_000.0 + i * 1.4);
+            drawWorldStar(out, matrix, x, bounds.minY + vertical, z,
+                    size, angle * 0.24, i % 4 == 0 ? 0xFFFFFFFF : color, alpha);
         }
     }
 
@@ -342,18 +454,86 @@ public final class GiddykWorldEffects {
     private static void drawFlatRing(VertexConsumer out, Matrix4fc matrix,
                                      double centerX,double y,double centerZ,
                                      double radius,double thickness,int color,float alpha) {
-        int sections=56;
-        double inner=Math.max(0.01,radius-thickness*0.5);
-        double outer=radius+thickness*0.5;
-        for(int i=0;i<sections;i++) {
-            double a0=Math.PI*2.0*i/sections, a1=Math.PI*2.0*(i+1)/sections;
-            double c0=Math.cos(a0),s0=Math.sin(a0),c1=Math.cos(a1),s1=Math.sin(a1);
+        drawRingArc(out, matrix, centerX, y, centerZ, radius, thickness,
+                0.0, Math.PI * 2.0, color, alpha);
+    }
+
+    private static void drawRingArc(VertexConsumer out, Matrix4fc matrix,
+                                    double centerX,double y,double centerZ,
+                                    double radius,double thickness,
+                                    double startAngle,double sweep,int color,float alpha) {
+        int sections = Math.max(2, (int) Math.ceil(72.0 * Math.abs(sweep) / (Math.PI * 2.0)));
+        double inner = Math.max(0.01, radius - thickness * 0.5);
+        double outer = radius + thickness * 0.5;
+        for (int i = 0; i < sections; i++) {
+            double a0 = startAngle + sweep * i / sections;
+            double a1 = startAngle + sweep * (i + 1) / sections;
+            double c0 = Math.cos(a0), s0 = Math.sin(a0);
+            double c1 = Math.cos(a1), s1 = Math.sin(a1);
             emitQuad(out,matrix,
                     centerX+c0*outer,y,centerZ+s0*outer,
                     centerX+c0*inner,y,centerZ+s0*inner,
                     centerX+c1*inner,y,centerZ+s1*inner,
                     centerX+c1*outer,y,centerZ+s1*outer,color,alpha);
         }
+    }
+
+    private static void drawGroundStar(VertexConsumer out, Matrix4fc matrix,
+                                       double x,double y,double z,double size,
+                                       double rotation,int color,float alpha) {
+        drawDiamondXZ(out, matrix, x, y, z, size, size * 0.18, rotation, color, alpha);
+        drawDiamondXZ(out, matrix, x, y + 0.0008, z, size, size * 0.18,
+                rotation + Math.PI * 0.5, color, alpha * 0.92f);
+        drawDiamondXZ(out, matrix, x, y + 0.0016, z,
+                size * 0.19, size * 0.18, rotation, 0xFFFFFFFF, alpha * 0.70f);
+    }
+
+    private static void drawDiamondXZ(VertexConsumer out, Matrix4fc matrix,
+                                      double x,double y,double z,double length,double width,
+                                      double angle,int color,float alpha) {
+        double ux = Math.cos(angle), uz = Math.sin(angle);
+        double px = -uz, pz = ux;
+        emitQuad(out, matrix,
+                x + ux * length, y, z + uz * length,
+                x + px * width, y, z + pz * width,
+                x - ux * length, y, z - uz * length,
+                x - px * width, y, z - pz * width, color, alpha);
+    }
+
+    private static void drawWorldStar(VertexConsumer out, Matrix4fc matrix,
+                                      double x,double y,double z,double size,
+                                      double rotation,int color,float alpha) {
+        drawDiamondXY(out, matrix, x, y, z, size, size * 0.18, rotation, color, alpha);
+        drawDiamondXZ(out, matrix, x, y, z, size * 0.80, size * 0.15,
+                rotation + Math.PI * 0.5, color, alpha * 0.84f);
+        drawDiamondYZ(out, matrix, x, y, z, size * 0.72, size * 0.15,
+                rotation, color, alpha * 0.76f);
+        drawDiamondXY(out, matrix, x, y, z,
+                size * 0.16, size * 0.16, rotation, 0xFFFFFFFF, alpha * 0.72f);
+    }
+
+    private static void drawDiamondXY(VertexConsumer out, Matrix4fc matrix,
+                                      double x,double y,double z,double length,double width,
+                                      double angle,int color,float alpha) {
+        double ux=Math.cos(angle), uy=Math.sin(angle);
+        double px=-uy, py=ux;
+        emitQuad(out,matrix,
+                x+ux*length,y+uy*length,z,
+                x+px*width,y+py*width,z,
+                x-ux*length,y-uy*length,z,
+                x-px*width,y-py*width,z,color,alpha);
+    }
+
+    private static void drawDiamondYZ(VertexConsumer out, Matrix4fc matrix,
+                                      double x,double y,double z,double length,double width,
+                                      double angle,int color,float alpha) {
+        double uy=Math.cos(angle), uz=Math.sin(angle);
+        double py=-uz, pz=uy;
+        emitQuad(out,matrix,
+                x,y+uy*length,z+uz*length,
+                x,y+py*width,z+pz*width,
+                x,y-uy*length,z-uz*length,
+                x,y-py*width,z-pz*width,color,alpha);
     }
 
     /** A camera-facing ribbon segment; unlike the old X/Z-only version it also handles vertical motion. */
@@ -442,8 +622,9 @@ public final class GiddykWorldEffects {
         private final double x,y,z;
         private final int color;
         private final long createdAt;
-        private LandingRing(double x,double y,double z,int color,long createdAt) {
-            this.x=x; this.y=y; this.z=z; this.color=color; this.createdAt=createdAt;
+        private final long seed;
+        private LandingRing(double x,double y,double z,int color,long createdAt,long seed) {
+            this.x=x; this.y=y; this.z=z; this.color=color; this.createdAt=createdAt; this.seed=seed;
         }
     }
 }
