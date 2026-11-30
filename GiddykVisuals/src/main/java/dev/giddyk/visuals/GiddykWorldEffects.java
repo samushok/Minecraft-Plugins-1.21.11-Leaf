@@ -229,8 +229,11 @@ public final class GiddykWorldEffects {
                 int color = trailColor(progress, now);
                 double width = VisualFeatureSettings.trailWidth * taper;
 
-                drawBeam(out, matrix, previousX, previousY, previousZ,
-                        x, y, z, width * 1.9, color, alpha * 0.13f);
+                float glowStrength = VisualFeatureSettings.trailGlow / 100.0f;
+                if (glowStrength > 0.0f) {
+                    drawBeam(out, matrix, previousX, previousY, previousZ,
+                            x, y, z, width * 1.9, color, alpha * 0.13f * glowStrength);
+                }
                 drawBeam(out, matrix, previousX, previousY + 0.0015, previousZ,
                         x, y + 0.0015, z, width, color, alpha * 0.45f);
                 drawBeam(out, matrix, previousX, previousY + 0.003, previousZ,
