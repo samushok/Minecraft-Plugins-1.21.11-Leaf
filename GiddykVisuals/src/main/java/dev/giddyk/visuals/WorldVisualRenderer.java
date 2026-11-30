@@ -38,17 +38,20 @@ final class WorldVisualRenderer {
         poseStack.pushPose();
         poseStack.translate(-camera.x, -camera.y, -camera.z);
 
+        boolean blockHighlight = VisualFeatureSettings.enabled("BlockHighLight");
+        boolean entityEsp = VisualFeatureSettings.targeting && VisualFeatureSettings.targetEspShowBox;
+        if (!blockHighlight && !entityEsp) {
+            poseStack.popPose();
+            return;
+        }
+
         VertexConsumer fills = context.consumers().getBuffer(RenderTypes.debugFilledBox());
         VertexConsumer lines = context.consumers().getBuffer(RenderTypes.lines());
         PoseStack.Pose pose = poseStack.last();
         Matrix4f matrix = pose.pose();
 
-        if (VisualFeatureSettings.enabled("BlockHighLight")) {
-            renderBlockHighlight(client, fills, lines, pose, matrix);
-        }
-        if (VisualFeatureSettings.targeting && VisualFeatureSettings.targetEspShowBox) {
-            renderEntityEsp(client, fills, lines, pose, matrix);
-        }
+        if (blockHighlight) renderBlockHighlight(client, fills, lines, pose, matrix);
+        if (entityEsp) renderEntityEsp(client, fills, lines, pose, matrix);
 
         poseStack.popPose();
     }
@@ -64,24 +67,29 @@ final class WorldVisualRenderer {
         if (shape.isEmpty()) shape = state.getCollisionShape(client.level, pos);
         if (shape.isEmpty()) return;
 
-        AABB bounds = shape.bounds().move(pos.getX(), pos.getY(), pos.getZ());
-        AABB inset = new AABB(
-                bounds.minX + 0.004, bounds.minY + 0.004, bounds.minZ + 0.004,
-                bounds.maxX - 0.004, bounds.maxY - 0.004, bounds.maxZ - 0.004);
-        if (inset.getXsize() <= 0.0 || inset.getYsize() <= 0.0 || inset.getZsize() <= 0.0) return;
-
         int color = blockColor();
-        drawFilledBox(fills, matrix, inset, color, 0.19f);
-        drawOutlinedBox(lines, pose, matrix, inset.inflate(0.002), color, 0.98f, 2.35f);
+        // A VoxelShape can contain several boxes (stairs, fences, panes, etc.).
+        // Render each component instead of expanding the whole shape to one full-size cube.
+        for (AABB localBox : shape.toAabbs()) {
+            AABB bounds = localBox.move(pos.getX(), pos.getY(), pos.getZ());
+            double insetAmount = 0.002;
+            AABB inset = new AABB(
+                    bounds.minX + insetAmount, bounds.minY + insetAmount, bounds.minZ + insetAmount,
+                    bounds.maxX - insetAmount, bounds.maxY - insetAmount, bounds.maxZ - insetAmount);
+            if (inset.getXsize() <= 0.0 || inset.getYsize() <= 0.0 || inset.getZsize() <= 0.0) continue;
 
-        // A second, very faint inner layer gives the selected block a glass-like depth.
-        AABB inner = new AABB(
-                inset.minX + inset.getXsize() * 0.18, inset.minY + inset.getYsize() * 0.18,
-                inset.minZ + inset.getZsize() * 0.18,
-                inset.maxX - inset.getXsize() * 0.18, inset.maxY - inset.getYsize() * 0.18,
-                inset.maxZ - inset.getZsize() * 0.18);
-        if (inner.getXsize() > 0.01 && inner.getYsize() > 0.01 && inner.getZsize() > 0.01) {
-            drawFilledBox(fills, matrix, inner, color, 0.045f);
+            drawFilledBox(fills, matrix, inset, color, 0.19f);
+            drawOutlinedBox(lines, pose, matrix, inset.inflate(0.0015), color, 0.98f, 2.25f);
+
+            // A second, very faint inner layer gives larger components a glass-like depth.
+            if (inset.getXsize() > 0.16 && inset.getYsize() > 0.16 && inset.getZsize() > 0.16) {
+                AABB inner = new AABB(
+                        inset.minX + inset.getXsize() * 0.18, inset.minY + inset.getYsize() * 0.18,
+                        inset.minZ + inset.getZsize() * 0.18,
+                        inset.maxX - inset.getXsize() * 0.18, inset.maxY - inset.getYsize() * 0.18,
+                        inset.maxZ - inset.getZsize() * 0.18);
+                drawFilledBox(fills, matrix, inner, color, 0.045f);
+            }
         }
     }
 
