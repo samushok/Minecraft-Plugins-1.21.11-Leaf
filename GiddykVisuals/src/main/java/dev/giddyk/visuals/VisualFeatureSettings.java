@@ -14,7 +14,7 @@ public final class VisualFeatureSettings {
     private static final Path CONFIG_PATH = FabricLoader.getInstance().getConfigDir()
             .resolve("giddyk-visuals.properties");
     private static final String[] EXTRA_FEATURES = {
-            "Dog", "Hit Color", "BlockHighLight", "HitSound"
+            "Dog", "Hit Color", "BlockHighLight", "HitSound", "World Fog"
     };
     private static final Map<String, Boolean> EXTRA = new LinkedHashMap<>();
 
@@ -23,6 +23,8 @@ public final class VisualFeatureSettings {
     public static boolean particles, trails, ambience, jumpCircles, chinHat, cape, targeting;
     public static int particlesStyle, trailsStyle, ambienceStyle, jumpCirclesStyle, chinHatStyle, targetingStyle;
     public static int ambienceOpacity = 35;
+    public static int worldFogStyle = 4;
+    public static int worldFogStrength = 55;
 
     public static int targetEspDurationSeconds = 10;
     public static int targetEspColor;
@@ -86,6 +88,8 @@ public final class VisualFeatureSettings {
         trailsStyle = style(p, "trailsStyle", 6);
         ambienceStyle = style(p, "ambienceStyle", 4);
         ambienceOpacity = integer(p, "ambienceOpacity", 35, 0, 80);
+        worldFogStyle = style(p, "worldFogStyle", 4);
+        worldFogStrength = integer(p, "worldFogStrength", 55, 0, 100);
         jumpCirclesStyle = style(p, "jumpCirclesStyle", 5);
         chinHatStyle = style(p, "chinHatStyle", 4);
         targetingStyle = style(p, "targetingStyle", 3);
@@ -223,6 +227,8 @@ public final class VisualFeatureSettings {
         p.setProperty("trailsStyle", Integer.toString(trailsStyle));
         p.setProperty("ambienceStyle", Integer.toString(ambienceStyle));
         p.setProperty("ambienceOpacity", Integer.toString(ambienceOpacity));
+        p.setProperty("worldFogStyle", Integer.toString(worldFogStyle));
+        p.setProperty("worldFogStrength", Integer.toString(worldFogStrength));
         p.setProperty("jumpCirclesStyle", Integer.toString(jumpCirclesStyle));
         p.setProperty("chinHatStyle", Integer.toString(chinHatStyle));
         p.setProperty("targetingStyle", Integer.toString(targetingStyle));
