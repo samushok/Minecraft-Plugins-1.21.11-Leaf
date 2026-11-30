@@ -15,7 +15,7 @@ public final class ChinHatModel extends Model<AvatarRenderState> {
     private final ModelPart[] capParts = new ModelPart[5];
 
     public ChinHatModel(ModelPart root) {
-        super(root, RenderTypes::entityCutoutNoCull);
+        super(root, RenderTypes::entityTranslucent);
         String[] umbrellaNames = {
                 "umbrella_brim", "umbrella_underbrim", "umbrella_top",
                 "umbrella_mid", "umbrella_peak", "umbrella_crown",
