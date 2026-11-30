@@ -429,9 +429,9 @@ public final class GiddykWorldEffects {
 
         int palette = Math.floorMod(VisualFeatureSettings.blockHighlightColor, 4);
         int color = switch (palette) {
-            case 1 -> 0xFFFF82D4;
+            case 1 -> 0xFFFF4F9A; // Pulse rose
             case 2 -> 0xFF779FFF;
-            case 3 -> 0xFF63E3B6;
+            case 3 -> 0xFFB66BFF;
             default -> 0xFF55E8E8;
         };
 
