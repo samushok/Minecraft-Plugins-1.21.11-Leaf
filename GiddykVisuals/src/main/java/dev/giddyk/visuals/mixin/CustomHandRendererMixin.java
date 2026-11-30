@@ -3,7 +3,6 @@ package dev.giddyk.visuals.mixin;
 import dev.giddyk.visuals.VisualFeatureSettings;
 import net.minecraft.client.renderer.ItemInHandRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.world.entity.HumanoidArm;
 import com.mojang.blaze3d.vertex.PoseStack;
 import org.spongepowered.asm.mixin.Mixin;
@@ -27,8 +26,8 @@ public abstract class CustomHandRendererMixin {
             HumanoidArm arm,
             CallbackInfo ci
     ) {
-        if (!VisualFeatureSettings.customHand) return;
-
+        poseStack.pushPose();
+        if (VisualFeatureSettings.customHand) {
         float userScale = VisualFeatureSettings.customHandScale / 100.0F;
         float scaleX;
         float scaleY;
@@ -60,5 +59,19 @@ public abstract class CustomHandRendererMixin {
         float side = arm == HumanoidArm.LEFT ? -1.0F : 1.0F;
         poseStack.translate(side * 0.004F, 0.0F, 0.0F);
         poseStack.scale(scaleX * userScale, scaleY * userScale, scaleZ * userScale);
+        }
+    }
+
+    @Inject(method = "renderPlayerArm", at = @At("RETURN"))
+    private void giddyk$restoreHandPose(
+            PoseStack poseStack,
+            SubmitNodeCollector collector,
+            int packedLight,
+            float equipProgress,
+            float swingProgress,
+            HumanoidArm arm,
+            CallbackInfo ci
+    ) {
+        poseStack.popPose();
     }
 }
