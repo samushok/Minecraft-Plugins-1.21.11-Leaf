@@ -27,6 +27,9 @@ public final class VisualFeatureSettings {
     public static int worldFogStrength = 55;
     public static boolean fullbright;
     public static int fullbrightStrength = 100;
+    public static boolean customHand;
+    public static int customHandStyle = 0;
+    public static int customHandScale = 100;
 
     public static int targetEspDurationSeconds = 10;
     public static int targetEspColor;
@@ -94,6 +97,9 @@ public final class VisualFeatureSettings {
         worldFogStrength = integer(p, "worldFogStrength", 55, 0, 100);
         fullbright = bool(p, "fullbright");
         fullbrightStrength = integer(p, "fullbrightStrength", 100, 0, 100);
+        customHand = bool(p, "customHand");
+        customHandStyle = style(p, "customHandStyle", 4);
+        customHandScale = integer(p, "customHandScale", 100, 75, 125);
         jumpCirclesStyle = style(p, "jumpCirclesStyle", 5);
         chinHatStyle = style(p, "chinHatStyle", 4);
         targetingStyle = style(p, "targetingStyle", 3);
@@ -157,6 +163,7 @@ public final class VisualFeatureSettings {
             case "Ambient Particles", "Color Overlay" -> ambience;
             case "Cape" -> cape;
             case "Fullbright" -> fullbright;
+            case "Custom Hand" -> customHand;
             default -> EXTRA.getOrDefault(name, false);
         };
     }
@@ -171,6 +178,7 @@ public final class VisualFeatureSettings {
             case "Ambient Particles", "Color Overlay" -> ambience = value;
             case "Cape" -> cape = value;
             case "Fullbright" -> fullbright = value;
+            case "Custom Hand" -> customHand = value;
             default -> EXTRA.put(name, value);
         }
     }
@@ -237,6 +245,9 @@ public final class VisualFeatureSettings {
         p.setProperty("worldFogStrength", Integer.toString(worldFogStrength));
         p.setProperty("fullbright", Boolean.toString(fullbright));
         p.setProperty("fullbrightStrength", Integer.toString(fullbrightStrength));
+        p.setProperty("customHand", Boolean.toString(customHand));
+        p.setProperty("customHandStyle", Integer.toString(customHandStyle));
+        p.setProperty("customHandScale", Integer.toString(customHandScale));
         p.setProperty("jumpCirclesStyle", Integer.toString(jumpCirclesStyle));
         p.setProperty("chinHatStyle", Integer.toString(chinHatStyle));
         p.setProperty("targetingStyle", Integer.toString(targetingStyle));
