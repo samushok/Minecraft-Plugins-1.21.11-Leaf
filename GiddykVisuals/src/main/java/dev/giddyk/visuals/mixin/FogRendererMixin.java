@@ -3,7 +3,8 @@ package dev.giddyk.visuals.mixin;
 import dev.giddyk.visuals.VisualFeatureSettings;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.world.level.material.FogType;
+import net.minecraft.client.renderer.fog.FogRenderer;
+import net.minecraft.client.renderer.fog.FogRenderer.FogType;
 import org.joml.Vector4f;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -12,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(FogRenderer.class)
 public abstract class FogRendererMixin {
-    @Inject(method = "getFogColor", at = @At("RETURN"))
+    @Inject(method = "computeFogColor", at = @At("RETURN"))
     private void giddyk$customizeWorldFog(Camera camera, float tickProgress,
                                            ClientLevel level, int viewDistance, float skyDarkness,
                                            CallbackInfoReturnable<Vector4f> cir) {
