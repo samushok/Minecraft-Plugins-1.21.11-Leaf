@@ -9,7 +9,7 @@ This revision replaces the placeholder particle effects from the first draft wit
 - **Ambience** — full-screen color tint, with red, pink and lime variants.
 - **Jump Circles** — expanding glowing ring outlines at the player's takeoff point, with blue, cyan and violet variants.
 - **Chin Hat** — an actual head-attached 3D model rendered only on the local player. The umbrella silhouette uses a stepped canopy mesh; the red cap is a separate shape.
-- **Targeting / Entity ESP** — buffered 3D bounding boxes with a subtle translucent fill are rendered around nearby entities, including players, mobs, animals, dropped items and projectiles. Cyan, pink, blue and rainbow palettes are available. Invisible players are not scanned; only a directly attacked invisible player can be retained briefly, with the generic `Target` label.
+- **Dog Target ESP** — this is a universal Entity ESP, not a dog-only effect: it draws buffered 3D boxes around nearby players, mobs, animals, dropped items and projectiles. Its settings include range, color, fill opacity and outline width. Invisible players are not scanned; only a directly attacked invisible player can be retained briefly, with no name revealed. **Target Render** is a separate target-only highlight/HUD.
 - **BlockHighLight** — the selected non-air block receives a true buffered 3D translucent fill, a bright outline and a subtle inner glass-like layer, in cyan, pink, blue or rainbow. The geometry follows the selected block's VoxelShape bounds.
 - **Trails** — a short motion-following colored particle trace behind the local player, with orange, aqua and blue variants.
 - **Particles** — colored bursts around the entity when the local player attacks it, with pink, cyan and red variants.
@@ -47,11 +47,11 @@ The client hit effect now offers nine selectable presets: neon diamonds, critica
 
 ## Reconstructed five-column GUI
 
-The main screen follows the supplied preview layout with five translucent columns: **Visual**, **World**, **Particles**, **Utils**, and **Client**. Left-click a row to toggle it. Right-click **Target Render** or **Hit Particles** to open its additional settings panel. Feature names remain in English to match the reference.
+The main screen follows the supplied preview layout with five translucent columns: **Visual**, **World**, **Particles**, **Utils**, and **Client**. Left-click a row to toggle it. Right-click **Dog**, **Target Render**, **Hit Particles** or **BlockHighLight** to open its additional settings panel. Feature names remain in English to match the reference.
 
 ## Target Render and Hit Particles controls
 
-- Target Render duration is configurable from 1–30 seconds (10 seconds by default).
+- Target Render duration is configurable from 1–30 seconds (10 seconds by default). Dog Target ESP has a separate 8–64 block range control.
 - Entity ESP boxes can be disabled and the outline/fill color can cycle through cyan, pink, blue, and rainbow.
 - The target HUD can show or hide distance. A visible player's name is shown only while that player is visible to the client.
 - An invisible player is only retained after the local player directly attacks that player. During that short confirmation window, the ESP uses the generic label **Target** and never displays the invisible player's name. The mod does not scan for invisible players or inspect hidden-player lists.
@@ -59,7 +59,7 @@ The main screen follows the supplied preview layout with five translucent column
 
 ## Current implementation scope
 
-The five-column interface includes the recovered feature names as configuration entries. Not every entry has its original visual implementation yet: several names currently persist as menu toggles while their effect backend is still to be rebuilt. The working effects in this revision are the local-player ambience tint, jump rings, chin hat, movement trails, cape layer, hit particles, Hit Color, HitSound, buffered 3D Entity ESP, and buffered 3D BlockHighLight. This distinction is intentional so the menu does not imply that an unfinished feature is already functional.
+The five-column interface includes the recovered feature names as configuration entries. Not every entry has its original visual implementation yet: several names currently persist as menu toggles while their effect backend is still to be rebuilt. The working effects in this revision are the local-player ambience tint, jump rings, chin hat, movement trails, cape layer, hit particles, Hit Color, HitSound, universal Dog Target ESP, Target Render, and buffered 3D BlockHighLight. This distinction is intentional so the menu does not imply that an unfinished feature is already functional.
 
 
 ## Additional style controls
