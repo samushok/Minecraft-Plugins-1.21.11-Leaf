@@ -23,7 +23,12 @@ public final class GiddykParticleEffects {
         STAR("star", 0.180f, 18, 0.004f, 0.93f, 0.24f),
         SPARK("spark", 0.165f, 13, 0.001f, 0.88f, 0.30f),
         RING("ring", 0.245f, 16, 0.000f, 0.91f, 0.07f),
-        GLYPH("glyph", 0.145f, 19, 0.006f, 0.94f, 0.17f);
+        GLYPH("glyph", 0.145f, 19, 0.006f, 0.94f, 0.17f),
+        DIAMOND("diamond", 0.205f, 17, 0.003f, 0.92f, 0.16f),
+        CROSS("cross", 0.195f, 15, 0.002f, 0.90f, 0.26f),
+        PIXEL("pixel", 0.165f, 14, 0.008f, 0.86f, 0.12f),
+        PRISM("prism", 0.225f, 21, 0.012f, 0.93f, 0.22f),
+        FLARE("flare", 0.215f, 15, 0.000f, 0.89f, 0.34f);
 
         private final String id;
         private final float size;
