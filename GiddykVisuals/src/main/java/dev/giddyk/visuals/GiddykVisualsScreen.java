@@ -164,7 +164,7 @@ public final class GiddykVisualsScreen extends Screen {
             int x = this.width / 2 - 110;
             int y = this.height / 2 - 42;
             addRenderableWidget(Button.builder(styleText(), b -> {
-                VisualFeatureSettings.chinHatStyle = (VisualFeatureSettings.chinHatStyle + 1) % 3;
+                VisualFeatureSettings.chinHatStyle = (VisualFeatureSettings.chinHatStyle + 1) % 4;
                 VisualFeatureSettings.save();
                 b.setMessage(styleText());
             }).bounds(x, y, 220, 20).build());
@@ -179,7 +179,7 @@ public final class GiddykVisualsScreen extends Screen {
         }
         private static Component styleText() {
             return Component.literal("Hat Design / Color: " +
-                    new String[]{"Violet Glass Umbrella", "Violet Cap", "Lilac Pearl Umbrella"}[VisualFeatureSettings.chinHatStyle]);
+                    new String[]{"Pulse Red Umbrella", "Hot Pink Cap", "Rose Pearl Umbrella", "Pulse Red Umbrella+"}[VisualFeatureSettings.chinHatStyle]);
         }
         private static Component scaleText() {
             return Component.literal(String.format(java.util.Locale.ROOT, "Hat Size: %.2fx", VisualFeatureSettings.chinHatScale));
@@ -187,8 +187,8 @@ public final class GiddykVisualsScreen extends Screen {
         @Override
         public void render(GuiGraphics g, int mx, int my, float delta) {
             g.fill(0, 0, this.width, this.height, 0xA0081015);
-            g.drawCenteredString(this.font, "VIOLET GLASS HAT", this.width / 2, this.height / 2 - 70, 0xFFB99CFF);
-            g.drawCenteredString(this.font, "Translucent purple finish • three lilac styles", this.width / 2, this.height / 2 - 56, 0xFFD2C6F4);
+            g.drawCenteredString(this.font, "PULSE HAT CUSTOMIZER", this.width / 2, this.height / 2 - 70, 0xFFB99CFF);
+            g.drawCenteredString(this.font, "Pulse red / hot pink finish • four style slots", this.width / 2, this.height / 2 - 56, 0xFFD2C6F4);
             super.render(g, mx, my, delta);
         }
         @Override
