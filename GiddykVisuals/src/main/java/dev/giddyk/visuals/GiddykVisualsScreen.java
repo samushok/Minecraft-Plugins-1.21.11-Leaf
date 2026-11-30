@@ -7,24 +7,19 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
 public final class GiddykVisualsScreen extends Screen {
+    // Only features with working render/event handlers are exposed as toggles.
     private static final String[][] COLUMNS = {
-            {"China Hat", "Cape", "Custom Crystals", "Dog", "Ghost Nimb", "Hands", "Hit Bubbles", "Hit Color",
-                    "HitBox", "Jump Circles", "Target Render", "Trails"},
-            {"Bad Trip", "BlockHighLight", "Bright", "CrystalColor", "Custom Fog", "Custom Weather",
-                    "Item Physics", "Sky Color", "WaveEffect", "World Time"},
-            {"Arrows Particle", "Block Particle", "Damage Particle", "Hit Particles", "Jump Particles",
-                    "Kill Effect", "Particle Trail", "Pearl Particle", "Roll Particle", "Totem Pop Particles", "Ambient Particles"},
-            {"Cursor Trail", "Dynamic Island", "FT Talisman", "Fake Player", "HitSound",
-                    "Kill Sound", "Shield Indicator", "Swing Animation", "Totem Animation", "ViewModel"},
-            {"Custom Loading Screen", "Friends Manager", "Globals", "GuiSounds", "Interface",
-                    "Language", "LiquidGlass", "NameProtect", "NotRender", "RPC"}
+            {"China Hat", "Cape", "Target Render", "Dog"},
+            {"Jump Circles", "Trails", "BlockHighLight"},
+            {"Hit Particles"},
+            {"Hit Color", "HitSound"},
+            {"Color Overlay"}
     };
     private static final String[] HEADERS = {"Visual", "World", "Particles", "Utils", "Client"};
     private static final int GAP = 7;
     private int columnWidth;
     private int rowHeight;
     private int panelTop;
-    private int panelBottom;
 
     public GiddykVisualsScreen() {
         super(Component.literal("Giddyk Visuals"));
@@ -37,7 +32,6 @@ public final class GiddykVisualsScreen extends Screen {
         rowHeight = Math.max(13, Math.min(19, (this.height - 104) / maxRows));
         int panelHeight = 25 + rowHeight * maxRows + 5;
         panelTop = Math.max(22, (this.height - panelHeight) / 2);
-        panelBottom = panelTop + panelHeight;
     }
 
     private int totalWidth() {
@@ -99,7 +93,8 @@ public final class GiddykVisualsScreen extends Screen {
             for (int column = 0; column < COLUMNS.length; column++) {
                 int x = startX + column * (columnWidth + GAP);
                 if (mouseX < x || mouseX >= x + columnWidth
-                        || mouseY < panelTop + 25 || mouseY >= panelBottom) continue;
+                        || mouseY < panelTop + 25
+                        || mouseY >= panelTop + 25 + rowHeight * COLUMNS[column].length) continue;
                 int row = (int) ((mouseY - (panelTop + 25)) / rowHeight);
                 if (row < 0 || row >= COLUMNS[column].length) return true;
                 String feature = COLUMNS[column][row];
@@ -329,27 +324,114 @@ public final class GiddykVisualsScreen extends Screen {
 
     private static final class JumpCircleSettingsScreen extends Screen {
         private final Screen parent;
-        private JumpCircleSettingsScreen(Screen parent){super(Component.literal("Jump Circles"));this.parent=parent;}
-        @Override protected void init(){
-            int x=width/2-110,y=height/2-72;
-            addRenderableWidget(Button.builder(styleText(),b->{VisualFeatureSettings.jumpCirclesStyle=(VisualFeatureSettings.jumpCirclesStyle+1)%4;VisualFeatureSettings.save();b.setMessage(styleText());}).bounds(x,y,220,20).build());
-            addRenderableWidget(Button.builder(scaleText(),b->{VisualFeatureSettings.jumpCircleScale+=0.25;if(VisualFeatureSettings.jumpCircleScale>2.0)VisualFeatureSettings.jumpCircleScale=0.5;VisualFeatureSettings.save();b.setMessage(scaleText());}).bounds(x,y+24,220,20).build());
-            addRenderableWidget(Button.builder(timeText(),b->{VisualFeatureSettings.jumpCircleDurationMillis+=150;if(VisualFeatureSettings.jumpCircleDurationMillis>1800)VisualFeatureSettings.jumpCircleDurationMillis=300;VisualFeatureSettings.save();b.setMessage(timeText());}).bounds(x,y+48,220,20).build());
-            addRenderableWidget(Button.builder(starsText(),b->{VisualFeatureSettings.jumpCircleStars=!VisualFeatureSettings.jumpCircleStars;VisualFeatureSettings.save();b.setMessage(starsText());}).bounds(x,y+72,220,20).build());
-            addRenderableWidget(Button.builder(countText(),b->{VisualFeatureSettings.jumpCircleStarCount+=2;if(VisualFeatureSettings.jumpCircleStarCount>24)VisualFeatureSettings.jumpCircleStarCount=4;VisualFeatureSettings.save();b.setMessage(countText());}).bounds(x,y+96,220,20).build());
-            addRenderableWidget(Button.builder(Component.literal("Done"),b->this.minecraft.setScreen(parent)).bounds(x,y+128,220,20).build());
+        private JumpCircleSettingsScreen(Screen parent) {
+            super(Component.literal("Jump Circles"));
+            this.parent = parent;
         }
-        private static Component styleText(){return Component.literal("Ring Color: "+new String[]{"Cyan","Blue","Pink","White"}[VisualFeatureSettings.jumpCirclesStyle]);}
-        private static Component scaleText(){return Component.literal(String.format(java.util.Locale.ROOT,"Radius: %.2fx",VisualFeatureSettings.jumpCircleScale));}
-        private static Component timeText(){return Component.literal("Ring Lifetime: "+VisualFeatureSettings.jumpCircleDurationMillis+" ms");}
-        private static Component starsText(){return Component.literal("Star Burst: "+(VisualFeatureSettings.jumpCircleStars?"ON":"OFF"));}
-        private static Component countText(){return Component.literal("Star Count: "+VisualFeatureSettings.jumpCircleStarCount);}
-        @Override public void render(GuiGraphics g,int mx,int my,float d){
-            g.fill(0,0,width,height,0xA9091118);int x=width/2-130,y=height/2-96;
-            g.fill(x,y,x+260,y+196,0xE5101B22);g.fill(x,y,x+260,y+3,0xFF52CBC6);
-            g.drawCenteredString(font,"LANDING RING SETTINGS",width/2,y+13,0xFFFFFFFF);
-            g.drawCenteredString(font,"Ground-locked ring + optional star burst",width/2,y+29,0xFF9FB6CA);
-            super.render(g,mx,my,d);
+
+        @Override
+        protected void init() {
+            int x = width / 2 - 112;
+            int y = height / 2 - 123;
+            int step = 20;
+            addRenderableWidget(Button.builder(styleText(), b -> {
+                VisualFeatureSettings.jumpCirclesStyle = (VisualFeatureSettings.jumpCirclesStyle + 1) % 4;
+                VisualFeatureSettings.save(); b.setMessage(styleText());
+            }).bounds(x, y, 224, 18).build());
+            addRenderableWidget(Button.builder(scaleText(), b -> {
+                VisualFeatureSettings.jumpCircleScale += 0.25;
+                if (VisualFeatureSettings.jumpCircleScale > 2.0) VisualFeatureSettings.jumpCircleScale = 0.5;
+                VisualFeatureSettings.save(); b.setMessage(scaleText());
+            }).bounds(x, y + step, 224, 18).build());
+            addRenderableWidget(Button.builder(timeText(), b -> {
+                VisualFeatureSettings.jumpCircleDurationMillis += 150;
+                if (VisualFeatureSettings.jumpCircleDurationMillis > 1800) VisualFeatureSettings.jumpCircleDurationMillis = 300;
+                VisualFeatureSettings.save(); b.setMessage(timeText());
+            }).bounds(x, y + step * 2, 224, 18).build());
+            addRenderableWidget(Button.builder(patternText(), b -> {
+                VisualFeatureSettings.jumpCirclePattern = (VisualFeatureSettings.jumpCirclePattern + 1) % 5;
+                VisualFeatureSettings.save(); b.setMessage(patternText());
+            }).bounds(x, y + step * 3, 224, 18).build());
+            addRenderableWidget(Button.builder(glowText(), b -> {
+                VisualFeatureSettings.jumpCircleGlow += 20;
+                if (VisualFeatureSettings.jumpCircleGlow > 100) VisualFeatureSettings.jumpCircleGlow = 0;
+                VisualFeatureSettings.save(); b.setMessage(glowText());
+            }).bounds(x, y + step * 4, 224, 18).build());
+            addRenderableWidget(Button.builder(thicknessText(), b -> {
+                VisualFeatureSettings.jumpCircleThickness += 0.25;
+                if (VisualFeatureSettings.jumpCircleThickness > 2.5) VisualFeatureSettings.jumpCircleThickness = 0.5;
+                VisualFeatureSettings.save(); b.setMessage(thicknessText());
+            }).bounds(x, y + step * 5, 224, 18).build());
+            addRenderableWidget(Button.builder(innerText(), b -> {
+                VisualFeatureSettings.jumpCircleInnerRing = !VisualFeatureSettings.jumpCircleInnerRing;
+                VisualFeatureSettings.save(); b.setMessage(innerText());
+            }).bounds(x, y + step * 6, 224, 18).build());
+            addRenderableWidget(Button.builder(starsText(), b -> {
+                VisualFeatureSettings.jumpCircleStars = !VisualFeatureSettings.jumpCircleStars;
+                VisualFeatureSettings.save(); b.setMessage(starsText());
+            }).bounds(x, y + step * 7, 224, 18).build());
+            addRenderableWidget(Button.builder(countText(), b -> {
+                VisualFeatureSettings.jumpCircleStarCount += 2;
+                if (VisualFeatureSettings.jumpCircleStarCount > 24) VisualFeatureSettings.jumpCircleStarCount = 4;
+                VisualFeatureSettings.save(); b.setMessage(countText());
+            }).bounds(x, y + step * 8, 224, 18).build());
+            addRenderableWidget(Button.builder(spreadText(), b -> {
+                VisualFeatureSettings.jumpCircleStarSpread += 0.25;
+                if (VisualFeatureSettings.jumpCircleStarSpread > 2.5) VisualFeatureSettings.jumpCircleStarSpread = 0.5;
+                VisualFeatureSettings.save(); b.setMessage(spreadText());
+            }).bounds(x, y + step * 9, 224, 18).build());
+            addRenderableWidget(Button.builder(starSizeText(), b -> {
+                VisualFeatureSettings.jumpCircleStarSize += 0.25;
+                if (VisualFeatureSettings.jumpCircleStarSize > 2.0) VisualFeatureSettings.jumpCircleStarSize = 0.5;
+                VisualFeatureSettings.save(); b.setMessage(starSizeText());
+            }).bounds(x, y + step * 10, 224, 18).build());
+            addRenderableWidget(Button.builder(Component.literal("Done"), b -> this.minecraft.setScreen(parent))
+                    .bounds(x, y + step * 11, 224, 18).build());
+        }
+
+        private static Component styleText() {
+            return Component.literal("Ring Color: " + new String[]{"Cyan", "Blue", "Pink", "White"}[VisualFeatureSettings.jumpCirclesStyle]);
+        }
+        private static Component scaleText() {
+            return Component.literal(String.format(java.util.Locale.ROOT, "Radius: %.2fx", VisualFeatureSettings.jumpCircleScale));
+        }
+        private static Component timeText() {
+            return Component.literal("Ring Lifetime: " + VisualFeatureSettings.jumpCircleDurationMillis + " ms");
+        }
+        private static Component patternText() {
+            return Component.literal("Design: " + new String[]{"Classic", "Double Halo", "Orbit Arcs", "Pulse", "Minimal"}[VisualFeatureSettings.jumpCirclePattern]);
+        }
+        private static Component glowText() {
+            return Component.literal("Glow Strength: " + VisualFeatureSettings.jumpCircleGlow + "%");
+        }
+        private static Component thicknessText() {
+            return Component.literal(String.format(java.util.Locale.ROOT, "Ring Thickness: %.2fx", VisualFeatureSettings.jumpCircleThickness));
+        }
+        private static Component innerText() {
+            return Component.literal("Inner Ring: " + (VisualFeatureSettings.jumpCircleInnerRing ? "ON" : "OFF"));
+        }
+        private static Component starsText() {
+            return Component.literal("Ground Stars: " + (VisualFeatureSettings.jumpCircleStars ? "ON" : "OFF"));
+        }
+        private static Component countText() {
+            return Component.literal("Star Count: " + VisualFeatureSettings.jumpCircleStarCount);
+        }
+        private static Component spreadText() {
+            return Component.literal(String.format(java.util.Locale.ROOT, "Star Spread: %.2fx", VisualFeatureSettings.jumpCircleStarSpread));
+        }
+        private static Component starSizeText() {
+            return Component.literal(String.format(java.util.Locale.ROOT, "Star Size: %.2fx", VisualFeatureSettings.jumpCircleStarSize));
+        }
+
+        @Override
+        public void render(GuiGraphics g, int mx, int my, float delta) {
+            g.fill(0, 0, width, height, 0xA9091118);
+            int x = width / 2 - 138, y = height / 2 - 136;
+            g.fill(x, y, x + 276, y + 272, 0xE5101B22);
+            g.fill(x, y, x + 276, y + 3, 0xFF52CBC6);
+            g.drawCenteredString(font, "LANDING RING SETTINGS", width / 2, y + 9, 0xFFFFFFFF);
+            g.drawCenteredString(font, "Ground-locked ring • independent star controls", width / 2, y + 23, 0xFF9FB6CA);
+            super.render(g, mx, my, delta);
         }
     }
 
@@ -436,7 +518,7 @@ public final class GiddykVisualsScreen extends Screen {
 
     private static final class EntityEspSettingsScreen extends Screen {
         private final Screen parent;
-        private EntityEspSettingsScreen(Screen parent){super(Component.literal("Dog Target ESP"));this.parent=parent;}
+        private EntityEspSettingsScreen(Screen parent){super(Component.literal("Universal Entity ESP"));this.parent=parent;}
         @Override protected void init(){
             int x=width/2-110,y=height/2-90;
             addRenderableWidget(Button.builder(colorText(),b->{VisualFeatureSettings.entityEspColor=(VisualFeatureSettings.entityEspColor+1)%4;VisualFeatureSettings.targetEspColor=VisualFeatureSettings.entityEspColor;VisualFeatureSettings.save();b.setMessage(colorText());}).bounds(x,y,220,18).build());
