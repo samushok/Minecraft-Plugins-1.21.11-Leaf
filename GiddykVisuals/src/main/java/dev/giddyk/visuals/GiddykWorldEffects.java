@@ -120,11 +120,12 @@ public final class GiddykWorldEffects {
 
     public static void addLandingRing(double x, double y, double z, int style) {
         while (LANDING_RINGS.size() >= 3) LANDING_RINGS.removeFirst();
-        int color = switch (Math.floorMod(style, 4)) {
+        int color = switch (Math.floorMod(style, 5)) {
+            case 0 -> 0xFFFF4F91; // Pulse red-pink
             case 1 -> 0xFF739FFF;
             case 2 -> 0xFFFF78D8;
             case 3 -> 0xFFFFFFFF;
-            default -> 0xFF5BE7EA;
+            default -> 0xFFFF294F;
         };
         long createdAt = System.nanoTime();
         long seed = Double.doubleToLongBits(x * 31.0 + z * 17.0) ^ createdAt;
