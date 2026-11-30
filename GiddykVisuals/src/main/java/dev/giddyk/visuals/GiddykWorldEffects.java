@@ -634,7 +634,7 @@ public final class GiddykWorldEffects {
             case 1 -> mix(0xFFFFA34F,0xFFFFE6A3,0.14f+0.2f*progress);
             case 2 -> mix(0xFF638FFF,0xFFD8E7FF,0.12f+0.22f*progress);
             case 3 -> hsv((progress*0.82f+0.52f)%1.0f);
-            case 4 -> mix(0xFF51DCEB,0xFFFFFFFF,0.22f+0.3f*(0.5f+0.5f*(float)Math.sin(now/170_000_000.0)));
+            case 4 -> mix(0xFFFF3D79,0xFFFFD2E1,0.14f+0.42f*progress+0.08f*(0.5f+0.5f*(float)Math.sin(now/145_000_000.0)));
             default -> mix(0xFF6B96FF,0xFFFB78D6,progress);
         };
     }
