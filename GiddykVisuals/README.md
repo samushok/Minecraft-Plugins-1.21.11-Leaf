@@ -79,4 +79,4 @@ Entity ESP and BlockHighLight currently use the conservative particle renderer. 
 
 ## BlockHighLight
 
-When enabled, aiming at a non-air block draws a translucent 3D fill and bright outline using Minecraft's world-rendering buffers. The selected block's VoxelShape bounds are used, so common partial blocks such as slabs and stairs are not treated as full cubes. Right-click the menu entry to open its settings: palette, face accents, inner glow, outline particle size and accent density are configurable.
+When enabled, aiming at a non-air block draws a particle outline based on the selected block's shape bounds, plus optional face accents and inner glow. Right-click the menu entry to configure its palette, particle size, face accents and inner glow.
