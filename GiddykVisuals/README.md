@@ -9,8 +9,8 @@ This revision replaces the placeholder particle effects from the first draft wit
 - **Ambience** — full-screen color tint, with red, pink and lime variants.
 - **Jump Circles** — expanding glowing ring outlines at the player's takeoff point, with blue, cyan and violet variants.
 - **Chin Hat** — an actual head-attached 3D model rendered only on the local player. The umbrella silhouette uses a stepped canopy mesh; the red cap is a separate shape.
-- **Dog Target ESP** — this is a universal Entity ESP, not a dog-only effect: it draws buffered 3D boxes around nearby players, mobs, animals, dropped items and projectiles. Its settings include range, color, fill opacity and outline width. Invisible players are not scanned; only a directly attacked invisible player can be retained briefly, with no name revealed. **Target Render** is a separate target-only highlight/HUD.
-- **BlockHighLight** — the selected non-air block receives a true buffered 3D translucent fill, a bright outline and a subtle inner glass-like layer, in cyan, pink, blue or rainbow. The geometry follows the selected block's VoxelShape bounds.
+- **Dog Target ESP** — this is a universal Entity ESP, not a dog-only effect: it draws a lightweight particle frame around nearby players, mobs, animals, dropped items and projectiles. Its settings include range, color and frame width. Invisible players are not scanned; only a directly attacked invisible player can be retained briefly, with no name revealed. **Target Render** is a separate target-only highlight/HUD.
+- **BlockHighLight** — the selected non-air block receives a lightweight particle outline and sparse face accents, in cyan, pink, blue or rainbow. The outline follows the selected block's shape bounds.
 - **Trails** — a short motion-following colored particle trace behind the local player, with orange, aqua and blue variants.
 - **Particles** — colored bursts around the entity when the local player attacks it, with pink, cyan and red variants.
 - **Cape** — a custom animated player cape model using the cape texture supplied in the original archive. It now respects the player's cape visibility setting and is rendered only on the local player.
@@ -59,12 +59,12 @@ The main screen follows the supplied preview layout with five translucent column
 
 ## Current implementation scope
 
-The five-column interface includes the recovered feature names as configuration entries. Not every entry has its original visual implementation yet: several names currently persist as menu toggles while their effect backend is still to be rebuilt. The working effects in this revision are the local-player ambience tint, jump rings, chin hat, movement trails, cape layer, hit particles, Hit Color, HitSound, universal Dog Target ESP, Target Render, and buffered 3D BlockHighLight. This distinction is intentional so the menu does not imply that an unfinished feature is already functional.
+The five-column interface includes the recovered feature names as configuration entries. Not every entry has its original visual implementation yet: several names currently persist as menu toggles while their effect backend is still to be rebuilt. The working effects in this revision are the local-player ambience tint, jump rings, chin hat, movement trails, cape layer, hit particles, Hit Color, HitSound, universal particle-based Dog Target ESP, Target Render, and particle-based BlockHighLight. This distinction is intentional so the menu does not imply that an unfinished feature is already functional.
 
 
 ## Additional style controls
 
-Right-click **Trails**, **Jump Circles**, **Ambient Particles**, or **China Hat** in the main menu to cycle its three saved visual styles. Right-click **Hit Color** or **HitSound** to cycle four saved variants. Right-click **Target Render** and **Hit Particles** to open their detailed settings panels. Right-click **BlockHighLight** to open its palette, fill-opacity, outline-width, and inner-glow controls. Left-click continues to enable or disable a feature.
+Right-click **Trails**, **Jump Circles**, **Ambient Particles**, or **China Hat** in the main menu to cycle its three saved visual styles. Right-click **Hit Color** or **HitSound** to cycle four saved variants. Right-click **Target Render** and **Hit Particles** to open their detailed settings panels. Right-click **BlockHighLight** to open its palette, outline size, face accents, and inner-glow controls. Left-click continues to enable or disable a feature.
 
 ## Hit feedback
 
@@ -74,9 +74,9 @@ Right-click **Trails**, **Jump Circles**, **Ambient Particles**, or **China Hat*
 
 ## Target Render limitation
 
-Entity ESP and BlockHighLight now use Minecraft's buffered world-rendering pipeline rather than spawning particle dots. These boxes are depth-tested world geometry; they are not drawn through solid blocks.
+Entity ESP and BlockHighLight currently use the conservative particle renderer. A custom buffered-world renderer was removed in the crash hotfix because it had not been validated in a live multiplayer session.
 
 
 ## BlockHighLight
 
-When enabled, aiming at a non-air block draws a translucent 3D fill and bright outline using Minecraft's world-rendering buffers. The selected block's VoxelShape bounds are used, so common partial blocks such as slabs and stairs are not treated as full cubes. Right-click the menu entry to open its settings: palette, fill on/off, fill opacity (5–40%), outline width, and inner glow are individually configurable.
+When enabled, aiming at a non-air block draws a translucent 3D fill and bright outline using Minecraft's world-rendering buffers. The selected block's VoxelShape bounds are used, so common partial blocks such as slabs and stairs are not treated as full cubes. Right-click the menu entry to open its settings: palette, face accents, inner glow, outline particle size and accent density are configurable.
