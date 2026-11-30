@@ -80,11 +80,11 @@ public final class VisualFeatureSettings {
         chinHat = bool(p, "chinHat");
         cape = bool(p, "cape");
         targeting = bool(p, "targeting");
-        particlesStyle = style(p, "particlesStyle", 12);
+        particlesStyle = style(p, "particlesStyle", 13);
         trailsStyle = style(p, "trailsStyle", 6);
         ambienceStyle = style(p, "ambienceStyle", 3);
         jumpCirclesStyle = style(p, "jumpCirclesStyle", 4);
-        chinHatStyle = style(p, "chinHatStyle", 3);
+        chinHatStyle = style(p, "chinHatStyle", 4);
         targetingStyle = style(p, "targetingStyle", 3);
 
         targetEspDurationSeconds = integer(p, "targetEspDurationSeconds", 10, 1, 30);
@@ -190,7 +190,7 @@ public final class VisualFeatureSettings {
     }
     public static int cycleStyle(String feature) {
         return switch (feature) {
-            case "Hit Particles" -> particlesStyle = (particlesStyle + 1) % 12;
+            case "Hit Particles" -> particlesStyle = (particlesStyle + 1) % 13;
             case "Hit Color" -> hitColorStyle = (hitColorStyle + 1) % 4;
             case "HitSound" -> hitSoundStyle = (hitSoundStyle + 1) % 4;
             case "Trails" -> trailsStyle = (trailsStyle + 1) % 6;
