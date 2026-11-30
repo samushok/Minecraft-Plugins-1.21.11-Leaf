@@ -401,11 +401,15 @@ public final class GiddykVisualsClient implements ClientModInitializer {
 
     private static void renderAmbience(net.minecraft.client.gui.GuiGraphics graphics) {
         if (!VisualFeatureSettings.ambience) return;
-        int tint = switch (Math.floorMod(VisualFeatureSettings.ambienceStyle, 3)) {
-            case 0 -> 0x58F23A86; // Pulse: saturated rose wash
-            case 1 -> 0x52FF547D; // hot pink/red KFG
-            default -> 0x4C9B4BFF; // violet alternative
+        int rgb = switch (Math.floorMod(VisualFeatureSettings.ambienceStyle, 4)) {
+            case 0 -> 0xF23A86; // Pulse: saturated rose wash
+            case 1 -> 0xFF547D; // hot pink/red KFG
+            case 2 -> 0x9B4BFF; // violet alternative
+            default -> 0x65C7FF; // ice blue
         };
+        int alpha = Math.round(VisualFeatureSettings.ambienceOpacity * 255.0f / 100.0f);
+        if (alpha <= 0) return;
+        int tint = (alpha << 24) | rgb;
         Minecraft client = Minecraft.getInstance();
         graphics.fill(0, 0, client.getWindow().getGuiScaledWidth(),
                 client.getWindow().getGuiScaledHeight(), tint);
