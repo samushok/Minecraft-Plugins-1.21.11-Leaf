@@ -54,7 +54,7 @@ public final class VisualFeatureSettings {
     public static double jumpCircleStarSize = 1.0;
     public static int hitColorStyle = 0;
     public static int hitSoundStyle = 0;
-    public static int blockHighlightColor = 0;
+    public static int blockHighlightColor = 1;
     public static boolean blockHighlightFill = true;
     public static boolean blockHighlightInnerGlow = true;
     public static int blockHighlightOpacity = 19;
@@ -119,6 +119,7 @@ public final class VisualFeatureSettings {
         hitColorStyle = style(p, "hitColorStyle", 4);
         hitSoundStyle = style(p, "hitSoundStyle", 4);
         blockHighlightColor = style(p, "blockHighlightColor", 4);
+        if (!p.containsKey("blockHighlightColor")) blockHighlightColor = 1;
         blockHighlightFill = bool(p, "blockHighlightFill", true);
         blockHighlightInnerGlow = bool(p, "blockHighlightInnerGlow", true);
         blockHighlightOpacity = integer(p, "blockHighlightOpacity", 19, 5, 40);
@@ -195,7 +196,7 @@ public final class VisualFeatureSettings {
             case "Trails" -> trailsStyle = (trailsStyle + 1) % 6;
             case "Jump Circles" -> jumpCirclesStyle = (jumpCirclesStyle + 1) % 4;
             case "Ambient Particles", "Color Overlay" -> ambienceStyle = (ambienceStyle + 1) % 3;
-            case "China Hat" -> chinHatStyle = (chinHatStyle + 1) % 3;
+            case "China Hat" -> chinHatStyle = (chinHatStyle + 1) % 4;
             case "BlockHighLight" -> blockHighlightColor = (blockHighlightColor + 1) % 4;
             default -> -1;
         };
