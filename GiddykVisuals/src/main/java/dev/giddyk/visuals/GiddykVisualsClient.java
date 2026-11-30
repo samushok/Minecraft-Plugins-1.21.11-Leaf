@@ -402,16 +402,24 @@ public final class GiddykVisualsClient implements ClientModInitializer {
                 {4, 5}, {4, 6}, {5, 7}, {6, 7},
                 {0, 4}, {1, 5}, {2, 6}, {3, 7}
         };
+        // Three evenly spaced points keep the wireframe crisp without flooding the
+        // particle engine when many entities are inside the ESP radius.
         for (int[] edge : edges) {
             double[] a = corners[edge[0]], b = corners[edge[1]];
-            for (int step = 0; step <= 5; step++) {
-                double t = step / 5.0;
+            for (int step = 0; step <= 2; step++) {
+                double t = step / 2.0;
                 level.addParticle(dust,
                         a[0] + (b[0] - a[0]) * t,
                         a[1] + (b[1] - a[1]) * t,
                         a[2] + (b[2] - a[2]) * t,
-                        0.0, 0.004, 0.0);
+                        0.0, 0.003, 0.0);
             }
+        }
+        // Bright corner accents make the outline read as a deliberate visual frame.
+        for (int i = 0; i < corners.length; i++) {
+            double[] corner = corners[i];
+            level.addParticle(ParticleTypes.END_ROD, corner[0], corner[1], corner[2],
+                    0.0, 0.008, 0.0);
         }
     }
 
