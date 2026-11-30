@@ -105,7 +105,7 @@ public final class GiddykVisualsClient implements ClientModInitializer {
         var player = client.player;
         ClientLevel level = client.level;
         updateTargetEsp(client);
-        if (tick % 2 == 0) tickBlockHighlight(client);
+        if (tick % 4 == 0) tickBlockHighlight(client);
 
         if (VisualFeatureSettings.trails) {
             Vec3 current = player.position().add(0.0, 0.08, 0.0);
@@ -188,11 +188,18 @@ public final class GiddykVisualsClient implements ClientModInitializer {
                 || client.level == null) return;
 
         var pos = hit.getBlockPos();
-        if (client.level.getBlockState(pos).isAir()) return;
+        var state = client.level.getBlockState(pos);
+        if (state.isAir()) return;
 
-        // Crisp cyan wireframe around the selected block.
-        double minX = pos.getX() + 0.012, minY = pos.getY() + 0.012, minZ = pos.getZ() + 0.012;
-        double maxX = pos.getX() + 0.988, maxY = pos.getY() + 0.988, maxZ = pos.getZ() + 0.988;
+        // Follow the block's actual outline/collision shape (stairs, slabs, fences, etc.)
+        // instead of drawing a misleading full cube around every block.
+        var shape = state.getShape(client.level, pos);
+        if (shape.isEmpty()) shape = state.getCollisionShape(client.level, pos);
+        if (shape.isEmpty()) return;
+        var bounds = shape.bounds().move(pos.getX(), pos.getY(), pos.getZ());
+        double minX = bounds.minX + 0.012, minY = bounds.minY + 0.012, minZ = bounds.minZ + 0.012;
+        double maxX = bounds.maxX - 0.012, maxY = bounds.maxY - 0.012, maxZ = bounds.maxZ - 0.012;
+        if (maxX <= minX || maxY <= minY || maxZ <= minZ) return;
         double[][] corners = {
                 {minX, minY, minZ}, {maxX, minY, minZ},
                 {minX, minY, maxZ}, {maxX, minY, maxZ},
