@@ -30,6 +30,8 @@ public final class ChinHatLayer extends RenderLayer<AvatarRenderState, PlayerMod
         hat.setupAnim(state);
         poseStack.pushPose();
         getParentModel().head.translateAndRotate(poseStack);
+        float scale = (float) VisualFeatureSettings.chinHatScale;
+        poseStack.scale(scale, scale, scale);
         coloredCutoutModelCopyLayerRender(hat, TEXTURE, poseStack, collector, light, state,
                 GiddykVisualsClient.chinHatColor(), OverlayTexture.NO_OVERLAY);
         poseStack.popPose();
