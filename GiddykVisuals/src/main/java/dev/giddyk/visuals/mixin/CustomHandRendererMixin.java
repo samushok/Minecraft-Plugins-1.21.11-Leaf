@@ -28,38 +28,38 @@ public abstract class CustomHandRendererMixin {
     ) {
         poseStack.pushPose();
         if (VisualFeatureSettings.customHand) {
-        float userScale = VisualFeatureSettings.customHandScale / 100.0F;
-        float scaleX;
-        float scaleY;
-        float scaleZ;
-
-        switch (Math.floorMod(VisualFeatureSettings.customHandStyle, 4)) {
-            case 1 -> {
-                scaleX = 0.88F;
-                scaleY = 1.04F;
-                scaleZ = 0.88F;
+            float userScale = VisualFeatureSettings.customHandScale / 100.0F;
+            float scaleX;
+            float scaleY;
+            float scaleZ;
+    
+            switch (Math.floorMod(VisualFeatureSettings.customHandStyle, 4)) {
+                case 1 -> {
+                    scaleX = 0.88F;
+                    scaleY = 1.04F;
+                    scaleZ = 0.88F;
+                }
+                case 2 -> {
+                    scaleX = 1.12F;
+                    scaleY = 0.96F;
+                    scaleZ = 1.12F;
+                }
+                case 3 -> {
+                    scaleX = 0.94F;
+                    scaleY = 1.14F;
+                    scaleZ = 0.94F;
+                }
+                default -> {
+                    scaleX = 1.0F;
+                    scaleY = 1.0F;
+                    scaleZ = 1.0F;
+                }
             }
-            case 2 -> {
-                scaleX = 1.12F;
-                scaleY = 0.96F;
-                scaleZ = 1.12F;
-            }
-            case 3 -> {
-                scaleX = 0.94F;
-                scaleY = 1.14F;
-                scaleZ = 0.94F;
-            }
-            default -> {
-                scaleX = 1.0F;
-                scaleY = 1.0F;
-                scaleZ = 1.0F;
-            }
-        }
-
-        float side = arm == HumanoidArm.LEFT ? -1.0F : 1.0F;
-        poseStack.translate(side * 0.004F, 0.0F, 0.0F);
-        poseStack.scale(scaleX * userScale, scaleY * userScale, scaleZ * userScale);
-        }
+    
+            float side = arm == HumanoidArm.LEFT ? -1.0F : 1.0F;
+            poseStack.translate(side * 0.004F, 0.0F, 0.0F);
+            poseStack.scale(scaleX * userScale, scaleY * userScale, scaleZ * userScale);
+    
     }
 
     @Inject(method = "renderPlayerArm", at = @At("RETURN"))
