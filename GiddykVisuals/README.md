@@ -64,7 +64,7 @@ The five-column interface includes the recovered feature names as configuration 
 
 ## Additional style controls
 
-Right-click **Trails**, **Jump Circles**, **Ambient Particles**, or **China Hat** in the main menu to cycle its three saved visual styles. Right-click **Hit Color** or **HitSound** to cycle four saved variants. Right-click **Target Render** and **Hit Particles** to open their detailed settings panels. Right-click **BlockHighLight** to open its palette, outline size, face accents, and inner-glow controls. Left-click continues to enable or disable a feature.
+Right-click **Trails**, **Jump Circles**, **Ambient Particles**, or **China Hat** in the main menu to cycle its three saved visual styles. Right-click **Hit Color** or **HitSound** to cycle four saved variants. Right-click **Dog**, **Target Render**, **Hit Particles**, or **BlockHighLight** to open their detailed settings panels. Left-click continues to enable or disable a feature.
 
 ## Hit feedback
 
