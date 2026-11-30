@@ -334,6 +334,8 @@ public final class GiddykWorldEffects {
     private static void renderSelectedTarget(VertexConsumer out, Matrix4fc matrix,
                                              Minecraft client, Entity target,
                                              boolean universalEsp, long now) {
+        // Target effects are also line-of-sight limited, so the feature remains visual-only.
+        if (!client.player.hasLineOfSight(target)) return;
         int palette = Math.floorMod(VisualFeatureSettings.targetEspColor, 4);
         int color = espColor(palette, target.getId(), now);
         if (VisualFeatureSettings.targeting && VisualFeatureSettings.targetEspShowBox && !universalEsp) {
@@ -377,8 +379,10 @@ public final class GiddykWorldEffects {
 
         for (Entity entity : nearby) {
             if (entity == client.player) continue;
-            // Hidden players are not discovered or identified. An invisible entity is
-            // included only after the local player explicitly attacks/selects that entity.
+            // No wall ESP: render only entities the local player can currently see.
+            if (!client.player.hasLineOfSight(entity)) continue;
+            // Invisible players are never discovered by scanning. The only exception is
+            // the entity explicitly attacked by the local player; its name remains hidden.
             if (entity instanceof Player player && player.isInvisible() && entity != selected) continue;
 
             int color = espColor(palette, entity.getId(), now);
