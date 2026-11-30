@@ -25,6 +25,8 @@ public final class VisualFeatureSettings {
     public static int ambienceOpacity = 35;
     public static int worldFogStyle = 4;
     public static int worldFogStrength = 55;
+    public static boolean fullbright;
+    public static int fullbrightStrength = 100;
 
     public static int targetEspDurationSeconds = 10;
     public static int targetEspColor;
@@ -90,6 +92,8 @@ public final class VisualFeatureSettings {
         ambienceOpacity = integer(p, "ambienceOpacity", 35, 0, 80);
         worldFogStyle = style(p, "worldFogStyle", 4);
         worldFogStrength = integer(p, "worldFogStrength", 55, 0, 100);
+        fullbright = bool(p, "fullbright");
+        fullbrightStrength = integer(p, "fullbrightStrength", 100, 0, 100);
         jumpCirclesStyle = style(p, "jumpCirclesStyle", 5);
         chinHatStyle = style(p, "chinHatStyle", 4);
         targetingStyle = style(p, "targetingStyle", 3);
@@ -152,6 +156,7 @@ public final class VisualFeatureSettings {
             case "Hit Particles" -> particles;
             case "Ambient Particles", "Color Overlay" -> ambience;
             case "Cape" -> cape;
+            case "Fullbright" -> fullbright;
             default -> EXTRA.getOrDefault(name, false);
         };
     }
@@ -165,6 +170,7 @@ public final class VisualFeatureSettings {
             case "Hit Particles" -> particles = value;
             case "Ambient Particles", "Color Overlay" -> ambience = value;
             case "Cape" -> cape = value;
+            case "Fullbright" -> fullbright = value;
             default -> EXTRA.put(name, value);
         }
     }
@@ -229,6 +235,8 @@ public final class VisualFeatureSettings {
         p.setProperty("ambienceOpacity", Integer.toString(ambienceOpacity));
         p.setProperty("worldFogStyle", Integer.toString(worldFogStyle));
         p.setProperty("worldFogStrength", Integer.toString(worldFogStrength));
+        p.setProperty("fullbright", Boolean.toString(fullbright));
+        p.setProperty("fullbrightStrength", Integer.toString(fullbrightStrength));
         p.setProperty("jumpCirclesStyle", Integer.toString(jumpCirclesStyle));
         p.setProperty("chinHatStyle", Integer.toString(chinHatStyle));
         p.setProperty("targetingStyle", Integer.toString(targetingStyle));
