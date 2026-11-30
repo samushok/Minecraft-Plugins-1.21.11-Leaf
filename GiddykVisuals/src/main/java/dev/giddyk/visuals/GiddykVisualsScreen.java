@@ -8,12 +8,12 @@ import net.minecraft.network.chat.Component;
 
 public final class GiddykVisualsScreen extends Screen {
     private static final String[][] COLUMNS = {
-            {"Custom Crystals", "Dog", "Ghost Nimb", "Hands", "Hit Bubbles", "Hit Color",
+            {"China Hat", "Cape", "Custom Crystals", "Dog", "Ghost Nimb", "Hands", "Hit Bubbles", "Hit Color",
                     "HitBox", "Jump Circles", "Target Render", "Trails"},
             {"Bad Trip", "BlockHighLight", "Bright", "CrystalColor", "Custom Fog", "Custom Weather",
                     "Item Physics", "Sky Color", "WaveEffect", "World Time"},
             {"Arrows Particle", "Block Particle", "Damage Particle", "Hit Particles", "Jump Particles",
-                    "Kill Effect", "Particle Trail", "Pearl Particle", "Roll Particle", "Totem Pop Particles"},
+                    "Kill Effect", "Particle Trail", "Pearl Particle", "Roll Particle", "Totem Pop Particles", "Ambient Particles"},
             {"Cursor Trail", "Dynamic Island", "FT Talisman", "Fake Player", "HitSound",
                     "Kill Sound", "Shield Indicator", "Swing Animation", "Totem Animation", "ViewModel"},
             {"Custom Loading Screen", "Friends Manager", "Globals", "GuiSounds", "Interface",
@@ -33,8 +33,9 @@ public final class GiddykVisualsScreen extends Screen {
     @Override
     protected void init() {
         columnWidth = Math.min(124, Math.max(50, (this.width - 28 - GAP * 4) / 5));
-        rowHeight = Math.max(15, Math.min(19, (this.height - 104) / 10));
-        int panelHeight = 25 + rowHeight * 10 + 5;
+        int maxRows = java.util.Arrays.stream(COLUMNS).mapToInt(column -> column.length).max().orElse(10);
+        rowHeight = Math.max(13, Math.min(19, (this.height - 104) / maxRows));
+        int panelHeight = 25 + rowHeight * maxRows + 5;
         panelTop = Math.max(22, (this.height - panelHeight) / 2);
         panelBottom = panelTop + panelHeight;
     }
