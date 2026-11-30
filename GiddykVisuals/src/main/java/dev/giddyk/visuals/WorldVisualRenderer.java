@@ -39,8 +39,9 @@ final class WorldVisualRenderer {
         poseStack.translate(-camera.x, -camera.y, -camera.z);
 
         boolean blockHighlight = VisualFeatureSettings.enabled("BlockHighLight");
-        boolean entityEsp = VisualFeatureSettings.targeting && VisualFeatureSettings.targetEspShowBox;
-        if (!blockHighlight && !entityEsp) {
+        boolean entityEsp = VisualFeatureSettings.enabled("Dog");
+        boolean targetRenderBox = VisualFeatureSettings.targeting && VisualFeatureSettings.targetEspShowBox;
+        if (!blockHighlight && !entityEsp && !targetRenderBox) {
             poseStack.popPose();
             return;
         }
@@ -51,7 +52,9 @@ final class WorldVisualRenderer {
         Matrix4f matrix = pose.pose();
 
         if (blockHighlight) renderBlockHighlight(client, fills, lines, pose, matrix);
-        if (entityEsp) renderEntityEsp(client, fills, lines, pose, matrix);
+        if (entityEsp || targetRenderBox) {
+            renderEntityEsp(client, fills, lines, pose, matrix, entityEsp, targetRenderBox);
+        }
 
         poseStack.popPose();
     }
@@ -99,25 +102,41 @@ final class WorldVisualRenderer {
     }
 
     private static void renderEntityEsp(Minecraft client, VertexConsumer fills,
-                                        VertexConsumer lines, PoseStack.Pose pose, Matrix4f matrix) {
+                                        VertexConsumer lines, PoseStack.Pose pose, Matrix4f matrix,
+                                        boolean universalEsp, boolean targetRenderBox) {
         Entity retainedTarget = GiddykVisualsClient.targetEspTarget();
-        var entities = client.level.getEntities(client.player,
-                client.player.getBoundingBox().inflate(48.0), Entity::isAlive);
 
-        for (Entity entity : entities) {
-            if (entity == client.player) continue;
-            if (entity instanceof Player player && player.isInvisible() && entity != retainedTarget) continue;
+        if (universalEsp) {
+            var entities = client.level.getEntities(client.player,
+                    client.player.getBoundingBox().inflate(VisualFeatureSettings.entityEspRange), Entity::isAlive);
+            int color = entityEspColor();
+            float fillAlpha = VisualFeatureSettings.entityEspOpacity / 100.0f;
+            float lineWidth = 0.85f + VisualFeatureSettings.entityEspOutlineWidth * 0.48f;
 
-            AABB source = entity.getBoundingBox();
-            AABB box = new AABB(
-                    source.minX - 0.018, source.minY + 0.012, source.minZ - 0.018,
-                    source.maxX + 0.018, source.maxY - 0.012, source.maxZ + 0.018);
+            for (Entity entity : entities) {
+                if (entity == client.player) continue;
+                // Never enumerate or display invisible players unless this exact entity was directly attacked.
+                if (entity instanceof Player player && player.isInvisible() && entity != retainedTarget) continue;
+
+                AABB source = entity.getBoundingBox();
+                AABB box = new AABB(
+                        source.minX - 0.018, source.minY + 0.012, source.minZ - 0.018,
+                        source.maxX + 0.018, source.maxY - 0.012, source.maxZ + 0.018);
+                if (fillAlpha > 0.0f) drawFilledBox(fills, matrix, box, color, fillAlpha);
+                drawOutlinedBox(lines, pose, matrix, box, color, 0.82f, lineWidth);
+            }
+        }
+
+        // Target Render is independent: it emphasizes only the currently retained target.
+        if (targetRenderBox && retainedTarget != null && retainedTarget != client.player
+                && !retainedTarget.isRemoved() && retainedTarget.level() == client.level) {
+            AABB source = retainedTarget.getBoundingBox();
+            AABB targetBox = new AABB(
+                    source.minX - 0.032, source.minY + 0.004, source.minZ - 0.032,
+                    source.maxX + 0.032, source.maxY - 0.004, source.maxZ + 0.032);
             int color = targetColor();
-            float fillAlpha = entity == retainedTarget ? 0.10f : 0.035f;
-            drawFilledBox(fills, matrix, box, color, fillAlpha);
-            drawOutlinedBox(lines, pose, matrix, box, color,
-                    entity == retainedTarget ? 0.98f : 0.72f,
-                    entity == retainedTarget ? 2.15f : 1.35f);
+            drawFilledBox(fills, matrix, targetBox, color, 0.09f);
+            drawOutlinedBox(lines, pose, matrix, targetBox, color, 1.0f, 2.2f);
         }
     }
 
@@ -178,6 +197,15 @@ final class WorldVisualRenderer {
             case 1 -> 0xFFFF4BC8;
             case 2 -> 0xFF568BFF;
             default -> rainbowColor(0.22f);
+        };
+    }
+
+    private static int entityEspColor() {
+        return switch (Math.floorMod(VisualFeatureSettings.entityEspColor, 4)) {
+            case 0 -> 0xFF39F4FF;
+            case 1 -> 0xFFFF38B8;
+            case 2 -> 0xFF416CFF;
+            default -> rainbowColor(0.18f);
         };
     }
 
