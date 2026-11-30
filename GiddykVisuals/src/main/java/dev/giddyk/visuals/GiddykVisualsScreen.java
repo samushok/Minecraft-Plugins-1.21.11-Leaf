@@ -267,8 +267,8 @@ public final class GiddykVisualsScreen extends Screen {
             int x = this.width / 2 - 120, y = this.height / 2 - 82;
             graphics.fill(x, y, x + 240, y + 174, 0xE5101B22);
             graphics.fill(x, y, x + 240, y + 3, 0xFF52CBC6);
-            graphics.drawCenteredString(this.font, "HIT PARTICLES SETTINGS", this.width / 2, y + 13, 0xFFFFFFFF);
-            graphics.drawCenteredString(this.font, "Right-click Hit Particles to open", this.width / 2, y + 29, 0xFF9FB6CA);
+            graphics.drawCenteredString(this.font, "GIDDYK CUSTOM SPRITE PARTICLES", this.width / 2, y + 13, 0xFFFFFFFF);
+            graphics.drawCenteredString(this.font, "Nine custom shard / star / ring presets", this.width / 2, y + 29, 0xFF9FB6CA);
             super.render(graphics, mouseX, mouseY, delta);
         }
     }
@@ -325,11 +325,11 @@ public final class GiddykVisualsScreen extends Screen {
                     + new String[]{"Cyan", "Pink", "Blue", "Rainbow"}[VisualFeatureSettings.blockHighlightColor]);
         }
         private static Component fillText() {
-            return Component.literal("Translucent Fill: "
+            return Component.literal("Face Shimmer: "
                     + (VisualFeatureSettings.blockHighlightFill ? "ON" : "OFF"));
         }
         private static Component opacityText() {
-            return Component.literal("Fill Opacity: " + VisualFeatureSettings.blockHighlightOpacity + "%");
+            return Component.literal("Rune Density: " + Math.max(1, Math.min(6, VisualFeatureSettings.blockHighlightOpacity / 7)));
         }
         private static Component outlineText() {
             return Component.literal("Outline Width: " + VisualFeatureSettings.blockHighlightOutlineWidth);
@@ -345,9 +345,9 @@ public final class GiddykVisualsScreen extends Screen {
             int x = this.width / 2 - 132, y = this.height / 2 - 91;
             graphics.fill(x, y, x + 264, y + 188, 0xE5101B22);
             graphics.fill(x, y, x + 264, y + 3, 0xFF52CBC6);
-            graphics.drawCenteredString(this.font, "BLOCK HIGHLIGHT SETTINGS",
+            graphics.drawCenteredString(this.font, "CUSTOM CRYSTAL BLOCK HIGHLIGHT",
                     this.width / 2, y + 12, 0xFFFFFFFF);
-            graphics.drawCenteredString(this.font, "Shape-aware translucent 3D selection",
+            graphics.drawCenteredString(this.font, "Custom shards, sparks and rune sprites",
                     this.width / 2, y + 27, 0xFF9FB6CA);
             super.render(graphics, mouseX, mouseY, delta);
         }
@@ -401,7 +401,7 @@ public final class GiddykVisualsScreen extends Screen {
             return Component.literal("ESP Range: " + VisualFeatureSettings.entityEspRange + " blocks");
         }
         private static Component fillText() {
-            return Component.literal("Fill Opacity: " + VisualFeatureSettings.entityEspOpacity + "%");
+            return Component.literal("Inner Sparkles: " + (VisualFeatureSettings.entityEspOpacity / 4));
         }
         private static Component outlineText() {
             return Component.literal("Outline Width: " + VisualFeatureSettings.entityEspOutlineWidth);
@@ -413,9 +413,9 @@ public final class GiddykVisualsScreen extends Screen {
             int x = this.width / 2 - 132, y = this.height / 2 - 76;
             graphics.fill(x, y, x + 264, y + 154, 0xE5101B22);
             graphics.fill(x, y, x + 264, y + 3, 0xFF52CBC6);
-            graphics.drawCenteredString(this.font, "UNIVERSAL ENTITY ESP",
+            graphics.drawCenteredString(this.font, "UNIVERSAL CUSTOM-SPRITE ESP",
                     this.width / 2, y + 12, 0xFFFFFFFF);
-            graphics.drawCenteredString(this.font, "Players • mobs • animals • items • projectiles",
+            graphics.drawCenteredString(this.font, "Crystal shards • stars • sparks • rune glints",
                     this.width / 2, y + 27, 0xFF9FB6CA);
             super.render(graphics, mouseX, mouseY, delta);
         }

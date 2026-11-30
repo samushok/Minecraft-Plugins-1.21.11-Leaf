@@ -7,12 +7,12 @@ This revision replaces the placeholder particle effects from the first draft wit
 ## Reconstructed visual features
 
 - **Ambience** — full-screen color tint, with red, pink and lime variants.
-- **Jump Circles** — expanding glowing ring outlines at the player's takeoff point, with blue, cyan and violet variants.
+- **Jump Circles** — layered expanding shockwaves built from custom broken-ring, rune-glyph and star sprites, with blue, cyan and pink-violet palettes.
 - **Chin Hat** — an actual head-attached 3D model rendered only on the local player. The umbrella silhouette uses a stepped canopy mesh; the red cap is a separate shape.
-- **Dog Target ESP** — this is a universal Entity ESP, not a dog-only effect: it draws a lightweight particle frame around nearby players, mobs, animals, dropped items and projectiles. Its settings include range, color and frame width. Invisible players are not scanned; only a directly attacked invisible player can be retained briefly, with no name revealed. **Target Render** is a separate target-only highlight/HUD.
-- **BlockHighLight** — the selected non-air block receives a lightweight particle outline and sparse face accents, in cyan, pink, blue or rainbow. The outline follows the selected block's shape bounds.
-- **Trails** — a short motion-following colored particle trace behind the local player, with orange, aqua and blue variants.
-- **Particles** — colored bursts around the entity when the local player attacks it, with pink, cyan and red variants.
+- **Dog Target ESP** — this is a universal Entity ESP, not a dog-only effect: it draws animated crystal-shard corners, spark connectors and rune glints around nearby players, mobs, animals, dropped items and projectiles. Its settings include range, palette, frame width and interior glint density. Invisible players are not scanned; only a directly attacked invisible player can be retained briefly, with no name revealed. **Target Render** is a separate target-only highlight/HUD.
+- **BlockHighLight** — the selected non-air block receives custom crystal corners, animated spark edges and optional rune glints, in cyan, pink, blue or rainbow. The outline follows the selected block's shape bounds.
+- **Trails** — a motion-following trail of custom Giddyk spark and star sprites, with orange, aqua and blue variants.
+- **Particles** — nine custom sprite burst patterns using original Giddyk shard, star, spark, ring and rune textures. Colors are independently selectable.
 - **Cape** — a custom animated player cape model using the cape texture supplied in the original archive. It now respects the player's cape visibility setting and is rendered only on the local player.
 
 Press Right Ctrl to open the settings. All visual toggles and style selections are client-side and saved in `config/giddyk-visuals.properties`. Features can be toggled independently. Features with original color/style variants have a three-style selector. Settings are saved to the config directory as giddyk-visuals.properties.
@@ -43,7 +43,7 @@ Run gradle build from this directory. The remapped mod JAR is produced in build/
 
 ## PvP hit particle presets
 
-The client hit effect now offers nine selectable presets: neon diamonds, critical shards, enchanted stars, electric sparks, firework pops, soul flame, floating sparkles, musical notes, and heavy impact. The preset is saved in `config/giddyk-visuals.properties`.
+The client hit effect now offers nine selectable custom-sprite presets: neon crystals, shard fan, enchanted orbit, electric streaks, ring pop, arc burst, rune sparkles, star spiral and heavy impact. These use original Giddyk PNG sprites rather than Minecraft's vanilla particle textures. The preset is saved in `config/giddyk-visuals.properties`.
 
 ## Reconstructed five-column GUI
 
@@ -59,7 +59,7 @@ The main screen follows the supplied preview layout with five translucent column
 
 ## Current implementation scope
 
-The five-column interface includes the recovered feature names as configuration entries. Not every entry has its original visual implementation yet: several names currently persist as menu toggles while their effect backend is still to be rebuilt. The working effects in this revision are the local-player ambience tint, jump rings, chin hat, movement trails, cape layer, hit particles, Hit Color, HitSound, universal particle-based Dog Target ESP, Target Render, and particle-based BlockHighLight. This distinction is intentional so the menu does not imply that an unfinished feature is already functional.
+The five-column interface includes the recovered feature names as configuration entries. Not every entry has its original visual implementation yet: several names currently persist as menu toggles while their effect backend is still to be rebuilt. The working effects in this revision are the local-player ambience tint, custom-sprite jump shockwaves, chin hat, custom-sprite movement trails, cape layer, nine custom hit-particle presets, Hit Color, HitSound, universal custom-sprite Dog Target ESP, Target Render, and custom-sprite BlockHighLight. This distinction is intentional so the menu does not imply that an unfinished feature is already functional.
 
 
 ## Additional style controls
@@ -74,9 +74,9 @@ Right-click **Trails**, **Jump Circles**, **Ambient Particles**, or **China Hat*
 
 ## Target Render limitation
 
-Entity ESP and BlockHighLight currently use the conservative particle renderer. A custom buffered-world renderer was removed in the crash hotfix because it had not been validated in a live multiplayer session.
+All reconstructed particle effects now use Giddyk's own texture-backed particle types. The experimental raw buffered-world hook remains removed; no custom world-render pipeline is used for these effects. The sprites are client-side assets and do not require server installation.
 
 
 ## BlockHighLight
 
-When enabled, aiming at a non-air block draws a particle outline based on the selected block's shape bounds, plus optional face accents and inner glow. Right-click the menu entry to configure its palette, particle size, face accents and inner glow.
+When enabled, aiming at a non-air block draws custom crystal-shard corners, spark midpoints and optional rune glints based on the selected block's shape bounds. Right-click the menu entry to configure its palette, shimmer density, outline style and inner glow.

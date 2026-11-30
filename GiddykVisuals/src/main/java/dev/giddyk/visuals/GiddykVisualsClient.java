@@ -13,8 +13,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -53,6 +51,7 @@ public final class GiddykVisualsClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         VisualFeatureSettings.load();
+        GiddykParticleEffects.registerFactories();
         EntityModelLayerRegistry.registerModelLayer(CHIN_HAT_LAYER, ChinHatModel::createLayer);
         LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {
             if (renderer instanceof net.minecraft.client.renderer.entity.player.AvatarRenderer<?> avatarRenderer) {
@@ -121,9 +120,18 @@ public final class GiddykVisualsClient implements ClientModInitializer {
             while (MOVEMENT_PATH.size() > 15) MOVEMENT_PATH.removeFirst();
             if (tick % 2 == 0 && tick - lastTrailMovementTick <= 5) {
                 int index = 0;
+                int palette = switch (Math.floorMod(VisualFeatureSettings.trailsStyle, 3)) {
+                    case 0 -> 4;
+                    case 1 -> 0;
+                    default -> 2;
+                };
                 for (Vec3 point : MOVEMENT_PATH) {
-                    float scale = 0.38f + (index / 15.0f) * 0.62f;
-                    level.addParticle(trailDust(scale), point.x, point.y + 0.04, point.z, 0.0, 0.008, 0.0);
+                    GiddykParticleEffects.spawn(level, GiddykParticleEffects.Shape.SPARK, palette,
+                            point.x, point.y + 0.04, point.z, 0.0, 0.004, 0.0);
+                    if (index % 3 == 0) {
+                        GiddykParticleEffects.spawn(level, GiddykParticleEffects.Shape.STAR, palette,
+                                point.x, point.y + 0.065, point.z, 0.0, 0.006, 0.0);
+                    }
                     index++;
                 }
             }
@@ -140,6 +148,11 @@ public final class GiddykVisualsClient implements ClientModInitializer {
 
         if (VisualFeatureSettings.jumpCircles && tick % 2 == 0) {
             var iterator = JUMP_RINGS.iterator();
+            int palette = switch (Math.floorMod(VisualFeatureSettings.jumpCirclesStyle, 3)) {
+                case 0 -> 2;
+                case 1 -> 0;
+                default -> 1;
+            };
             while (iterator.hasNext()) {
                 JumpRing ring = iterator.next();
                 ring.age++;
@@ -147,30 +160,28 @@ public final class GiddykVisualsClient implements ClientModInitializer {
                 double radius = 0.28 + ring.age * 0.105;
                 double innerRadius = radius * 0.62;
                 double y = ring.y + ring.age * 0.0015;
-                DustParticleOptions outerDust = jumpDust(0.78f);
-                DustParticleOptions innerDust = jumpDust(0.48f);
 
-                // Two concentric luminous rings create a layered shockwave instead of a single dotted circle.
-                for (int i = 0; i < 40; i++) {
-                    double angle = Math.PI * 2.0 * i / 40.0;
+                for (int i = 0; i < 20; i++) {
+                    double angle = Math.PI * 2.0 * i / 20.0;
                     double wobble = 1.0 + Math.sin(angle * 6.0 + ring.age * 0.42) * 0.035;
-                    level.addParticle(outerDust,
-                            ring.x + Math.cos(angle) * radius * wobble, y,
-                            ring.z + Math.sin(angle) * radius * wobble, 0.0, 0.004, 0.0);
+                    double x = ring.x + Math.cos(angle) * radius * wobble;
+                    double z = ring.z + Math.sin(angle) * radius * wobble;
+                    GiddykParticleEffects.spawn(level, GiddykParticleEffects.Shape.RING, palette,
+                            x, y, z, Math.cos(angle) * 0.004, 0.005, Math.sin(angle) * 0.004);
                 }
-                for (int i = 0; i < 24; i++) {
-                    double angle = Math.PI * 2.0 * i / 24.0 - ring.age * 0.045;
-                    level.addParticle(innerDust,
-                            ring.x + Math.cos(angle) * innerRadius, y + 0.006,
-                            ring.z + Math.sin(angle) * innerRadius, 0.0, 0.002, 0.0);
+                for (int i = 0; i < 12; i++) {
+                    double angle = Math.PI * 2.0 * i / 12.0 - ring.age * 0.045;
+                    GiddykParticleEffects.spawn(level, GiddykParticleEffects.Shape.GLYPH, palette,
+                            ring.x + Math.cos(angle) * innerRadius, y + 0.012,
+                            ring.z + Math.sin(angle) * innerRadius,
+                            -Math.sin(angle) * 0.004, 0.003, Math.cos(angle) * 0.004);
                 }
-                // Eight brighter accents give the ring a crisp, star-like rhythm.
                 if (ring.age <= 8) {
-                    for (int i = 0; i < 8; i++) {
-                        double angle = Math.PI * 2.0 * i / 8.0 + ring.age * 0.08;
+                    for (int i = 0; i < 6; i++) {
+                        double angle = Math.PI * 2.0 * i / 6.0 + ring.age * 0.08;
                         double r = radius * (0.82 + progress * 0.12);
-                        level.addParticle(ParticleTypes.END_ROD,
-                                ring.x + Math.cos(angle) * r, y + 0.018,
+                        GiddykParticleEffects.spawn(level, GiddykParticleEffects.Shape.STAR, palette,
+                                ring.x + Math.cos(angle) * r, y + 0.035,
                                 ring.z + Math.sin(angle) * r,
                                 Math.cos(angle) * 0.006, 0.012, Math.sin(angle) * 0.006);
                     }
@@ -191,15 +202,16 @@ public final class GiddykVisualsClient implements ClientModInitializer {
         var state = client.level.getBlockState(pos);
         if (state.isAir()) return;
 
-        // Use the selected block's real shape, so slabs and stairs are not outlined as full cubes.
         var shape = state.getShape(client.level, pos);
         if (shape.isEmpty()) shape = state.getCollisionShape(client.level, pos);
         if (shape.isEmpty()) return;
+
         var bounds = shape.bounds().move(pos.getX(), pos.getY(), pos.getZ());
         double minX = bounds.minX + 0.012, minY = bounds.minY + 0.012, minZ = bounds.minZ + 0.012;
         double maxX = bounds.maxX - 0.012, maxY = bounds.maxY - 0.012, maxZ = bounds.maxZ - 0.012;
         if (maxX <= minX || maxY <= minY || maxZ <= minZ) return;
 
+        int palette = Math.floorMod(VisualFeatureSettings.blockHighlightColor, 4);
         double[][] corners = {
                 {minX, minY, minZ}, {maxX, minY, minZ},
                 {minX, minY, maxZ}, {maxX, minY, maxZ},
@@ -211,42 +223,39 @@ public final class GiddykVisualsClient implements ClientModInitializer {
                 {4, 5}, {4, 6}, {5, 7}, {6, 7},
                 {0, 4}, {1, 5}, {2, 6}, {3, 7}
         };
-        int highlightColor = switch (Math.floorMod(VisualFeatureSettings.blockHighlightColor, 4)) {
-            case 0 -> 0xFF42F5E9;
-            case 1 -> 0xFFFF4BC8;
-            case 2 -> 0xFF568BFF;
-            default -> rainbowColor(0.22f);
-        };
-        DustParticleOptions outline = new DustParticleOptions(highlightColor,
-                0.48f + VisualFeatureSettings.blockHighlightOutlineWidth * 0.12f);
+
+        GiddykParticleEffects.Shape cornerShape =
+                VisualFeatureSettings.blockHighlightOutlineWidth >= 3
+                        ? GiddykParticleEffects.Shape.GLYPH
+                        : GiddykParticleEffects.Shape.SHARD;
+        for (double[] corner : corners) {
+            GiddykParticleEffects.spawn(client.level, cornerShape, palette,
+                    corner[0], corner[1], corner[2], 0.0, 0.0, 0.0);
+        }
         for (int[] edge : edges) {
             double[] a = corners[edge[0]], b = corners[edge[1]];
-            for (int step = 0; step <= 2; step++) {
-                double t = step / 2.0;
-                client.level.addParticle(outline,
-                        a[0] + (b[0] - a[0]) * t,
-                        a[1] + (b[1] - a[1]) * t,
-                        a[2] + (b[2] - a[2]) * t,
+            GiddykParticleEffects.spawn(client.level, GiddykParticleEffects.Shape.SPARK, palette,
+                    (a[0] + b[0]) * 0.5,
+                    (a[1] + b[1]) * 0.5,
+                    (a[2] + b[2]) * 0.5,
+                    0.0, 0.0, 0.0);
+        }
+
+        double cx = (minX + maxX) * 0.5, cy = (minY + maxY) * 0.5, cz = (minZ + maxZ) * 0.5;
+        if (VisualFeatureSettings.blockHighlightFill) {
+            int glints = Math.max(1, Math.min(6, VisualFeatureSettings.blockHighlightOpacity / 7));
+            for (int i = 0; i < glints; i++) {
+                double angle = Math.PI * 2.0 * i / glints;
+                GiddykParticleEffects.spawn(client.level, GiddykParticleEffects.Shape.GLYPH, palette,
+                        cx + Math.cos(angle) * (maxX - minX) * 0.20,
+                        cy + Math.sin(angle * 2.0) * (maxY - minY) * 0.16,
+                        cz + Math.sin(angle) * (maxZ - minZ) * 0.20,
                         0.0, 0.001, 0.0);
             }
         }
-
-        // Sparse face particles are the conservative fallback until the buffered renderer is runtime-tested.
-        if (VisualFeatureSettings.blockHighlightFill) {
-            DustParticleOptions fill = new DustParticleOptions(highlightColor,
-                    0.20f + VisualFeatureSettings.blockHighlightOpacity * 0.018f);
-            double cx = (minX + maxX) * 0.5, cy = (minY + maxY) * 0.5, cz = (minZ + maxZ) * 0.5;
-            client.level.addParticle(fill, minX, cy, cz, 0.0, 0.0005, 0.0);
-            client.level.addParticle(fill, maxX, cy, cz, 0.0, 0.0005, 0.0);
-            client.level.addParticle(fill, cx, minY, cz, 0.0, 0.0005, 0.0);
-            client.level.addParticle(fill, cx, maxY, cz, 0.0, 0.0005, 0.0);
-            client.level.addParticle(fill, cx, cy, minZ, 0.0, 0.0005, 0.0);
-            client.level.addParticle(fill, cx, cy, maxZ, 0.0, 0.0005, 0.0);
-        }
         if (VisualFeatureSettings.blockHighlightInnerGlow) {
-            client.level.addParticle(new DustParticleOptions(highlightColor, 0.32f),
-                    (minX + maxX) * 0.5, (minY + maxY) * 0.5, (minZ + maxZ) * 0.5,
-                    0.0, 0.001, 0.0);
+            GiddykParticleEffects.spawn(client.level, GiddykParticleEffects.Shape.STAR, palette,
+                    cx, cy, cz, 0.0, 0.006, 0.0);
         }
     }
 
@@ -256,82 +265,72 @@ public final class GiddykVisualsClient implements ClientModInitializer {
         int style = Math.floorMod(VisualFeatureSettings.particlesStyle, 9);
         int count = Math.max(8, Math.min(64, VisualFeatureSettings.hitParticleCount));
         double speed = VisualFeatureSettings.hitParticleSpeed;
+        int palette = hitParticlePalette(style);
+
         for (int i = 0; i < count; i++) {
             double angle = Math.PI * 2.0 * i / count;
             double vertical = ((i % 7) - 3) * 0.105;
             double vx = Math.cos(angle) * 0.025 * speed;
             double vy = (0.025 + (i % 3) * 0.009) * speed;
             double vz = Math.sin(angle) * 0.025 * speed;
-            DustParticleOptions dust = particleDust(style == 1 || style == 4 ? 0.82f : 1.12f, i, count);
             double x = center.x + Math.cos(angle) * radius;
             double y = center.y + vertical;
             double z = center.z + Math.sin(angle) * radius;
-            switch (style) {
-                case 0 -> { // Neon diamond burst
-                    level.addParticle(dust, x, y, z, vx, vy, vz);
-                    if (i % 2 == 0) level.addParticle(ParticleTypes.END_ROD, x, y + 0.04, z, vx * 0.7, vy, vz * 0.7);
-                }
-                case 1 -> { // Sharp critical-hit shards
-                    level.addParticle(ParticleTypes.CRIT, x, y, z, vx * 1.7, vy * 1.4, vz * 1.7);
-                    if (i % 3 == 0) level.addParticle(dust, x, y, z, vx, vy, vz);
-                }
-                case 2 -> { // Enchanted star swirl
-                    level.addParticle(ParticleTypes.ENCHANT, x, y, z, -vx * 0.6, vy * 0.5, -vz * 0.6);
-                    if (i % 3 == 0) level.addParticle(ParticleTypes.HAPPY_VILLAGER, x, y + 0.12, z, vx, vy, vz);
-                }
-                case 3 -> { // Electric cyan sparks
-                    level.addParticle(ParticleTypes.ELECTRIC_SPARK, x, y, z, vx * 2.0, vy * 1.5, vz * 2.0);
-                    level.addParticle(dust, x, y, z, vx, vy, vz);
-                }
-                case 4 -> { // Firework pop
-                    level.addParticle(ParticleTypes.FIREWORK, x, y, z, vx * 1.3, vy * 1.3, vz * 1.3);
-                    if (i % 2 == 0) level.addParticle(ParticleTypes.END_ROD, x, y, z, vx, vy, vz);
-                }
-                case 5 -> { // Soul flame impact
-                    level.addParticle(ParticleTypes.SOUL_FIRE_FLAME, x, y, z, vx * 0.45, vy * 1.2, vz * 0.45);
-                    if (i % 2 == 0) level.addParticle(dust, x, y, z, vx, vy, vz);
-                }
-                case 6 -> { // Floating sparkle ring
-                    level.addParticle(ParticleTypes.WAX_ON, x, y, z, vx * 0.5, vy * 0.7, vz * 0.5);
-                    level.addParticle(dust, x, y, z, vx, vy, vz);
-                }
-                case 7 -> { // Musical neon notes
-                    level.addParticle(ParticleTypes.NOTE, x, y, z, vx * 0.35, vy, vz * 0.35);
-                    if (i % 2 == 0) level.addParticle(ParticleTypes.END_ROD, x, y, z, vx, vy, vz);
-                }
-                default -> { // Heavy impact burst
-                    level.addParticle(ParticleTypes.DAMAGE_INDICATOR, x, y, z, vx * 0.2, vy * 0.6, vz * 0.2);
-                    level.addParticle(ParticleTypes.CRIT, x, y, z, vx * 1.2, vy, vz * 1.2);
-                }
-            }
+
+            GiddykParticleEffects.Shape particleShape = switch (style) {
+                case 0 -> i % 3 == 0 ? GiddykParticleEffects.Shape.STAR : GiddykParticleEffects.Shape.SHARD;
+                case 1 -> i % 4 == 0 ? GiddykParticleEffects.Shape.GLYPH : GiddykParticleEffects.Shape.SHARD;
+                case 2 -> i % 2 == 0 ? GiddykParticleEffects.Shape.STAR : GiddykParticleEffects.Shape.RING;
+                case 3 -> GiddykParticleEffects.Shape.SPARK;
+                case 4 -> i % 3 == 0 ? GiddykParticleEffects.Shape.RING : GiddykParticleEffects.Shape.SHARD;
+                case 5 -> i % 2 == 0 ? GiddykParticleEffects.Shape.SPARK : GiddykParticleEffects.Shape.GLYPH;
+                case 6 -> i % 3 == 0 ? GiddykParticleEffects.Shape.GLYPH : GiddykParticleEffects.Shape.STAR;
+                case 7 -> i % 2 == 0 ? GiddykParticleEffects.Shape.STAR : GiddykParticleEffects.Shape.SPARK;
+                default -> i % 3 == 0 ? GiddykParticleEffects.Shape.RING : GiddykParticleEffects.Shape.SHARD;
+            };
+            double velocityX = style == 2 ? -vx * 0.65 : vx;
+            double velocityZ = style == 2 ? -vz * 0.65 : vz;
+            GiddykParticleEffects.spawn(level, particleShape, palette,
+                    x, y, z, velocityX, vy, velocityZ);
         }
-        // A layered cross-shaped flash adds a readable center highlight to the particle burst.
+
         for (int i = 0; i < 12; i++) {
             double angle = Math.PI * 2.0 * i / 12.0;
             double ring = radius * (i % 2 == 0 ? 0.42 : 0.68);
-            double x = center.x + Math.cos(angle) * ring;
-            double y = center.y + Math.sin(angle * 2.0) * 0.16;
-            double z = center.z + Math.sin(angle) * ring;
-            DustParticleOptions accent = particleDust(i % 3 == 0 ? 1.25f : 0.82f, i, 12);
-            level.addParticle(accent, x, y, z,
+            GiddykParticleEffects.spawn(level,
+                    i % 3 == 0 ? GiddykParticleEffects.Shape.GLYPH : GiddykParticleEffects.Shape.STAR,
+                    palette,
+                    center.x + Math.cos(angle) * ring,
+                    center.y + Math.sin(angle * 2.0) * 0.16,
+                    center.z + Math.sin(angle) * ring,
                     Math.cos(angle) * 0.018 * speed, 0.012 * speed,
                     Math.sin(angle) * 0.018 * speed);
-            if (i % 3 == 0) {
-                level.addParticle(ParticleTypes.END_ROD, x, y + 0.045, z,
-                        Math.cos(angle) * 0.009 * speed, 0.022 * speed,
-                        Math.sin(angle) * 0.009 * speed);
-            }
         }
-        // A short vertical sparkle column gives the impact depth from side and front views.
-        for (int i = 0; i < 7; i++) {
-            double y = center.y - 0.28 + i * 0.095;
+        for (int i = 0; i < 6; i++) {
             double angle = i * 2.399963229728653;
-            double r = radius * (0.18 + (i % 3) * 0.08);
-            level.addParticle(particleDust(0.72f + (i % 2) * 0.28f, i, 7),
-                    center.x + Math.cos(angle) * r, y, center.z + Math.sin(angle) * r,
+            double y = center.y - 0.24 + i * 0.095;
+            GiddykParticleEffects.spawn(level, GiddykParticleEffects.Shape.SPARK, palette,
+                    center.x + Math.cos(angle) * radius * 0.22,
+                    y,
+                    center.z + Math.sin(angle) * radius * 0.22,
                     Math.cos(angle) * 0.008 * speed, 0.014 * speed,
                     Math.sin(angle) * 0.008 * speed);
         }
+    }
+
+    private static int hitParticlePalette(int style) {
+        return switch (Math.floorMod(VisualFeatureSettings.hitParticleColor, 4)) {
+            case 1 -> 0;
+            case 2 -> 1;
+            case 3 -> 3;
+            default -> switch (style) {
+                case 0, 6 -> 1;
+                case 1, 5 -> 2;
+                case 2, 7, 3 -> 0;
+                case 4 -> 3;
+                default -> 5;
+            };
+        };
     }
 
     private static void playHitSound(Minecraft client) {
@@ -347,70 +346,22 @@ public final class GiddykVisualsClient implements ClientModInitializer {
     private static void spawnHitColor(ClientLevel level, Entity entity) {
         Vec3 center = entity.position().add(0.0, entity.getBbHeight() * 0.52, 0.0);
         double radius = Math.max(0.32, entity.getBbWidth() * 0.78);
-        int color = switch (Math.floorMod(VisualFeatureSettings.hitColorStyle, 4)) {
-            case 0 -> 0xFFFF3B4F;
-            case 1 -> 0xFF39E8FF;
-            case 2 -> 0xFFFF4BC8;
-            default -> rainbowColor(0.12f);
+        int palette = switch (Math.floorMod(VisualFeatureSettings.hitColorStyle, 4)) {
+            case 0 -> 5;
+            case 1 -> 0;
+            case 2 -> 1;
+            default -> 3;
         };
-        DustParticleOptions flash = new DustParticleOptions(color, 1.35f);
         for (int i = 0; i < 20; i++) {
             double angle = Math.PI * 2.0 * i / 20.0;
             double x = center.x + Math.cos(angle) * radius;
             double z = center.z + Math.sin(angle) * radius;
             double y = center.y + Math.sin(angle * 2.0) * 0.18;
-            level.addParticle(flash, x, y, z,
+            GiddykParticleEffects.spawn(level,
+                    i % 4 == 0 ? GiddykParticleEffects.Shape.GLYPH : GiddykParticleEffects.Shape.RING,
+                    palette, x, y, z,
                     Math.cos(angle) * 0.012, 0.018, Math.sin(angle) * 0.012);
         }
-    }
-
-    private static DustParticleOptions particleDust(float scale, int index, int count) {
-        int color = switch (Math.floorMod(VisualFeatureSettings.hitParticleColor, 4)) {
-            case 1 -> 0xFF38F2FF;
-            case 2 -> 0xFFFF48D7;
-            case 3 -> rainbowColor((float) index / Math.max(1, count));
-            default -> switch (Math.floorMod(VisualFeatureSettings.particlesStyle, 3)) {
-                case 0 -> 0xFFFF48D7;
-                case 1 -> 0xFF38F2FF;
-                default -> 0xFFFF3434;
-            };
-        };
-        return new DustParticleOptions(color, scale);
-    }
-
-    private static int rainbowColor(float offset) {
-        float h = (float) ((offset + (System.currentTimeMillis() % 5000L) / 5000.0) % 1.0) * 6.0f;
-        int sector = (int) h;
-        float f = h - sector;
-        float q = 1.0f - f;
-        int r, g, b;
-        switch (sector % 6) {
-            case 0 -> { r = 255; g = Math.round(f * 255); b = 0; }
-            case 1 -> { r = Math.round(q * 255); g = 255; b = 0; }
-            case 2 -> { r = 0; g = 255; b = Math.round(f * 255); }
-            case 3 -> { r = 0; g = Math.round(q * 255); b = 255; }
-            case 4 -> { r = Math.round(f * 255); g = 0; b = 255; }
-            default -> { r = 255; g = 0; b = Math.round(q * 255); }
-        }
-        return 0xFF000000 | (r << 16) | (g << 8) | b;
-    }
-
-    private static DustParticleOptions trailDust(float scale) {
-        int color = switch (Math.floorMod(VisualFeatureSettings.trailsStyle, 3)) {
-            case 0 -> 0xFFFFA22E;
-            case 1 -> 0xFF19E8F1;
-            default -> 0xFF426DFF;
-        };
-        return new DustParticleOptions(color, scale);
-    }
-
-    private static DustParticleOptions jumpDust(float scale) {
-        int color = switch (Math.floorMod(VisualFeatureSettings.jumpCirclesStyle, 3)) {
-            case 0 -> 0xFF398CFF;
-            case 1 -> 0xFF38D6FF;
-            default -> 0xFF676BFF;
-        };
-        return new DustParticleOptions(color, scale);
     }
 
     private static void updateTargetEsp(Minecraft client) {
@@ -424,8 +375,6 @@ public final class GiddykVisualsClient implements ClientModInitializer {
         if (recentTargetTicks > 0) recentTargetTicks--;
         else recentTarget = null;
 
-        // Only the current visible crosshair target is selected automatically.
-        // Invisible players are never discovered by scanning.
         Entity crosshairEntity = client.hitResult instanceof EntityHitResult hit
                 && !(hit.getEntity() instanceof Player player && player.isInvisible())
                 ? hit.getEntity() : null;
@@ -444,54 +393,39 @@ public final class GiddykVisualsClient implements ClientModInitializer {
             clearTargetEsp();
             return;
         }
-
-        if (tick % 2 != 0 || !(client.level instanceof ClientLevel level) || client.player == null) return;
+        if (tick % 3 != 0 || client.level == null || client.player == null) return;
 
         if (universalEsp) {
-            var nearbyEntities = level.getEntities(client.player,
+            var nearbyEntities = client.level.getEntities(client.player,
                     client.player.getBoundingBox().inflate(VisualFeatureSettings.entityEspRange),
                     entity -> !entity.isRemoved());
-            int color = entityEspColor();
-            float size = 0.38f + VisualFeatureSettings.entityEspOutlineWidth * 0.12f;
+            int palette = Math.floorMod(VisualFeatureSettings.entityEspColor, 4);
+            boolean detailedEdges = tick % 6 == 0;
             for (Entity entity : nearbyEntities) {
                 if (entity == client.player) continue;
-                // Exception only for a directly attacked invisible target, for a short configurable period.
                 if (entity instanceof Player player && player.isInvisible() && entity != targetEspTarget) continue;
-                spawnTargetFrame(level, entity, color, size);
+                spawnTargetFrame(client.level, entity, palette,
+                        VisualFeatureSettings.entityEspOutlineWidth,
+                        detailedEdges, VisualFeatureSettings.entityEspOpacity / 4);
             }
         }
 
         if (targetRender && VisualFeatureSettings.targetEspShowBox && targetEspTarget != null
                 && targetEspTarget != client.player) {
-            spawnTargetFrame(level, targetEspTarget, targetColor(), 0.9f);
+            spawnTargetFrame(client.level, targetEspTarget,
+                    Math.floorMod(VisualFeatureSettings.targetEspColor, 4),
+                    4, true, 5);
         }
     }
 
-    private static int entityEspColor() {
-        return switch (Math.floorMod(VisualFeatureSettings.entityEspColor, 4)) {
-            case 0 -> 0xFF39F4FF;
-            case 1 -> 0xFFFF38B8;
-            case 2 -> 0xFF416CFF;
-            default -> rainbowColor(0.18f);
-        };
-    }
-
-    private static int targetColor() {
-        return switch (Math.floorMod(VisualFeatureSettings.targetEspColor, 4)) {
-            case 0 -> 0xFF39F4FF;
-            case 1 -> 0xFFFF38B8;
-            case 2 -> 0xFF416CFF;
-            default -> rainbowColor(0.35f);
-        };
-    }
-
-    private static void spawnTargetFrame(ClientLevel level, Entity target, int color, float scale) {
+    private static void spawnTargetFrame(ClientLevel level, Entity target, int palette,
+                                         int outlineWidth, boolean detailedEdges, int glowCount) {
         var box = target.getBoundingBox();
         double minX = box.minX - 0.025, maxX = box.maxX + 0.025;
         double minY = box.minY + 0.025, maxY = box.maxY - 0.025;
         double minZ = box.minZ - 0.025, maxZ = box.maxZ + 0.025;
         if (maxY <= minY) return;
-        DustParticleOptions dust = new DustParticleOptions(color, scale);
+
         double[][] corners = {
                 {minX, minY, minZ}, {maxX, minY, minZ},
                 {minX, minY, maxZ}, {maxX, minY, maxZ},
@@ -503,33 +437,32 @@ public final class GiddykVisualsClient implements ClientModInitializer {
                 {4, 5}, {4, 6}, {5, 7}, {6, 7},
                 {0, 4}, {1, 5}, {2, 6}, {3, 7}
         };
-        for (int[] edge : edges) {
-            double[] a = corners[edge[0]], b = corners[edge[1]];
-            for (int step = 0; step <= 2; step++) {
-                double t = step / 2.0;
-                level.addParticle(dust,
-                        a[0] + (b[0] - a[0]) * t,
-                        a[1] + (b[1] - a[1]) * t,
-                        a[2] + (b[2] - a[2]) * t,
-                        0.0, 0.003, 0.0);
+
+        GiddykParticleEffects.Shape cornerShape = outlineWidth >= 3
+                ? GiddykParticleEffects.Shape.GLYPH : GiddykParticleEffects.Shape.SHARD;
+        for (double[] corner : corners) {
+            GiddykParticleEffects.spawn(level, cornerShape, palette,
+                    corner[0], corner[1], corner[2], 0.0, 0.0, 0.0);
+        }
+        if (detailedEdges) {
+            for (int[] edge : edges) {
+                double[] a = corners[edge[0]], b = corners[edge[1]];
+                GiddykParticleEffects.spawn(level, GiddykParticleEffects.Shape.SPARK, palette,
+                        (a[0] + b[0]) * 0.5, (a[1] + b[1]) * 0.5, (a[2] + b[2]) * 0.5,
+                        0.0, 0.0, 0.0);
             }
         }
-        // Corner sparks are intentionally limited to avoid adding excessive particle load.
-        for (int i = 0; i < corners.length; i++) {
-            double[] corner = corners[i];
-            level.addParticle(ParticleTypes.END_ROD, corner[0], corner[1], corner[2],
-                    0.0, 0.006, 0.0);
-        }
-    }
 
-    private static DustParticleOptions targetDust(float scale) {
-        int color = switch (Math.floorMod(VisualFeatureSettings.targetEspColor, 4)) {
-            case 0 -> 0xFF39F4FF;
-            case 1 -> 0xFFFF38B8;
-            case 2 -> 0xFF416CFF;
-            default -> rainbowColor(0.35f);
-        };
-        return new DustParticleOptions(color, scale);
+        double cx = (minX + maxX) * 0.5, cy = (minY + maxY) * 0.5, cz = (minZ + maxZ) * 0.5;
+        int count = Math.max(0, Math.min(5, glowCount));
+        for (int i = 0; i < count; i++) {
+            double angle = Math.PI * 2.0 * i / Math.max(1, count);
+            GiddykParticleEffects.spawn(level, GiddykParticleEffects.Shape.STAR, palette,
+                    cx + Math.cos(angle) * (maxX - minX) * 0.22,
+                    cy + Math.sin(angle * 2.0) * (maxY - minY) * 0.18,
+                    cz + Math.sin(angle) * (maxZ - minZ) * 0.22,
+                    0.0, 0.002, 0.0);
+        }
     }
 
     private static void clearTargetEsp() {
