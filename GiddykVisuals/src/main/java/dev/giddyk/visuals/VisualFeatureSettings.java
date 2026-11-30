@@ -22,6 +22,7 @@ public final class VisualFeatureSettings {
 
     public static boolean particles, trails, ambience, jumpCircles, chinHat, cape, targeting;
     public static int particlesStyle, trailsStyle, ambienceStyle, jumpCirclesStyle, chinHatStyle, targetingStyle;
+    public static int ambienceOpacity = 35;
 
     public static int targetEspDurationSeconds = 10;
     public static int targetEspColor;
@@ -83,7 +84,8 @@ public final class VisualFeatureSettings {
         targeting = bool(p, "targeting");
         particlesStyle = style(p, "particlesStyle", 13);
         trailsStyle = style(p, "trailsStyle", 6);
-        ambienceStyle = style(p, "ambienceStyle", 3);
+        ambienceStyle = style(p, "ambienceStyle", 4);
+        ambienceOpacity = integer(p, "ambienceOpacity", 35, 0, 80);
         jumpCirclesStyle = style(p, "jumpCirclesStyle", 5);
         chinHatStyle = style(p, "chinHatStyle", 4);
         targetingStyle = style(p, "targetingStyle", 3);
@@ -220,6 +222,7 @@ public final class VisualFeatureSettings {
         p.setProperty("particlesStyle", Integer.toString(particlesStyle));
         p.setProperty("trailsStyle", Integer.toString(trailsStyle));
         p.setProperty("ambienceStyle", Integer.toString(ambienceStyle));
+        p.setProperty("ambienceOpacity", Integer.toString(ambienceOpacity));
         p.setProperty("jumpCirclesStyle", Integer.toString(jumpCirclesStyle));
         p.setProperty("chinHatStyle", Integer.toString(chinHatStyle));
         p.setProperty("targetingStyle", Integer.toString(targetingStyle));
