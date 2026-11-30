@@ -78,11 +78,16 @@ final class WorldVisualRenderer {
                     bounds.maxX - insetAmount, bounds.maxY - insetAmount, bounds.maxZ - insetAmount);
             if (inset.getXsize() <= 0.0 || inset.getYsize() <= 0.0 || inset.getZsize() <= 0.0) continue;
 
-            drawFilledBox(fills, matrix, inset, color, 0.19f);
-            drawOutlinedBox(lines, pose, matrix, inset.inflate(0.0015), color, 0.98f, 2.25f);
+            if (VisualFeatureSettings.blockHighlightFill) {
+                drawFilledBox(fills, matrix, inset, color,
+                        VisualFeatureSettings.blockHighlightOpacity / 100.0f);
+            }
+            float lineWidth = 1.0f + VisualFeatureSettings.blockHighlightOutlineWidth * 0.62f;
+            drawOutlinedBox(lines, pose, matrix, inset.inflate(0.0015), color, 0.98f, lineWidth);
 
             // A second, very faint inner layer gives larger components a glass-like depth.
-            if (inset.getXsize() > 0.16 && inset.getYsize() > 0.16 && inset.getZsize() > 0.16) {
+            if (VisualFeatureSettings.blockHighlightFill && VisualFeatureSettings.blockHighlightInnerGlow
+                    && inset.getXsize() > 0.16 && inset.getYsize() > 0.16 && inset.getZsize() > 0.16) {
                 AABB inner = new AABB(
                         inset.minX + inset.getXsize() * 0.18, inset.minY + inset.getYsize() * 0.18,
                         inset.minZ + inset.getZsize() * 0.18,
