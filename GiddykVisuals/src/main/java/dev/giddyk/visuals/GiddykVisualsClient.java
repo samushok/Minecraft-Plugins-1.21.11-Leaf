@@ -375,16 +375,6 @@ public final class GiddykVisualsClient implements ClientModInitializer {
         }
     }
 
-    private static DustParticleOptions targetDust(float scale) {
-        int color = switch (Math.floorMod(VisualFeatureSettings.targetEspColor, 4)) {
-            case 0 -> 0xFF39F4FF;
-            case 1 -> 0xFFFF38B8;
-            case 2 -> 0xFF416CFF;
-            default -> rainbowColor(0.35f);
-        };
-        return new DustParticleOptions(color, scale);
-    }
-
     private static void clearTargetEsp() {
         targetEspTarget = null;
         recentTarget = null;
