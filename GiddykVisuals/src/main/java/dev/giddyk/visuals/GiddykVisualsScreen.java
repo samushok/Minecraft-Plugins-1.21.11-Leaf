@@ -10,7 +10,7 @@ public final class GiddykVisualsScreen extends Screen {
     // Only features with working render/event handlers are exposed as toggles.
     private static final String[][] COLUMNS = {
             {"China Hat", "Cape", "Target Render", "Dog"},
-            {"Jump Circles", "Trails", "BlockHighLight"},
+            {"Jump Circles", "Trails", "BlockHighLight", "World Fog"},
             {"Hit Particles"},
             {"Hit Color", "HitSound"},
             {"Color Overlay"}
@@ -129,6 +129,10 @@ public final class GiddykVisualsScreen extends Screen {
                 }
                 if (button == 1 && "Color Overlay".equals(feature)) {
                     this.minecraft.setScreen(new ColorOverlaySettingsScreen(this));
+                    return true;
+                }
+                if (button == 1 && "World Fog".equals(feature)) {
+                    this.minecraft.setScreen(new WorldFogSettingsScreen(this));
                     return true;
                 }
                 if (button == 1) {
@@ -592,6 +596,52 @@ public final class GiddykVisualsScreen extends Screen {
             g.fill(0, 0, width, height, 0xA0081015);
             g.drawCenteredString(font, "COLOR OVERLAY CUSTOMIZER", width / 2, height / 2 - 70, 0xFFFF8DB8);
             g.drawCenteredString(font, "Choose a tint and control its strength", width / 2, height / 2 - 56, 0xFFD2C6F4);
+            super.render(g, mx, my, delta);
+        }
+        @Override
+        public void onClose() {
+            VisualFeatureSettings.save();
+            this.minecraft.setScreen(parent);
+        }
+    }
+
+
+    private static final class WorldFogSettingsScreen extends Screen {
+        private final Screen parent;
+        private WorldFogSettingsScreen(Screen parent) {
+            super(Component.literal("World Fog Customizer"));
+            this.parent = parent;
+        }
+        @Override
+        protected void init() {
+            int x = width / 2 - 110;
+            int y = height / 2 - 42;
+            addRenderableWidget(Button.builder(paletteText(), b -> {
+                VisualFeatureSettings.worldFogStyle = (VisualFeatureSettings.worldFogStyle + 1) % 4;
+                VisualFeatureSettings.save();
+                b.setMessage(paletteText());
+            }).bounds(x, y, 220, 20).build());
+            addRenderableWidget(Button.builder(strengthText(), b -> {
+                VisualFeatureSettings.worldFogStrength += 10;
+                if (VisualFeatureSettings.worldFogStrength > 100) VisualFeatureSettings.worldFogStrength = 0;
+                VisualFeatureSettings.save();
+                b.setMessage(strengthText());
+            }).bounds(x, y + 26, 220, 20).build());
+            addRenderableWidget(Button.builder(Component.literal("Done"), b -> this.minecraft.setScreen(parent))
+                    .bounds(x, y + 56, 220, 20).build());
+        }
+        private static Component paletteText() {
+            return Component.literal("Fog Palette: " +
+                    new String[]{"Pulse Rose", "Hot Pink / Red", "Violet", "Ice Blue"}[VisualFeatureSettings.worldFogStyle]);
+        }
+        private static Component strengthText() {
+            return Component.literal("Fog Color Strength: " + VisualFeatureSettings.worldFogStrength + "%");
+        }
+        @Override
+        public void render(GuiGraphics g, int mx, int my, float delta) {
+            g.fill(0, 0, width, height, 0xA0081015);
+            g.drawCenteredString(font, "WORLD FOG CUSTOMIZER", width / 2, height / 2 - 70, 0xFFFF8DB8);
+            g.drawCenteredString(font, "Changes actual world fog, not a HUD overlay", width / 2, height / 2 - 56, 0xFFD2C6F4);
             super.render(g, mx, my, delta);
         }
         @Override
