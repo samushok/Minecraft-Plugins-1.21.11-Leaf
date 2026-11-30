@@ -44,6 +44,10 @@ public final class VisualFeatureSettings {
     public static int hitColorStyle = 0;
     public static int hitSoundStyle = 0;
     public static int blockHighlightColor = 0;
+    public static boolean blockHighlightFill = true;
+    public static boolean blockHighlightInnerGlow = true;
+    public static int blockHighlightOpacity = 19;
+    public static int blockHighlightOutlineWidth = 2;
 
     public static void load() {
         Properties p = new Properties();
@@ -78,6 +82,10 @@ public final class VisualFeatureSettings {
         hitColorStyle = style(p, "hitColorStyle", 4);
         hitSoundStyle = style(p, "hitSoundStyle", 4);
         blockHighlightColor = style(p, "blockHighlightColor", 4);
+        blockHighlightFill = bool(p, "blockHighlightFill", true);
+        blockHighlightInnerGlow = bool(p, "blockHighlightInnerGlow", true);
+        blockHighlightOpacity = integer(p, "blockHighlightOpacity", 19, 5, 40);
+        blockHighlightOutlineWidth = integer(p, "blockHighlightOutlineWidth", 2, 1, 4);
 
         EXTRA.clear();
         for (String feature : EXTRA_FEATURES) {
@@ -180,6 +188,10 @@ public final class VisualFeatureSettings {
         p.setProperty("hitColorStyle", Integer.toString(hitColorStyle));
         p.setProperty("hitSoundStyle", Integer.toString(hitSoundStyle));
         p.setProperty("blockHighlightColor", Integer.toString(blockHighlightColor));
+        p.setProperty("blockHighlightFill", Boolean.toString(blockHighlightFill));
+        p.setProperty("blockHighlightInnerGlow", Boolean.toString(blockHighlightInnerGlow));
+        p.setProperty("blockHighlightOpacity", Integer.toString(blockHighlightOpacity));
+        p.setProperty("blockHighlightOutlineWidth", Integer.toString(blockHighlightOutlineWidth));
         for (Map.Entry<String, Boolean> entry : EXTRA.entrySet()) {
             p.setProperty(featureKey(entry.getKey()), Boolean.toString(entry.getValue()));
         }
