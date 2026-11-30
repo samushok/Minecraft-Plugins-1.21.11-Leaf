@@ -270,7 +270,7 @@ public final class GiddykVisualsScreen extends Screen {
 
         @Override protected void init() {
             int x=width/2-110, y=height/2-105, step=21;
-            addRenderableWidget(Button.builder(styleText(),b->{VisualFeatureSettings.particlesStyle=(VisualFeatureSettings.particlesStyle+1)%12;VisualFeatureSettings.save();b.setMessage(styleText());}).bounds(x,y,220,18).build());
+            addRenderableWidget(Button.builder(styleText(),b->{VisualFeatureSettings.particlesStyle=(VisualFeatureSettings.particlesStyle+1)%13;VisualFeatureSettings.save();b.setMessage(styleText());}).bounds(x,y,220,18).build());
             addRenderableWidget(Button.builder(countText(),b->{VisualFeatureSettings.hitParticleCount+=4;if(VisualFeatureSettings.hitParticleCount>96)VisualFeatureSettings.hitParticleCount=8;VisualFeatureSettings.save();b.setMessage(countText());}).bounds(x,y+step,220,18).build());
             addRenderableWidget(Button.builder(speedText(),b->{VisualFeatureSettings.hitParticleSpeed+=0.25;if(VisualFeatureSettings.hitParticleSpeed>3.0)VisualFeatureSettings.hitParticleSpeed=0.25;VisualFeatureSettings.save();b.setMessage(speedText());}).bounds(x,y+step*2,220,18).build());
             addRenderableWidget(Button.builder(colorText(),b->{VisualFeatureSettings.hitParticleColor=(VisualFeatureSettings.hitParticleColor+1)%4;VisualFeatureSettings.save();b.setMessage(colorText());}).bounds(x,y+step*3,220,18).build());
@@ -281,7 +281,7 @@ public final class GiddykVisualsScreen extends Screen {
             addRenderableWidget(Button.builder(Component.literal("Done"),b->this.minecraft.setScreen(parent)).bounds(x,y+step*8,220,18).build());
         }
 
-        private static Component styleText(){return Component.literal("Preset: "+(VisualFeatureSettings.particlesStyle+1)+" / 12");}
+        private static Component styleText(){return Component.literal("Preset: "+(VisualFeatureSettings.particlesStyle+1)+" / 13");}
         private static Component countText(){return Component.literal("Particle Count: "+VisualFeatureSettings.hitParticleCount);}
         private static Component speedText(){return Component.literal(String.format(java.util.Locale.ROOT,"Speed: %.2fx",VisualFeatureSettings.hitParticleSpeed));}
         private static Component colorText(){return Component.literal("Color: "+new String[]{"Auto","Cyan","Pink","Rainbow"}[VisualFeatureSettings.hitParticleColor]);}
@@ -294,7 +294,7 @@ public final class GiddykVisualsScreen extends Screen {
             g.fill(0,0,width,height,0xA9091118);int x=width/2-134,y=height/2-124;
             g.fill(x,y,x+268,y+248,0xE5101B22);g.fill(x,y,x+268,y+3,0xFF52CBC6);
             g.drawCenteredString(font,"GIDDYK PARTICLE LAB",width/2,y+11,0xFFFFFFFF);
-            g.drawCenteredString(font,"12 presets • shape / size / spread / timing",width/2,y+26,0xFF9FB6CA);
+            g.drawCenteredString(font,"13 presets • Pulse pink / red / white included",width/2,y+26,0xFF9FB6CA);
             super.render(g,mx,my,d);
         }
     }
