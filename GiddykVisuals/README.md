@@ -9,8 +9,8 @@ This revision replaces the placeholder particle effects from the first draft wit
 - **Ambience** — full-screen color tint, with red, pink and lime variants.
 - **Jump Circles** — expanding glowing ring outlines at the player's takeoff point, with blue, cyan and violet variants.
 - **Chin Hat** — an actual head-attached 3D model rendered only on the local player. The umbrella silhouette uses a stepped canopy mesh; the red cap is a separate shape.
-- **Targeting / Entity ESP** — nearby visible entities receive a lightweight cyan/pink/blue/rainbow particle frame. Invisible players are not scanned; a directly attacked invisible player can be retained briefly with the generic `Target` label.
-- **BlockHighLight** — the selected non-air block receives a cyan/pink/blue/rainbow particle wireframe and a sparse face shimmer.
+- **Targeting / Entity ESP** — buffered 3D bounding boxes with a subtle translucent fill are rendered around nearby entities, including players, mobs, animals, dropped items and projectiles. Cyan, pink, blue and rainbow palettes are available. Invisible players are not scanned; only a directly attacked invisible player can be retained briefly, with the generic `Target` label.
+- **BlockHighLight** — the selected non-air block receives a true buffered 3D translucent fill, a bright outline and a subtle inner glass-like layer, in cyan, pink, blue or rainbow. The geometry follows the selected block's VoxelShape bounds.
 - **Trails** — a short motion-following colored particle trace behind the local player, with orange, aqua and blue variants.
 - **Particles** — colored bursts around the entity when the local player attacks it, with pink, cyan and red variants.
 - **Cape** — a custom animated player cape model using the cape texture supplied in the original archive. It now respects the player's cape visibility setting and is rendered only on the local player.
@@ -52,14 +52,14 @@ The main screen follows the supplied preview layout with five translucent column
 ## Target Render and Hit Particles controls
 
 - Target Render duration is configurable from 1–30 seconds (10 seconds by default).
-- Target box particles can be disabled and the ESP color can cycle through cyan, pink, blue, and rainbow.
+- Entity ESP boxes can be disabled and the outline/fill color can cycle through cyan, pink, blue, and rainbow.
 - The target HUD can show or hide distance. A visible player's name is shown only while that player is visible to the client.
 - An invisible player is only retained after the local player directly attacks that player. During that short confirmation window, the ESP uses the generic label **Target** and never displays the invisible player's name. The mod does not scan for invisible players or inspect hidden-player lists.
 - Hit Particles has nine presets plus adjustable particle count (8–64), speed (0.25x–3.00x), and color mode (default, cyan, pink, rainbow).
 
 ## Current implementation scope
 
-The five-column interface includes the recovered feature names as configuration entries. Not every entry has its original visual implementation yet: several names currently persist as menu toggles while their effect backend is still to be rebuilt. The working effects in this revision are the local-player ambience tint, jump rings, chin hat, movement trails, cape layer, hit particles, Hit Color, HitSound, Entity ESP, and the particle-based BlockHighLight. This distinction is intentional so the menu does not imply that an unfinished feature is already functional.
+The five-column interface includes the recovered feature names as configuration entries. Not every entry has its original visual implementation yet: several names currently persist as menu toggles while their effect backend is still to be rebuilt. The working effects in this revision are the local-player ambience tint, jump rings, chin hat, movement trails, cape layer, hit particles, Hit Color, HitSound, buffered 3D Entity ESP, and buffered 3D BlockHighLight. This distinction is intentional so the menu does not imply that an unfinished feature is already functional.
 
 
 ## Additional style controls
@@ -74,9 +74,9 @@ Right-click **Trails**, **Jump Circles**, **Ambient Particles**, or **China Hat*
 
 ## Target Render limitation
 
-The current target box is constructed from world particles along the target's bounding-box edges. It is not yet a dedicated through-wall render outline, and visibility/occlusion behavior should be tested in-game.
+Entity ESP and BlockHighLight now use Minecraft's buffered world-rendering pipeline rather than spawning particle dots. These boxes are depth-tested world geometry; they are not drawn through solid blocks.
 
 
 ## BlockHighLight
 
-When enabled, aiming at a non-air block draws a particle-based wireframe and sparse face shimmer around the selected block. Right-click the menu entry to cycle cyan, pink, blue, and rainbow palettes. This is a particle approximation rather than a true translucent GPU-filled block render.
+When enabled, aiming at a non-air block draws a translucent 3D fill and bright outline using Minecraft's world-rendering buffers. The selected block's VoxelShape bounds are used, so common partial blocks such as slabs and stairs are not treated as full cubes. Right-click the menu entry to cycle cyan, pink, blue, and rainbow palettes.
