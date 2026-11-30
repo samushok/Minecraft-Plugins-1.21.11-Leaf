@@ -9,7 +9,7 @@ import net.minecraft.network.chat.Component;
 public final class GiddykVisualsScreen extends Screen {
     // Only features with working render/event handlers are exposed as toggles.
     private static final String[][] COLUMNS = {
-            {"China Hat", "Cape", "Target Render", "Dog"},
+            {"China Hat", "Custom Hand", "Cape", "Target Render", "Dog"},
             {"Fullbright", "Jump Circles", "Trails", "BlockHighLight", "World Fog"},
             {"Hit Particles"},
             {"Hit Color", "HitSound"},
@@ -101,6 +101,10 @@ public final class GiddykVisualsScreen extends Screen {
                 String feature = COLUMNS[column][row];
                 if (button == 1 && "China Hat".equals(feature)) {
                     this.minecraft.setScreen(new ChinaHatSettingsScreen(this));
+                    return true;
+                }
+                if (button == 1 && "Custom Hand".equals(feature)) {
+                    this.minecraft.setScreen(new CustomHandSettingsScreen(this));
                     return true;
                 }
                 if (button == 1 && "Target Render".equals(feature)) {
@@ -600,6 +604,55 @@ public final class GiddykVisualsScreen extends Screen {
             g.fill(0, 0, width, height, 0xA0081015);
             g.drawCenteredString(font, "COLOR OVERLAY CUSTOMIZER", width / 2, height / 2 - 70, 0xFFFF8DB8);
             g.drawCenteredString(font, "Choose a tint and control its strength", width / 2, height / 2 - 56, 0xFFD2C6F4);
+            super.render(g, mx, my, delta);
+        }
+        @Override
+        public void onClose() {
+            VisualFeatureSettings.save();
+            this.minecraft.setScreen(parent);
+        }
+    }
+
+
+    private static final class CustomHandSettingsScreen extends Screen {
+        private final Screen parent;
+        private CustomHandSettingsScreen(Screen parent) {
+            super(Component.literal("Custom Hand"));
+            this.parent = parent;
+        }
+        @Override
+        protected void init() {
+            int x = width / 2 - 112;
+            int y = height / 2 - 46;
+            addRenderableWidget(Button.builder(styleText(), b -> {
+                VisualFeatureSettings.customHandStyle =
+                        (VisualFeatureSettings.customHandStyle + 1) % 4;
+                VisualFeatureSettings.save();
+                b.setMessage(styleText());
+            }).bounds(x, y, 224, 20).build());
+            addRenderableWidget(Button.builder(scaleText(), b -> {
+                VisualFeatureSettings.customHandScale += 5;
+                if (VisualFeatureSettings.customHandScale > 125) {
+                    VisualFeatureSettings.customHandScale = 75;
+                }
+                VisualFeatureSettings.save();
+                b.setMessage(scaleText());
+            }).bounds(x, y + 26, 224, 20).build());
+            addRenderableWidget(Button.builder(Component.literal("Done"), b -> this.minecraft.setScreen(parent))
+                    .bounds(x, y + 56, 224, 20).build());
+        }
+        private static Component styleText() {
+            return Component.literal("Hand Shape: " +
+                    new String[]{"Balanced", "Slim", "Wide", "Long"}[VisualFeatureSettings.customHandStyle]);
+        }
+        private static Component scaleText() {
+            return Component.literal("Hand Size: " + VisualFeatureSettings.customHandScale + "%");
+        }
+        @Override
+        public void render(GuiGraphics g, int mx, int my, float delta) {
+            g.fill(0, 0, width, height, 0xA0081015);
+            g.drawCenteredString(font, "CUSTOM HAND", width / 2, height / 2 - 70, 0xFFFF8DB8);
+            g.drawCenteredString(font, "First-person arm shape and size presets", width / 2, height / 2 - 56, 0xFFD2C6F4);
             super.render(g, mx, my, delta);
         }
         @Override
