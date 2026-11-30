@@ -3,7 +3,7 @@ package dev.giddyk.visuals.mixin;
 import dev.giddyk.visuals.VisualFeatureSettings;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.fog.FogRenderer;
+import net.minecraft.world.level.material.FogType;
 import org.joml.Vector4f;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -17,7 +17,7 @@ public abstract class FogRendererMixin {
                                            ClientLevel level, int viewDistance, float skyDarkness,
                                            CallbackInfoReturnable<Vector4f> cir) {
         if (!VisualFeatureSettings.enabled("World Fog")
-                || camera.getFluidInCamera() != FogRenderer.FogType.NONE
+                || camera.getFluidInCamera() != FogType.NONE
                 || VisualFeatureSettings.worldFogStrength <= 0) {
             return;
         }
