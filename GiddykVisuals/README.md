@@ -9,7 +9,8 @@ This revision replaces the placeholder particle effects from the first draft wit
 - **Ambience** — full-screen color tint, with red, pink and lime variants.
 - **Jump Circles** — expanding glowing ring outlines at the player's takeoff point, with blue, cyan and violet variants.
 - **Chin Hat** — an actual head-attached 3D model rendered only on the local player. The umbrella silhouette uses a stepped canopy mesh; the red cap is a separate shape.
-- **Targeting** — the entity under the crosshair receives the vanilla outline plus palette-matched corner/edge particles.
+- **Targeting / Entity ESP** — nearby visible entities receive a lightweight cyan/pink/blue/rainbow particle frame. Invisible players are not scanned; a directly attacked invisible player can be retained briefly with the generic `Target` label.
+- **BlockHighLight** — the selected non-air block receives a cyan/pink/blue/rainbow particle wireframe and a sparse face shimmer.
 - **Trails** — a short motion-following colored particle trace behind the local player, with orange, aqua and blue variants.
 - **Particles** — colored bursts around the entity when the local player attacks it, with pink, cyan and red variants.
 - **Cape** — a custom animated player cape model using the cape texture supplied in the original archive. It now respects the player's cape visibility setting and is rendered only on the local player.
@@ -58,12 +59,12 @@ The main screen follows the supplied preview layout with five translucent column
 
 ## Current implementation scope
 
-The five-column interface includes the recovered feature names as configuration entries. Not every entry has its original visual implementation yet: several names currently persist as menu toggles while their effect backend is still to be rebuilt. The working effects in this revision are the local-player ambience tint, jump rings, chin hat, movement trails, cape layer, hit particles, and the current Target Render overlay/box. This distinction is intentional so the menu does not imply that an unfinished feature is already functional.
+The five-column interface includes the recovered feature names as configuration entries. Not every entry has its original visual implementation yet: several names currently persist as menu toggles while their effect backend is still to be rebuilt. The working effects in this revision are the local-player ambience tint, jump rings, chin hat, movement trails, cape layer, hit particles, Hit Color, HitSound, Entity ESP, and the particle-based BlockHighLight. This distinction is intentional so the menu does not imply that an unfinished feature is already functional.
 
 
 ## Additional style controls
 
-Right-click **Trails**, **Jump Circles**, **Ambient Particles**, or **China Hat** in the main menu to cycle its three saved visual styles. Right-click **Hit Color** or **HitSound** to cycle four saved variants. Right-click **Target Render** and **Hit Particles** to open their detailed settings panels. Left-click continues to enable or disable a feature.
+Right-click **Trails**, **Jump Circles**, **Ambient Particles**, or **China Hat** in the main menu to cycle its three saved visual styles. Right-click **Hit Color** or **HitSound** to cycle four saved variants. Right-click **Target Render** and **Hit Particles** to open their detailed settings panels. Right-click **BlockHighLight** to cycle cyan, pink, blue, and rainbow colors. Left-click continues to enable or disable a feature.
 
 ## Hit feedback
 
@@ -74,3 +75,8 @@ Right-click **Trails**, **Jump Circles**, **Ambient Particles**, or **China Hat*
 ## Target Render limitation
 
 The current target box is constructed from world particles along the target's bounding-box edges. It is not yet a dedicated through-wall render outline, and visibility/occlusion behavior should be tested in-game.
+
+
+## BlockHighLight
+
+When enabled, aiming at a non-air block draws a particle-based wireframe and sparse face shimmer around the selected block. Right-click the menu entry to cycle cyan, pink, blue, and rainbow palettes. This is a particle approximation rather than a true translucent GPU-filled block render.
