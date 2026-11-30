@@ -21,6 +21,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 import org.lwjgl.glfw.GLFW;
@@ -104,6 +105,7 @@ public final class GiddykVisualsClient implements ClientModInitializer {
         var player = client.player;
         ClientLevel level = client.level;
         updateTargetEsp(client);
+        if (tick % 2 == 0) tickBlockHighlight(client);
 
         if (VisualFeatureSettings.trails) {
             Vec3 current = player.position().add(0.0, 0.08, 0.0);
@@ -177,6 +179,62 @@ public final class GiddykVisualsClient implements ClientModInitializer {
             }
         } else if (!VisualFeatureSettings.jumpCircles) {
             JUMP_RINGS.clear();
+        }
+    }
+
+    private static void tickBlockHighlight(Minecraft client) {
+        if (!VisualFeatureSettings.enabled("BlockHighLight")
+                || !(client.hitResult instanceof BlockHitResult hit)
+                || client.level == null) return;
+
+        var pos = hit.getBlockPos();
+        if (client.level.getBlockState(pos).isAir()) return;
+
+        // Crisp cyan wireframe around the selected block.
+        double minX = pos.getX() + 0.012, minY = pos.getY() + 0.012, minZ = pos.getZ() + 0.012;
+        double maxX = pos.getX() + 0.988, maxY = pos.getY() + 0.988, maxZ = pos.getZ() + 0.988;
+        double[][] corners = {
+                {minX, minY, minZ}, {maxX, minY, minZ},
+                {minX, minY, maxZ}, {maxX, minY, maxZ},
+                {minX, maxY, minZ}, {maxX, maxY, minZ},
+                {minX, maxY, maxZ}, {maxX, maxY, maxZ}
+        };
+        int[][] edges = {
+                {0, 1}, {0, 2}, {1, 3}, {2, 3},
+                {4, 5}, {4, 6}, {5, 7}, {6, 7},
+                {0, 4}, {1, 5}, {2, 6}, {3, 7}
+        };
+        DustParticleOptions outline = new DustParticleOptions(0xFF42F5E9, 0.82f);
+        for (int[] edge : edges) {
+            double[] a = corners[edge[0]], b = corners[edge[1]];
+            for (int step = 0; step <= 4; step++) {
+                double t = step / 4.0;
+                client.level.addParticle(outline,
+                        a[0] + (b[0] - a[0]) * t,
+                        a[1] + (b[1] - a[1]) * t,
+                        a[2] + (b[2] - a[2]) * t,
+                        0.0, 0.001, 0.0);
+            }
+        }
+
+        // Sparse face shimmer gives the selected block a translucent-looking inner fill.
+        DustParticleOptions fill = new DustParticleOptions(0xFF31CFC9, 0.48f);
+        for (int face = 0; face < 6; face++) {
+            for (int u = 1; u <= 3; u++) {
+                for (int v = 1; v <= 3; v++) {
+                    double a = u / 4.0, b = v / 4.0;
+                    double x, y, z;
+                    switch (face) {
+                        case 0 -> { x = minX; y = pos.getY() + a; z = pos.getZ() + b; }
+                        case 1 -> { x = maxX; y = pos.getY() + a; z = pos.getZ() + b; }
+                        case 2 -> { x = pos.getX() + a; y = minY; z = pos.getZ() + b; }
+                        case 3 -> { x = pos.getX() + a; y = maxY; z = pos.getZ() + b; }
+                        case 4 -> { x = pos.getX() + a; y = pos.getY() + b; z = minZ; }
+                        default -> { x = pos.getX() + a; y = pos.getY() + b; z = maxZ; }
+                    }
+                    client.level.addParticle(fill, x, y, z, 0.0, 0.0005, 0.0);
+                }
+            }
         }
     }
 
