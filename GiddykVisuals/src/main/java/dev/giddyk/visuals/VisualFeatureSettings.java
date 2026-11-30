@@ -48,6 +48,7 @@ public final class VisualFeatureSettings {
     public static boolean targetAuraEnabled = true;
     public static int targetAuraDensity = 14;
     public static double targetAuraScale = 1.0;
+    public static double chinHatScale = 1.0;
     public static int trailLifetimeMillis = 2250;
     public static double trailWidth = 0.74;
     public static int trailOpacity = 82;
@@ -110,6 +111,7 @@ public final class VisualFeatureSettings {
         targetAuraEnabled = bool(p, "targetAuraEnabled", true);
         targetAuraDensity = integer(p, "targetAuraDensity", 14, 6, 32);
         targetAuraScale = decimal(p, "targetAuraScale", 1.0, 0.5, 2.0);
+        chinHatScale = decimal(p, "chinHatScale", 1.0, 0.65, 1.5);
         trailLifetimeMillis = integer(p, "trailLifetimeMillis", 2250, 600, 5000);
         trailWidth = decimal(p, "trailWidth", 0.74, 0.15, 1.6);
         trailOpacity = integer(p, "trailOpacity", 82, 20, 100);
@@ -241,6 +243,7 @@ public final class VisualFeatureSettings {
         p.setProperty("targetAuraEnabled", Boolean.toString(targetAuraEnabled));
         p.setProperty("targetAuraDensity", Integer.toString(targetAuraDensity));
         p.setProperty("targetAuraScale", Double.toString(targetAuraScale));
+        p.setProperty("chinHatScale", Double.toString(chinHatScale));
         p.setProperty("trailLifetimeMillis", Integer.toString(trailLifetimeMillis));
         p.setProperty("trailWidth", Double.toString(trailWidth));
         p.setProperty("trailOpacity", Integer.toString(trailOpacity));
