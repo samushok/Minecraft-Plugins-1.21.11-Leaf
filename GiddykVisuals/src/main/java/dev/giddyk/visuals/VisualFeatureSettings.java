@@ -14,17 +14,7 @@ public final class VisualFeatureSettings {
     private static final Path CONFIG_PATH = FabricLoader.getInstance().getConfigDir()
             .resolve("giddyk-visuals.properties");
     private static final String[] EXTRA_FEATURES = {
-            "Blink", "Chams", "Custom Crystals", "Dog", "Ghost Nimb", "Hands",
-            "Hit Bubbles", "Hit Color", "HitBox", "Bad Trip", "BlockHighLight",
-            "Bright", "CrystalColor", "Custom Fog", "Custom Weather", "Item Physics",
-            "Sky Color", "WaveEffect", "World Time", "Arrows Particle", "Block Particle",
-            "Damage Particle", "Jump Particles", "Kill Effect", "Particle Trail",
-            "Pearl Particle", "Roll Particle", "Totem Pop Particles", "Kill Sound", "Shield Indicator",
-            "Swing Animation", "Totem Animation", "ViewModel", "RPC", "NotRender", "AM Talisman", "Armor Durability",
-            "Arrows", "AspectRatio", "Cursor Trail", "Dynamic Island", "FT Talisman",
-            "Fake Player", "HitSound", "Config Manager", "Custom Loading Screen",
-            "Friends Manager", "Globals", "GuiSounds", "Interface", "Language",
-            "LiquidGlass", "NameProtect", "NoRender"
+            "Dog", "Hit Color", "BlockHighLight", "HitSound"
     };
     private static final Map<String, Boolean> EXTRA = new LinkedHashMap<>();
 
@@ -53,8 +43,8 @@ public final class VisualFeatureSettings {
     public static double trailWidth = 0.74;
     public static int trailOpacity = 82;
     public static double jumpCircleScale = 1.0;
-    public static int jumpCircleDurationMillis = 820;
-    public static int jumpCircleStarCount = 14;
+    public static int jumpCircleDurationMillis = 1800;
+    public static int jumpCircleStarCount = 20;
     public static boolean jumpCircleStars = true;
     public static int jumpCirclePattern = 0;
     public static int jumpCircleGlow = 88;
@@ -116,8 +106,8 @@ public final class VisualFeatureSettings {
         trailWidth = decimal(p, "trailWidth", 0.74, 0.15, 1.6);
         trailOpacity = integer(p, "trailOpacity", 82, 20, 100);
         jumpCircleScale = decimal(p, "jumpCircleScale", 1.0, 0.5, 2.0);
-        jumpCircleDurationMillis = integer(p, "jumpCircleDurationMillis", 820, 300, 1800);
-        jumpCircleStarCount = integer(p, "jumpCircleStarCount", 14, 4, 24);
+        jumpCircleDurationMillis = integer(p, "jumpCircleDurationMillis", 1800, 300, 1800);
+        jumpCircleStarCount = integer(p, "jumpCircleStarCount", 20, 4, 24);
         jumpCircleStars = bool(p, "jumpCircleStars", true);
         jumpCirclePattern = style(p, "jumpCirclePattern", 5);
         jumpCircleGlow = integer(p, "jumpCircleGlow", 88, 0, 100);
@@ -150,7 +140,7 @@ public final class VisualFeatureSettings {
             case "Trails" -> trails;
             case "Target Render" -> targeting;
             case "Hit Particles" -> particles;
-            case "Ambient Particles" -> ambience;
+            case "Ambient Particles", "Color Overlay" -> ambience;
             case "Cape" -> cape;
             default -> EXTRA.getOrDefault(name, false);
         };
@@ -163,7 +153,7 @@ public final class VisualFeatureSettings {
             case "Trails" -> trails = value;
             case "Target Render" -> targeting = value;
             case "Hit Particles" -> particles = value;
-            case "Ambient Particles" -> ambience = value;
+            case "Ambient Particles", "Color Overlay" -> ambience = value;
             case "Cape" -> cape = value;
             default -> EXTRA.put(name, value);
         }
@@ -203,7 +193,7 @@ public final class VisualFeatureSettings {
             case "HitSound" -> hitSoundStyle = (hitSoundStyle + 1) % 4;
             case "Trails" -> trailsStyle = (trailsStyle + 1) % 6;
             case "Jump Circles" -> jumpCirclesStyle = (jumpCirclesStyle + 1) % 4;
-            case "Ambient Particles" -> ambienceStyle = (ambienceStyle + 1) % 3;
+            case "Ambient Particles", "Color Overlay" -> ambienceStyle = (ambienceStyle + 1) % 3;
             case "China Hat" -> chinHatStyle = (chinHatStyle + 1) % 3;
             case "BlockHighLight" -> blockHighlightColor = (blockHighlightColor + 1) % 4;
             default -> -1;
