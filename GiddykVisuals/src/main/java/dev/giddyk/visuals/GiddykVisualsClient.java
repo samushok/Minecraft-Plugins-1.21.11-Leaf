@@ -177,8 +177,6 @@ public final class GiddykVisualsClient implements ClientModInitializer {
         }
     }
 
-private static void spawnHitBurst
-
     private static void spawnHitBurst(ClientLevel level, Entity entity, boolean critical) {
         if (critical) {
             spawnCriticalHitBurst(level, entity);
@@ -237,8 +235,6 @@ private static void spawnHitBurst
         }
     }
 
-private static void spawnCriticalHitBurst
-
     private static void spawnCriticalHitBurst(ClientLevel level, Entity entity) {
         Vec3 center = entity.position().add(0.0, entity.getBbHeight() * 0.54, 0.0);
         double spread = VisualFeatureSettings.hitParticleSpread;
@@ -295,8 +291,6 @@ private static void spawnCriticalHitBurst
         }
     }
 
-private static int hitParticlePalette
-
     private static int hitParticlePalette(int style) {
         return switch (Math.floorMod(VisualFeatureSettings.hitParticleColor, 4)) {
             case 1 -> 0;
@@ -313,8 +307,6 @@ private static int hitParticlePalette
             };
         };
     }
-
-private static boolean isCriticalAttack
 
     private static boolean isCriticalAttack(Player attacker, Entity target) {
         return target instanceof net.minecraft.world.entity.LivingEntity
@@ -434,8 +426,6 @@ private static boolean isCriticalAttack
                     Math.cos(angle) * 0.004);
         }
     }
-
-private static void spawnTargetFrame
 
     private static void spawnTargetFrame(ClientLevel level, Entity target, int palette,
                                          int outlineWidth, boolean detailedEdges, int glowCount) {
