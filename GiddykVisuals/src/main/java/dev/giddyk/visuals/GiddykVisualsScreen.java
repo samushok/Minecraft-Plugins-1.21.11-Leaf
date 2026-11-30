@@ -308,15 +308,17 @@ public final class GiddykVisualsScreen extends Screen {
             addRenderableWidget(Button.builder(widthText(),b->{VisualFeatureSettings.trailWidth+=0.10;if(VisualFeatureSettings.trailWidth>1.6)VisualFeatureSettings.trailWidth=0.15;VisualFeatureSettings.save();b.setMessage(widthText());}).bounds(x,y+24,220,20).build());
             addRenderableWidget(Button.builder(timeText(),b->{VisualFeatureSettings.trailLifetimeMillis+=400;if(VisualFeatureSettings.trailLifetimeMillis>5000)VisualFeatureSettings.trailLifetimeMillis=600;VisualFeatureSettings.save();b.setMessage(timeText());}).bounds(x,y+48,220,20).build());
             addRenderableWidget(Button.builder(opacityText(),b->{VisualFeatureSettings.trailOpacity+=10;if(VisualFeatureSettings.trailOpacity>100)VisualFeatureSettings.trailOpacity=20;VisualFeatureSettings.save();b.setMessage(opacityText());}).bounds(x,y+72,220,20).build());
-            addRenderableWidget(Button.builder(Component.literal("Done"),b->this.minecraft.setScreen(parent)).bounds(x,y+104,220,20).build());
+            addRenderableWidget(Button.builder(glowText(),b->{VisualFeatureSettings.trailGlow+=10;if(VisualFeatureSettings.trailGlow>100)VisualFeatureSettings.trailGlow=0;VisualFeatureSettings.save();b.setMessage(glowText());}).bounds(x,y+96,220,20).build());
+            addRenderableWidget(Button.builder(Component.literal("Done"),b->this.minecraft.setScreen(parent)).bounds(x,y+124,220,20).build());
         }
         private static Component styleText(){return Component.literal("Style: "+new String[]{"Ribbon","Amber","Blue","Rainbow","Pulse","Gradient"}[VisualFeatureSettings.trailsStyle]);}
         private static Component widthText(){return Component.literal(String.format(java.util.Locale.ROOT,"Ribbon Width: %.2f",VisualFeatureSettings.trailWidth));}
         private static Component timeText(){return Component.literal("Fade Time: "+VisualFeatureSettings.trailLifetimeMillis+" ms");}
         private static Component opacityText(){return Component.literal("Opacity: "+VisualFeatureSettings.trailOpacity+"%");}
+        private static Component glowText(){return Component.literal("Outer Glow: "+VisualFeatureSettings.trailGlow+"%");}
         @Override public void render(GuiGraphics g,int mx,int my,float d){
             g.fill(0,0,width,height,0xA9091118);int x=width/2-130,y=height/2-82;
-            g.fill(x,y,x+260,y+168,0xE5101B22);g.fill(x,y,x+260,y+3,0xFF52CBC6);
+            g.fill(x,y,x+260,y+190,0xE5101B22);g.fill(x,y,x+260,y+3,0xFF52CBC6);
             g.drawCenteredString(font,"MOTION RIBBON SETTINGS",width/2,y+13,0xFFFFFFFF);
             g.drawCenteredString(font,"Smoothed, tapered and time-faded",width/2,y+29,0xFF9FB6CA);
             super.render(g,mx,my,d);
