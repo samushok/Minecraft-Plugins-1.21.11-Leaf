@@ -1,3 +1,4 @@
+# Includes validation/build for the supplied translucent China Hat mesh.
 name: Build Giddyk Visuals
 
 concurrency:
