@@ -63,7 +63,7 @@ public final class GiddykVisualsClient implements ClientModInitializer {
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
             Minecraft client = Minecraft.getInstance();
             if (player == client.player && world.isClientSide() && world instanceof ClientLevel level) {
-                if (VisualFeatureSettings.targeting) {
+                if (VisualFeatureSettings.targeting || VisualFeatureSettings.enabled("Dog")) {
                     // Directly attacked entities become the temporary ESP target.
                     // Invisible players are only retained after this explicit attack; no scanning is performed.
                     recentTarget = entity;
@@ -347,7 +347,7 @@ public final class GiddykVisualsClient implements ClientModInitializer {
     static Entity targetEspTarget() { return targetEspTarget; }
 
     private static void updateTargetEsp(Minecraft client) {
-        if (!VisualFeatureSettings.targeting) {
+        if (!VisualFeatureSettings.targeting && !VisualFeatureSettings.enabled("Dog")) {
             clearTargetEsp();
             return;
         }
