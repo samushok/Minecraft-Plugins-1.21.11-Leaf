@@ -204,7 +204,13 @@ public final class GiddykVisualsClient implements ClientModInitializer {
                 {4, 5}, {4, 6}, {5, 7}, {6, 7},
                 {0, 4}, {1, 5}, {2, 6}, {3, 7}
         };
-        DustParticleOptions outline = new DustParticleOptions(0xFF42F5E9, 0.82f);
+        int highlightColor = switch (Math.floorMod(VisualFeatureSettings.blockHighlightColor, 4)) {
+            case 0 -> 0xFF42F5E9;
+            case 1 -> 0xFFFF4BC8;
+            case 2 -> 0xFF568BFF;
+            default -> rainbowColor(0.22f);
+        };
+        DustParticleOptions outline = new DustParticleOptions(highlightColor, 0.82f);
         for (int[] edge : edges) {
             double[] a = corners[edge[0]], b = corners[edge[1]];
             for (int step = 0; step <= 4; step++) {
@@ -218,7 +224,7 @@ public final class GiddykVisualsClient implements ClientModInitializer {
         }
 
         // Sparse face shimmer gives the selected block a translucent-looking inner fill.
-        DustParticleOptions fill = new DustParticleOptions(0xFF31CFC9, 0.48f);
+        DustParticleOptions fill = new DustParticleOptions(highlightColor, 0.48f);
         for (int face = 0; face < 6; face++) {
             for (int u = 1; u <= 3; u++) {
                 for (int v = 1; v <= 3; v++) {
