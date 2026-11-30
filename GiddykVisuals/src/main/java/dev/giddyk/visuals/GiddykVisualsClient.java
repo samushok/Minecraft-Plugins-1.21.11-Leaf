@@ -162,7 +162,7 @@ public final class GiddykVisualsClient implements ClientModInitializer {
         Vec3 center = entity.position().add(0.0, entity.getBbHeight() * 0.52, 0.0);
         double spread = VisualFeatureSettings.hitParticleSpread;
         double radius = Math.max(0.25, entity.getBbWidth() * 0.62) * spread;
-        int style = Math.floorMod(VisualFeatureSettings.particlesStyle, 12);
+        int style = Math.floorMod(VisualFeatureSettings.particlesStyle, 13);
         int count = Math.max(8, Math.min(96, VisualFeatureSettings.hitParticleCount));
         double speed = VisualFeatureSettings.hitParticleSpeed * spread;
         int palette = hitParticlePalette(style);
