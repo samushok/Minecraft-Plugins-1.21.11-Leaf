@@ -21,7 +21,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 import org.lwjgl.glfw.GLFW;
@@ -53,6 +52,7 @@ public final class GiddykVisualsClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         VisualFeatureSettings.load();
+        WorldVisualRenderer.register();
         EntityModelLayerRegistry.registerModelLayer(CHIN_HAT_LAYER, ChinHatModel::createLayer);
         LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {
             if (renderer instanceof net.minecraft.client.renderer.entity.player.AvatarRenderer<?> avatarRenderer) {
@@ -105,7 +105,6 @@ public final class GiddykVisualsClient implements ClientModInitializer {
         var player = client.player;
         ClientLevel level = client.level;
         updateTargetEsp(client);
-        if (tick % 4 == 0) tickBlockHighlight(client);
 
         if (VisualFeatureSettings.trails) {
             Vec3 current = player.position().add(0.0, 0.08, 0.0);
@@ -180,65 +179,6 @@ public final class GiddykVisualsClient implements ClientModInitializer {
         } else if (!VisualFeatureSettings.jumpCircles) {
             JUMP_RINGS.clear();
         }
-    }
-
-    private static void tickBlockHighlight(Minecraft client) {
-        if (!VisualFeatureSettings.enabled("BlockHighLight")
-                || !(client.hitResult instanceof BlockHitResult hit)
-                || client.level == null) return;
-
-        var pos = hit.getBlockPos();
-        var state = client.level.getBlockState(pos);
-        if (state.isAir()) return;
-
-        // Use the selected block's real shape, so slabs and stairs are not outlined as full cubes.
-        var shape = state.getShape(client.level, pos);
-        if (shape.isEmpty()) shape = state.getCollisionShape(client.level, pos);
-        if (shape.isEmpty()) return;
-        var bounds = shape.bounds().move(pos.getX(), pos.getY(), pos.getZ());
-        double minX = bounds.minX + 0.012, minY = bounds.minY + 0.012, minZ = bounds.minZ + 0.012;
-        double maxX = bounds.maxX - 0.012, maxY = bounds.maxY - 0.012, maxZ = bounds.maxZ - 0.012;
-        if (maxX <= minX || maxY <= minY || maxZ <= minZ) return;
-
-        double[][] corners = {
-                {minX, minY, minZ}, {maxX, minY, minZ},
-                {minX, minY, maxZ}, {maxX, minY, maxZ},
-                {minX, maxY, minZ}, {maxX, maxY, minZ},
-                {minX, maxY, maxZ}, {maxX, maxY, maxZ}
-        };
-        int[][] edges = {
-                {0, 1}, {0, 2}, {1, 3}, {2, 3},
-                {4, 5}, {4, 6}, {5, 7}, {6, 7},
-                {0, 4}, {1, 5}, {2, 6}, {3, 7}
-        };
-        int highlightColor = switch (Math.floorMod(VisualFeatureSettings.blockHighlightColor, 4)) {
-            case 0 -> 0xFF42F5E9;
-            case 1 -> 0xFFFF4BC8;
-            case 2 -> 0xFF568BFF;
-            default -> rainbowColor(0.22f);
-        };
-        DustParticleOptions outline = new DustParticleOptions(highlightColor, 0.82f);
-        for (int[] edge : edges) {
-            double[] a = corners[edge[0]], b = corners[edge[1]];
-            for (int step = 0; step <= 2; step++) {
-                double t = step / 2.0;
-                client.level.addParticle(outline,
-                        a[0] + (b[0] - a[0]) * t,
-                        a[1] + (b[1] - a[1]) * t,
-                        a[2] + (b[2] - a[2]) * t,
-                        0.0, 0.001, 0.0);
-            }
-        }
-
-        // Six low-density face glints create depth while keeping particle use modest.
-        DustParticleOptions fill = new DustParticleOptions(highlightColor, 0.48f);
-        double cx = (minX + maxX) * 0.5, cy = (minY + maxY) * 0.5, cz = (minZ + maxZ) * 0.5;
-        client.level.addParticle(fill, minX, cy, cz, 0.0, 0.0005, 0.0);
-        client.level.addParticle(fill, maxX, cy, cz, 0.0, 0.0005, 0.0);
-        client.level.addParticle(fill, cx, minY, cz, 0.0, 0.0005, 0.0);
-        client.level.addParticle(fill, cx, maxY, cz, 0.0, 0.0005, 0.0);
-        client.level.addParticle(fill, cx, cy, minZ, 0.0, 0.0005, 0.0);
-        client.level.addParticle(fill, cx, cy, maxZ, 0.0, 0.0005, 0.0);
     }
 
     private static void spawnHitBurst(ClientLevel level, Entity entity) {
@@ -404,6 +344,8 @@ public final class GiddykVisualsClient implements ClientModInitializer {
         return new DustParticleOptions(color, scale);
     }
 
+    static Entity targetEspTarget() { return targetEspTarget; }
+
     private static void updateTargetEsp(Minecraft client) {
         if (!VisualFeatureSettings.targeting) {
             clearTargetEsp();
@@ -430,57 +372,6 @@ public final class GiddykVisualsClient implements ClientModInitializer {
                 || targetEspTarget.level() != client.level)) {
             clearTargetEsp();
             return;
-        }
-        if (VisualFeatureSettings.targetEspShowBox && tick % 2 == 0
-                && client.level instanceof ClientLevel level && client.player != null) {
-            // Entity ESP: render every living/active entity in range, not just the crosshair target.
-            // Invisible players are excluded unless they were explicitly attacked and retained as target.
-            var nearbyEntities = level.getEntities(client.player,
-                    client.player.getBoundingBox().inflate(48.0), Entity::isAlive);
-            for (Entity entity : nearbyEntities) {
-                if (entity == client.player) continue;
-                if (entity instanceof Player player && player.isInvisible()
-                        && entity != targetEspTarget) continue;
-                spawnTargetFrame(level, entity);
-            }
-        }
-    }
-
-    private static void spawnTargetFrame(ClientLevel level, Entity target) {
-        var box = target.getBoundingBox();
-        double minX = box.minX - 0.025, maxX = box.maxX + 0.025;
-        double minY = box.minY + 0.025, maxY = box.maxY - 0.025;
-        double minZ = box.minZ - 0.025, maxZ = box.maxZ + 0.025;
-        DustParticleOptions dust = targetDust(0.72f);
-        double[][] corners = {
-                {minX, minY, minZ}, {maxX, minY, minZ},
-                {minX, minY, maxZ}, {maxX, minY, maxZ},
-                {minX, maxY, minZ}, {maxX, maxY, minZ},
-                {minX, maxY, maxZ}, {maxX, maxY, maxZ}
-        };
-        int[][] edges = {
-                {0, 1}, {0, 2}, {1, 3}, {2, 3},
-                {4, 5}, {4, 6}, {5, 7}, {6, 7},
-                {0, 4}, {1, 5}, {2, 6}, {3, 7}
-        };
-        // Three evenly spaced points keep the wireframe crisp without flooding the
-        // particle engine when many entities are inside the ESP radius.
-        for (int[] edge : edges) {
-            double[] a = corners[edge[0]], b = corners[edge[1]];
-            for (int step = 0; step <= 2; step++) {
-                double t = step / 2.0;
-                level.addParticle(dust,
-                        a[0] + (b[0] - a[0]) * t,
-                        a[1] + (b[1] - a[1]) * t,
-                        a[2] + (b[2] - a[2]) * t,
-                        0.0, 0.003, 0.0);
-            }
-        }
-        // Bright corner accents make the outline read as a deliberate visual frame.
-        for (int i = 0; i < corners.length; i++) {
-            double[] corner = corners[i];
-            level.addParticle(ParticleTypes.END_ROD, corner[0], corner[1], corner[2],
-                    0.0, 0.008, 0.0);
         }
     }
 
