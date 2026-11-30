@@ -48,6 +48,10 @@ public final class VisualFeatureSettings {
     public static boolean blockHighlightInnerGlow = true;
     public static int blockHighlightOpacity = 19;
     public static int blockHighlightOutlineWidth = 2;
+    public static int entityEspRange = 48;
+    public static int entityEspColor = 0;
+    public static int entityEspOpacity = 4;
+    public static int entityEspOutlineWidth = 2;
 
     public static void load() {
         Properties p = new Properties();
@@ -86,6 +90,10 @@ public final class VisualFeatureSettings {
         blockHighlightInnerGlow = bool(p, "blockHighlightInnerGlow", true);
         blockHighlightOpacity = integer(p, "blockHighlightOpacity", 19, 5, 40);
         blockHighlightOutlineWidth = integer(p, "blockHighlightOutlineWidth", 2, 1, 4);
+        entityEspRange = integer(p, "entityEspRange", 48, 8, 64);
+        entityEspColor = style(p, "entityEspColor", 4);
+        entityEspOpacity = integer(p, "entityEspOpacity", 4, 0, 20);
+        entityEspOutlineWidth = integer(p, "entityEspOutlineWidth", 2, 1, 4);
 
         EXTRA.clear();
         for (String feature : EXTRA_FEATURES) {
@@ -192,6 +200,10 @@ public final class VisualFeatureSettings {
         p.setProperty("blockHighlightInnerGlow", Boolean.toString(blockHighlightInnerGlow));
         p.setProperty("blockHighlightOpacity", Integer.toString(blockHighlightOpacity));
         p.setProperty("blockHighlightOutlineWidth", Integer.toString(blockHighlightOutlineWidth));
+        p.setProperty("entityEspRange", Integer.toString(entityEspRange));
+        p.setProperty("entityEspColor", Integer.toString(entityEspColor));
+        p.setProperty("entityEspOpacity", Integer.toString(entityEspOpacity));
+        p.setProperty("entityEspOutlineWidth", Integer.toString(entityEspOutlineWidth));
         for (Map.Entry<String, Boolean> entry : EXTRA.entrySet()) {
             p.setProperty(featureKey(entry.getKey()), Boolean.toString(entry.getValue()));
         }
