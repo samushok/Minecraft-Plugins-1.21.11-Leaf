@@ -60,8 +60,9 @@ public final class GiddykVisualsScreen extends Screen {
         int startX = left();
         for (int column = 0; column < COLUMNS.length; column++) {
             int x = startX + column * (columnWidth + GAP);
-            graphics.fill(x - 1, panelTop - 1, x + columnWidth + 1, panelBottom + 1, 0x7058D5D0);
-            graphics.fill(x, panelTop, x + columnWidth, panelBottom, 0xB5091115);
+            int columnBottom = panelTop + 25 + rowHeight * COLUMNS[column].length + 5;
+            graphics.fill(x - 1, panelTop - 1, x + columnWidth + 1, columnBottom + 1, 0x7058D5D0);
+            graphics.fill(x, panelTop, x + columnWidth, columnBottom, 0xB5091115);
             graphics.fill(x, panelTop, x + columnWidth, panelTop + 22, 0xC91B292D);
             graphics.fill(x, panelTop + 21, x + columnWidth, panelTop + 22, 0xFF52CBC6);
             graphics.drawString(this.font, HEADERS[column], x + 7, panelTop + 7, 0xFFFFFFFF);
