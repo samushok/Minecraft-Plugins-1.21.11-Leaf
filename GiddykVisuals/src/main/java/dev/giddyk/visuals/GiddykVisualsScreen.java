@@ -179,7 +179,7 @@ public final class GiddykVisualsScreen extends Screen {
         }
         private static Component styleText() {
             return Component.literal("Hat Design / Color: " +
-                    new String[]{"Lavender Umbrella", "Crimson Cap", "Pearl Umbrella"}[VisualFeatureSettings.chinHatStyle]);
+                    new String[]{"Violet Glass Umbrella", "Violet Cap", "Lilac Pearl Umbrella"}[VisualFeatureSettings.chinHatStyle]);
         }
         private static Component scaleText() {
             return Component.literal(String.format(java.util.Locale.ROOT, "Hat Size: %.2fx", VisualFeatureSettings.chinHatScale));
@@ -187,8 +187,8 @@ public final class GiddykVisualsScreen extends Screen {
         @Override
         public void render(GuiGraphics g, int mx, int my, float delta) {
             g.fill(0, 0, this.width, this.height, 0xA0081015);
-            g.drawCenteredString(this.font, "CHINA HAT CUSTOMIZATION", this.width / 2, this.height / 2 - 70, 0xFF62DED6);
-            g.drawCenteredString(this.font, "Right-click China Hat to open these settings", this.width / 2, this.height / 2 - 56, 0xFF9FB6CA);
+            g.drawCenteredString(this.font, "VIOLET GLASS HAT", this.width / 2, this.height / 2 - 70, 0xFFB99CFF);
+            g.drawCenteredString(this.font, "Translucent purple finish • three lilac styles", this.width / 2, this.height / 2 - 56, 0xFFD2C6F4);
             super.render(g, mx, my, delta);
         }
         @Override
