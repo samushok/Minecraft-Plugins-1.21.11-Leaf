@@ -4,14 +4,12 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
-import net.fabricmc.fabric.api.client.rendering.v1.EntityModelLayerRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -30,8 +28,6 @@ import org.slf4j.LoggerFactory;
 public final class GiddykVisualsClient implements ClientModInitializer {
     public static final String MOD_ID = "giddyk_visuals";
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
-    public static final ModelLayerLocation CHIN_HAT_LAYER =
-            new ModelLayerLocation(Identifier.fromNamespaceAndPath(MOD_ID, "chin_hat"), "main");
 
     private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(
             Identifier.fromNamespaceAndPath(MOD_ID, "main"));
@@ -49,10 +45,9 @@ public final class GiddykVisualsClient implements ClientModInitializer {
         VisualFeatureSettings.load();
         GiddykParticleEffects.registerFactories();
         WorldRenderEvents.AFTER_ENTITIES.register(GiddykWorldEffects::render);
-        EntityModelLayerRegistry.registerModelLayer(CHIN_HAT_LAYER, ChinHatModel::createLayer);
         LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {
             if (renderer instanceof net.minecraft.client.renderer.entity.player.AvatarRenderer<?> avatarRenderer) {
-                helper.register(new ChinHatLayer(avatarRenderer, context.bakeLayer(CHIN_HAT_LAYER)));
+                helper.register(new ChinHatLayer(avatarRenderer));
                 helper.register(new GiddykCapeLayer(avatarRenderer, context.bakeLayer(ModelLayers.PLAYER_CAPE)));
             }
         });
@@ -416,13 +411,12 @@ public final class GiddykVisualsClient implements ClientModInitializer {
     }
 
     public static int chinHatColor() {
-        // Alpha is intentional: ChinHatModel uses entityTranslucent, not cutout,
-        // so the hat reads like softly tinted violet glass instead of an opaque block.
+        // The supplied OBJ is rendered as a translucent violet cosmetic.
         return switch (Math.floorMod(VisualFeatureSettings.chinHatStyle, 4)) {
-            case 0 -> 0xD9F04462; // Pulse red umbrella
-            case 1 -> 0xD9C43D8F; // hot pink cap
-            case 2 -> 0xD9FF789D; // rose pearl umbrella
-            default -> 0xD9F04462; // fourth option keeps the red umbrella silhouette
+            case 0 -> 0xD98B5CFF; // violet glass
+            case 1 -> 0xD9B56BFF; // orchid violet
+            case 2 -> 0xD9787DFF; // periwinkle
+            default -> 0xD9C17CFF; // lavender
         };
     }
 
