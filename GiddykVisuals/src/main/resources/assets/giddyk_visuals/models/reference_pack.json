@@ -2,7 +2,7 @@
   "format": "Giddyk Visuals reference pack",
   "version": 1,
   "units": "1 OBJ unit = 1 Minecraft block",
-  "sourceGeometry": "The runtime uses optimized procedural equivalents for the listed visual meshes; the scale reference and example compositions are documentation-only.",
+  "sourceGeometry": "The original OBJ and matching MTL are bundled in the mod and parsed once at client startup. Runtime uses the original crystal_shard, snowflake_particle, flower_particle, jump_circle_core, jump_circle_glow, block_highlight_fill, and block_highlight_edges meshes. HUD plates and text are laid out with GuiGraphics using the reference dimensions; example composition and scale meshes remain documentation-only.",
   "theme": {
     "theme_blue": {
       "rgb": [
@@ -221,9 +221,9 @@
   ],
   "behavior": {
     "targeting": "6-12 rotating crystal shards around the target, height distributed across its body; no invisible-player name lookup.",
-    "hitParticles": "6-12 pale snowflake accents and 2-4 pink flower clusters; particles drift outward, fall gently, and fade.",
-    "jumpCircles": "Spawn on landing only; remain on the ground while expanding and fading. Never float upward.",
-    "blockHighlight": "Translucent cube fill and 12 line edges, animated theme gradient.",
+    "hitParticles": "The original OBJ snowflake and five-petal flower meshes billboard toward the camera, scatter outward, drift downward, and fade over about 0.8 seconds; the existing customizable sprite burst remains as an extra layer.",
+    "jumpCircles": "The original annulus meshes are rendered on landing only. They remain locked to the ground while expanding and fading; they never float upward.",
+    "blockHighlight": "The original OBJ supplies the translucent cube faces and all 12 line segments; a theme pulse is applied at runtime.",
     "watermark": "Top-centre pill with mod label, FPS, and latency.",
     "targetHud": "Dark plate with icon slot, target label, HP text, and a blue-violet health bar."
   }
