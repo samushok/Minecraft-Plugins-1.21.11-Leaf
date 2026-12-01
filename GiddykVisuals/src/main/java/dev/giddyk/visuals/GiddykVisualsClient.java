@@ -99,6 +99,18 @@ public final class GiddykVisualsClient implements ClientModInitializer {
         boolean worldChanged = GiddykWorldEffects.tick(client);
         if (worldChanged) wasOnGround = player.onGround();
 
+        // Track landings even while a GUI is open. Otherwise the ground-state
+        // transition is missed and a stale landing ring can appear when the GUI closes.
+        boolean onGround = player.onGround();
+        if (VisualFeatureSettings.jumpCircles && !wasOnGround && onGround) {
+            GiddykWorldEffects.addLandingRing(
+                    player.getX(), player.getY() + 0.012, player.getZ(),
+                    VisualFeatureSettings.jumpCirclesStyle
+            );
+        }
+        if (!VisualFeatureSettings.jumpCircles) GiddykWorldEffects.clearLandingRings();
+        wasOnGround = onGround;
+
         if (client.screen != null) {
             targetEspTarget = null;
             return;
@@ -107,17 +119,6 @@ public final class GiddykVisualsClient implements ClientModInitializer {
         tick++;
         updateTargetEsp(client);
         tickBlockHighlight(client);
-
-        boolean onGround = player.onGround();
-        if (VisualFeatureSettings.jumpCircles && !wasOnGround && onGround) {
-            GiddykWorldEffects.addLandingRing(
-                    player.getX(), player.getY() + 0.012, player.getZ(),
-                    VisualFeatureSettings.jumpCirclesStyle
-            );
-
-        }
-        if (!VisualFeatureSettings.jumpCircles) GiddykWorldEffects.clearLandingRings();
-        wasOnGround = onGround;
     }
 
     private static void tickBlockHighlight(Minecraft client) {
