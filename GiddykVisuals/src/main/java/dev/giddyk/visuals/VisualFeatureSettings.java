@@ -14,7 +14,7 @@ public final class VisualFeatureSettings {
     private static final Path CONFIG_PATH = FabricLoader.getInstance().getConfigDir()
             .resolve("giddyk-visuals.properties");
     private static final String[] EXTRA_FEATURES = {
-            "Dog", "Hit Color", "BlockHighLight", "HitSound", "World Fog", "Magic Circle", "Orbs", "Helix"
+            "Dog", "Hit Color", "BlockHighLight", "HitSound", "World Fog", "Magic Circle", "Orbs", "Helix", "Kill Burst"
     };
     private static final Map<String, Boolean> EXTRA = new LinkedHashMap<>();
 

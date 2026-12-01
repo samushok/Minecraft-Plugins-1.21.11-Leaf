@@ -10,9 +10,9 @@ public final class GiddykVisualsScreen extends Screen {
     // Only features with working render/event handlers are exposed as toggles.
     private static final String[][] COLUMNS = {
             {"China Hat", "Custom Hand", "Cape", "Target Render", "Dog"},
-            {"Fullbright", "Jump Circles", "Trails", "BlockHighLight", "World Fog", "Magic Circle", "Orbs", "Helix"},
+            {"Fullbright", "Jump Circles", "Trails", "BlockHighLight", "World Fog"},
             {"Hit Particles"},
-            {"Hit Color", "HitSound"},
+            {"Hit Color", "Magic Circle", "Orbs", "Helix", "Kill Burst", "HitSound"},
             {"Color Overlay", "Watermark"}
     };
     private static final String[] HEADERS = {"Visual", "World", "Particles", "Utils", "Client"};

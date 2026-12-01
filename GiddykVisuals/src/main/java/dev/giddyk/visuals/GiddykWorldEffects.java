@@ -32,6 +32,7 @@ public final class GiddykWorldEffects {
     private static final long[] TIME = new long[MAX_TRAIL_POINTS];
     private static final Deque<LandingRing> LANDING_RINGS = new ArrayDeque<>();
     private static final Deque<ReferenceHitBurst> REFERENCE_HIT_BURSTS = new ArrayDeque<>();
+    private static final Deque<KillBurst> KILL_BURSTS = new ArrayDeque<>();
 
     private static int start;
     private static int count;
@@ -52,6 +53,7 @@ public final class GiddykWorldEffects {
             clearTrail();
             LANDING_RINGS.clear();
             REFERENCE_HIT_BURSTS.clear();
+            KILL_BURSTS.clear();
             blockHighlight = null;
             blockHighlightFace = null;
             trackedWorld = client.level;
@@ -61,6 +63,7 @@ public final class GiddykWorldEffects {
         pruneTrail(now);
         pruneLandingRings(now);
         pruneReferenceHitBursts(now);
+        pruneKillBursts(now);
 
         if (!VisualFeatureSettings.trails) {
             clearTrail();
@@ -155,6 +158,20 @@ public final class GiddykWorldEffects {
         }
     }
 
+    public static void addKillBurst(double x, double y, double z, double groundY) {
+        while (KILL_BURSTS.size() >= 4) KILL_BURSTS.removeFirst();
+        long now = System.nanoTime();
+        long seed = Double.doubleToLongBits(x * 17.0 + y * 31.0 + z * 13.0) ^ now ^ 0x4B494C4C42555253L;
+        KILL_BURSTS.addLast(new KillBurst(x, y, z, groundY, now, seed));
+    }
+
+    private static void pruneKillBursts(long now) {
+        while (!KILL_BURSTS.isEmpty()
+                && now - KILL_BURSTS.peekFirst().createdAt > 1_000_000_000L) {
+            KILL_BURSTS.removeFirst();
+        }
+    }
+
 
     public static void setBlockHighlight(AABB bounds) {
         setBlockHighlight(bounds, Direction.UP);
@@ -169,6 +186,7 @@ public final class GiddykWorldEffects {
         clearTrail();
         LANDING_RINGS.clear();
         REFERENCE_HIT_BURSTS.clear();
+        KILL_BURSTS.clear();
         blockHighlight = null;
         blockHighlightFace = null;
         trackedWorld = null;
@@ -191,6 +209,7 @@ public final class GiddykWorldEffects {
         pruneTrail(now);
         pruneLandingRings(now);
         pruneReferenceHitBursts(now);
+        pruneKillBursts(now);
 
         boolean entityEsp = VisualFeatureSettings.enabled("Dog");
         boolean blockGlow = VisualFeatureSettings.enabled("BlockHighLight") && blockHighlight != null && blockHighlightFace != null;
@@ -200,12 +219,13 @@ public final class GiddykWorldEffects {
         boolean hasOrbs = VisualFeatureSettings.enabled("Orbs");
         boolean hasHelix = VisualFeatureSettings.enabled("Helix");
         boolean hasReferenceBursts = !REFERENCE_HIT_BURSTS.isEmpty();
+        boolean hasKillBursts = !KILL_BURSTS.isEmpty();
         Entity selected = GiddykVisualsClient.currentTarget();
         boolean hasSelected = selected != null && selected != client.player
                 && !selected.isRemoved() && selected.level() == client.level
                 && (VisualFeatureSettings.targetAuraEnabled
                 || (VisualFeatureSettings.targeting && VisualFeatureSettings.targetEspShowBox));
-        if (!entityEsp && !blockGlow && !hasTrail && !hasRings && !hasMagicCircle && !hasOrbs && !hasHelix && !hasSelected && !hasReferenceBursts) return;
+        if (!entityEsp && !blockGlow && !hasTrail && !hasRings && !hasMagicCircle && !hasOrbs && !hasHelix && !hasSelected && !hasReferenceBursts && !hasKillBursts) return;
 
         Vec3 camera = context.worldState().cameraRenderState.pos;
         PoseStack matrices = context.matrices();
@@ -219,8 +239,9 @@ public final class GiddykWorldEffects {
         if (hasMagicCircle) renderMagicCircle(quads, matrix, client.player, now);
         if (hasOrbs) renderOrbs(quads, matrix, client.player, camera, now);
         if (hasReferenceBursts) renderReferenceHitBursts(quads, matrix, camera, now);
+        if (hasKillBursts) renderKillBursts(quads, matrix, camera, now);
         if (hasHelix) renderHelix(quads, matrix, client.player, camera, now,
-                Math.max(0, 60 - activeReferenceHitStarCount(now)));
+                Math.max(0, 60 - activeReferenceHitStarCount(now) - activeKillStarCount(now)));
         if (entityEsp) renderUniversalEsp(client, quads, matrix, now);
         if (hasSelected) renderSelectedTarget(quads, matrix, client, selected, entityEsp, now);
         if (blockGlow) renderBlockHighlight(quads, matrix, now);
@@ -570,6 +591,81 @@ public final class GiddykWorldEffects {
                 ReferenceModelPack.renderBillboard("snowflake_particle", out, matrix,
                         burst.x, burst.y, burst.z, flashSize * 0.5, yaw, pitch,
                         4.0 * elapsed, color, flashAlpha);
+            }
+        }
+    }
+
+    private static int activeKillStarCount(long now) {
+        int total = 0;
+        for (KillBurst burst : KILL_BURSTS) {
+            double elapsed = Math.max(0.0, (now - burst.createdAt) / 1_000_000_000.0);
+            if (elapsed <= 0.9) total += burst.stars.length;
+        }
+        return total;
+    }
+
+    private static void renderKillBursts(VertexConsumer out, Matrix4fc matrix,
+                                         Vec3 camera, long now) {
+        for (KillBurst burst : KILL_BURSTS) {
+            double elapsed = Math.max(0.0, (now - burst.createdAt) / 1_000_000_000.0);
+            if (elapsed > 1.0) continue;
+            int color = mix(themeColor(now), 0xFF000000, 0.30f);
+
+            // Fourteen small shards follow ballistic arcs; their long axis follows velocity.
+            double shardProgress = Math.min(1.0, elapsed);
+            float shardAlpha = (float) (1.0 - shardProgress * shardProgress);
+            for (Shard shard : burst.shards) {
+                double vx = shard.dx * shard.speed;
+                double vy = shard.dy * shard.speed - 4.8 * elapsed;
+                double vz = shard.dz * shard.speed;
+                double x = burst.x + vx * elapsed;
+                double y = burst.y + shard.dy * shard.speed * elapsed - 2.4 * elapsed * elapsed;
+                double z = burst.z + vz * elapsed;
+                double horizontal = Math.hypot(vx, vz);
+                double yaw = Math.atan2(vx, vz);
+                double pitch = Math.atan2(horizontal, vy);
+                ReferenceModelPack.renderOriented("crystal_shard", out, matrix,
+                        x, y, z, 0.5, 0.5, 0.5, yaw, 9.0 * elapsed, pitch, color, shardAlpha);
+            }
+
+            // Ten soft stars use the same eased travel and fade profile as normal hits.
+            if (elapsed <= 0.9) {
+                double k = elapsed / 0.9;
+                for (HitStar star : burst.stars) {
+                    double travel = star.speed * (1.0 - Math.exp(-3.0 * elapsed)) / 3.0;
+                    double x = burst.x + star.dx * travel;
+                    double y = burst.y + star.dy * travel - 0.5 * elapsed * elapsed;
+                    double z = burst.z + star.dz * travel;
+                    double size = star.size * (1.0 - 0.7 * k)
+                            * (0.85 + 0.15 * Math.sin(30.0 * elapsed + star.spin));
+                    float alpha = (float) ((1.0 - k * k) * 0.88);
+                    if (alpha <= 0.01f || size <= 0.0) continue;
+                    double yaw = Math.atan2(camera.x - x, camera.z - z);
+                    double horizontal = Math.max(0.0001, Math.hypot(camera.x - x, camera.z - z));
+                    double pitch = -Math.atan2(camera.y - y, horizontal);
+                    ReferenceModelPack.renderBillboard("snowflake_particle", out, matrix,
+                            x, y, z, size * 0.5, yaw, pitch, star.spin * elapsed, color, alpha);
+                }
+            }
+
+            // A single soft-star flash and a single expanding ground ring complete the effect.
+            if (elapsed < 0.3) {
+                double progress = elapsed / 0.3;
+                double size = 2.8 + (0.1 - 2.8) * progress;
+                double yaw = Math.atan2(camera.x - burst.x, camera.z - burst.z);
+                double horizontal = Math.max(0.0001, Math.hypot(camera.x - burst.x, camera.z - burst.z));
+                double pitch = -Math.atan2(camera.y - burst.y, horizontal);
+                ReferenceModelPack.renderBillboard("snowflake_particle", out, matrix,
+                        burst.x, burst.y, burst.z, size * 0.5, yaw, pitch,
+                        5.0 * elapsed, color, (float) (1.0 - progress));
+            }
+
+            if (elapsed < 0.8) {
+                double progress = elapsed / 0.8;
+                double eased = 1.0 - Math.pow(1.0 - progress, 3.0);
+                double radius = 0.2 + (2.5 - 0.2) * eased;
+                drawFlatRing(out, matrix, burst.x, burst.groundY + 0.015, burst.z,
+                        radius, 0.045, color, (float) (1.0 - progress));
             }
         }
     }
@@ -984,4 +1080,39 @@ public final class GiddykWorldEffects {
     }
 
     private record HitStar(double dx, double dy, double dz, double speed, double size, double spin) {}
+
+    private static final class KillBurst {
+        private final double x, y, z, groundY;
+        private final long createdAt;
+        private final Shard[] shards;
+        private final HitStar[] stars;
+
+        private KillBurst(double x, double y, double z, double groundY, long createdAt, long seed) {
+            this.x = x;
+            this.y = y;
+            this.z = z;
+            this.groundY = groundY;
+            this.createdAt = createdAt;
+            Random random = new Random(seed);
+            this.shards = new Shard[14];
+            for (int i = 0; i < shards.length; i++) {
+                double vertical = random.nextDouble() * 2.0 - 1.0;
+                double azimuth = random.nextDouble() * Math.PI * 2.0;
+                double horizontal = Math.sqrt(Math.max(0.0, 1.0 - vertical * vertical));
+                shards[i] = new Shard(Math.cos(azimuth) * horizontal, vertical,
+                        Math.sin(azimuth) * horizontal, 2.0 + random.nextDouble() * 1.8);
+            }
+            this.stars = new HitStar[10];
+            for (int i = 0; i < stars.length; i++) {
+                double vertical = random.nextDouble() * 2.0 - 1.0;
+                double azimuth = random.nextDouble() * Math.PI * 2.0;
+                double horizontal = Math.sqrt(Math.max(0.0, 1.0 - vertical * vertical));
+                stars[i] = new HitStar(Math.cos(azimuth) * horizontal, vertical,
+                        Math.sin(azimuth) * horizontal, 1.5 + random.nextDouble(),
+                        0.18 + random.nextDouble() * 0.22, (random.nextDouble() - 0.5) * 6.0);
+            }
+        }
+    }
+
+    private record Shard(double dx, double dy, double dz, double speed) {}
 }

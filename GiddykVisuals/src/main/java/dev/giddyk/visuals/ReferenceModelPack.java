@@ -45,6 +45,16 @@ final class ReferenceModelPack {
                 scaleX, scaleY, scaleZ, yaw, tiltZ, 0.0, color, alpha);
     }
 
+    /** Render a model with explicit yaw, local spin and pitch orientation. */
+    static boolean renderOriented(String objectName, VertexConsumer out, Matrix4fc matrix,
+                                  double centerX, double centerY, double centerZ,
+                                  double scaleX, double scaleY, double scaleZ,
+                                  double yaw, double spin, double pitch,
+                                  int color, float alpha) {
+        return render(objectName, out, matrix, centerX, centerY, centerZ,
+                scaleX, scaleY, scaleZ, yaw, spin, pitch, color, alpha);
+    }
+
     /** Render a flat OBJ sprite as a camera-facing billboard. */
     static boolean renderBillboard(String objectName, VertexConsumer out, Matrix4fc matrix,
                                    double centerX, double centerY, double centerZ,

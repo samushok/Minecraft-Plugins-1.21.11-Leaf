@@ -37,6 +37,8 @@ public final class GiddykVisualsClient implements ClientModInitializer {
     private static Entity recentTarget;
     private static Entity targetEspTarget;
     private static int recentTargetTicks;
+    private static Entity killBurstTarget;
+    private static int killBurstTargetTicks;
     private static boolean wasOnGround = true;
     private static int tick;
 
@@ -63,6 +65,10 @@ public final class GiddykVisualsClient implements ClientModInitializer {
                     targetEspTarget = entity;
                 }
                 boolean critical = isCriticalAttack(player, entity);
+                if (VisualFeatureSettings.enabled("Kill Burst")) {
+                    killBurstTarget = entity;
+                    killBurstTargetTicks = Math.max(20, VisualFeatureSettings.targetEspDurationSeconds * 20);
+                }
                 if (VisualFeatureSettings.particles) {
                     Vec3 burstCenter = entity.position().add(0.0, entity.getBbHeight() * 0.52, 0.0);
                     GiddykWorldEffects.addReferenceHitBurst(
@@ -89,6 +95,7 @@ public final class GiddykVisualsClient implements ClientModInitializer {
     private static void tickVisuals(Minecraft client) {
         if (client.player == null || client.level == null) {
             clearTargetEsp();
+            clearKillBurstTarget();
             GiddykWorldEffects.reset();
             wasOnGround = true;
             return;
@@ -97,7 +104,10 @@ public final class GiddykVisualsClient implements ClientModInitializer {
         var player = client.player;
         ClientLevel level = client.level;
         boolean worldChanged = GiddykWorldEffects.tick(client);
-        if (worldChanged) wasOnGround = player.onGround();
+        if (worldChanged) {
+            wasOnGround = player.onGround();
+            clearKillBurstTarget();
+        }
 
         // Track landings even while a GUI is open. Otherwise the ground-state
         // transition is missed and a stale landing ring can appear when the GUI closes.
@@ -110,6 +120,7 @@ public final class GiddykVisualsClient implements ClientModInitializer {
         }
         if (!VisualFeatureSettings.jumpCircles) GiddykWorldEffects.clearLandingRings();
         wasOnGround = onGround;
+        tickKillBurst(client);
 
         if (client.screen != null) {
             targetEspTarget = null;
@@ -119,6 +130,34 @@ public final class GiddykVisualsClient implements ClientModInitializer {
         tick++;
         updateTargetEsp(client);
         tickBlockHighlight(client);
+    }
+
+    private static void tickKillBurst(Minecraft client) {
+        if (!VisualFeatureSettings.enabled("Kill Burst")) {
+            clearKillBurstTarget();
+            return;
+        }
+        if (killBurstTarget == null) return;
+        if (killBurstTarget.level() != client.level) {
+            clearKillBurstTarget();
+            return;
+        }
+
+        boolean dead = killBurstTarget instanceof net.minecraft.world.entity.LivingEntity living
+                && living.getHealth() <= 0.0f;
+        if (dead || killBurstTarget.isRemoved()) {
+            Vec3 center = killBurstTarget.position().add(0.0, killBurstTarget.getBbHeight() * 0.5, 0.0);
+            GiddykWorldEffects.addKillBurst(center.x, center.y, center.z, killBurstTarget.getY());
+            clearKillBurstTarget();
+            return;
+        }
+
+        if (--killBurstTargetTicks <= 0) clearKillBurstTarget();
+    }
+
+    private static void clearKillBurstTarget() {
+        killBurstTarget = null;
+        killBurstTargetTicks = 0;
     }
 
     private static void tickBlockHighlight(Minecraft client) {
