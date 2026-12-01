@@ -801,7 +801,8 @@ public final class GiddykWorldEffects {
         }
 
         float[] edges = ReferenceModelPack.lineSegments("block_highlight_edges");
-        double width = 0.0035 + VisualFeatureSettings.blockHighlightOutlineWidth * 0.0024;
+        // Approximate a 2-3 px outline at ordinary block-selection distances.
+        double width = 0.024 + VisualFeatureSettings.blockHighlightOutlineWidth * 0.0015;
         for (int i = 0, edge = 0; i + 5 < edges.length; i += 6, edge++) {
             double ax = centerX + edges[i] * scaleX;
             double ay = centerY + edges[i + 1] * scaleY;
