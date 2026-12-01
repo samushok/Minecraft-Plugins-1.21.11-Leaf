@@ -75,6 +75,7 @@ public final class GiddykVisualsClient implements ClientModInitializer {
         HudElementRegistry.addFirst(Identifier.fromNamespaceAndPath(MOD_ID, "visual_overlays"),
                 (graphics, deltaTracker) -> {
                     renderAmbience(graphics);
+                    renderWatermark(graphics);
                     renderTargetHud(graphics);
                 });
         LOGGER.info("Giddyk Visuals initialized. Local cosmetics, reconstructed visuals and custom render layers registered.");
@@ -401,27 +402,82 @@ public final class GiddykVisualsClient implements ClientModInitializer {
     }
 
     private static void renderTargetHud(net.minecraft.client.gui.GuiGraphics graphics) {
-        if (!VisualFeatureSettings.targeting || targetEspTarget == null || Minecraft.getInstance().player == null) return;
+        if (!VisualFeatureSettings.targeting || targetEspTarget == null
+                || Minecraft.getInstance().player == null) return;
+
+        Minecraft client = Minecraft.getInstance();
         boolean invisiblePlayer = targetEspTarget instanceof Player player && player.isInvisible();
-        String label;
-        if (invisiblePlayer) {
-            label = VisualFeatureSettings.targetEspShowDistance
-                    ? String.format(java.util.Locale.ROOT, "Target  •  %.1fm",
-                    Minecraft.getInstance().player.distanceTo(targetEspTarget))
-                    : "Target";
-        } else {
-            label = targetEspTarget.getDisplayName().getString();
-            if (VisualFeatureSettings.targetEspShowDistance) {
-                label += String.format(java.util.Locale.ROOT, "  •  %.1fm",
-                        Minecraft.getInstance().player.distanceTo(targetEspTarget));
-            }
+        String name = invisiblePlayer ? "Target" : targetEspTarget.getDisplayName().getString();
+        if (VisualFeatureSettings.targetEspShowDistance) {
+            name += String.format(java.util.Locale.ROOT, "  •  %.1fm",
+                    client.player.distanceTo(targetEspTarget));
         }
-        int width = Minecraft.getInstance().font.width(label) + 18;
-        int centerX = Minecraft.getInstance().getWindow().getGuiScaledWidth() / 2;
-        int y = Minecraft.getInstance().getWindow().getGuiScaledHeight() - 62;
-        graphics.fill(centerX - width / 2, y - 4, centerX + width / 2, y + 15, 0xB50A151A);
-        graphics.fill(centerX - width / 2, y - 4, centerX + width / 2, y - 2, 0xFF45D9D0);
-        graphics.drawCenteredString(Minecraft.getInstance().font, label, centerX, y, 0xFFF2FFFF);
+
+        boolean livingTarget = targetEspTarget instanceof net.minecraft.world.entity.LivingEntity;
+        net.minecraft.world.entity.LivingEntity living = livingTarget
+                ? (net.minecraft.world.entity.LivingEntity) targetEspTarget : null;
+        float hp = living == null ? 0.0f : Math.max(0.0f, living.getHealth());
+        float maxHp = living == null ? 1.0f : Math.max(1.0f, living.getMaxHealth());
+        float healthRatio = Math.max(0.0f, Math.min(1.0f, hp / maxHp));
+        String healthText = living == null ? "TARGET LOCKED"
+                : String.format(java.util.Locale.ROOT, "HP  %.1f / %.1f", hp, maxHp);
+
+        int panelWidth = Math.max(168, Math.min(246, client.font.width(name) + 72));
+        int panelHeight = 42;
+        int left = (client.getWindow().getGuiScaledWidth() - panelWidth) / 2;
+        int top = client.getWindow().getGuiScaledHeight() - 66;
+        int right = left + panelWidth;
+        int bottom = top + panelHeight;
+
+        // Rounded-panel silhouette built from layered fills; the thin violet/cyan rail
+        // mirrors the target_plate_bg and target_hp_bar parts in the supplied OBJ pack.
+        graphics.fill(left + 3, top, right - 3, bottom, 0xD90A0D18);
+        graphics.fill(left, top + 4, left + 3, bottom - 4, 0xD90A0D18);
+        graphics.fill(right - 3, top + 4, right, bottom - 4, 0xD90A0D18);
+        graphics.fill(left + 3, top + 1, right - 3, top + 2, 0xFF9B6CFF);
+        graphics.fill(left + 3, bottom - 2, right - 3, bottom - 1, 0xFF4A9DFF);
+
+        graphics.fill(left + 7, top + 8, left + 29, top + 30, 0xFF25243C);
+        graphics.fill(left + 8, top + 9, left + 28, top + 10, 0xFF7764D9);
+        graphics.drawCenteredString(client.font, "◆", left + 18, top + 14, 0xFFE8DFFF);
+
+        graphics.drawString(client.font, name, left + 36, top + 6, 0xFFF5F2FF, false);
+        graphics.drawString(client.font, healthText, left + 36, top + 19, 0xFFB9B5D5, false);
+
+        int barLeft = left + 36;
+        int barRight = right - 9;
+        int barY = top + 31;
+        graphics.fill(barLeft, barY, barRight, barY + 5, 0xFF343247);
+        int filled = Math.round((barRight - barLeft) * healthRatio);
+        if (filled > 0) {
+            graphics.fill(barLeft, barY, barLeft + filled, barY + 5,
+                    healthRatio > 0.5f ? 0xFF8A65F6 : 0xFFE36A9B);
+            if (filled > 2) graphics.fill(barLeft, barY, barLeft + filled, barY + 1, 0xFFDED0FF);
+        }
+    }
+
+    private static void renderWatermark(net.minecraft.client.gui.GuiGraphics graphics) {
+        if (!VisualFeatureSettings.watermark) return;
+        Minecraft client = Minecraft.getInstance();
+        int fps = Math.max(0, client.getFps());
+        String pingText = "-- ms";
+        if (client.player != null && client.getConnection() != null) {
+            var info = client.getConnection().getPlayerInfo(client.player.getUUID());
+            if (info != null && info.getLatency() >= 0) pingText = info.getLatency() + " ms";
+        }
+
+        String label = "GIDDYK  •  " + fps + " FPS  •  " + pingText;
+        int width = client.font.width(label) + 35;
+        int center = client.getWindow().getGuiScaledWidth() / 2;
+        int left = center - width / 2;
+        int top = 7;
+        graphics.fill(left + 4, top, left + width - 4, top + 19, 0xD90A0D18);
+        graphics.fill(left, top + 4, left + 4, top + 15, 0xD90A0D18);
+        graphics.fill(left + width - 4, top + 4, left + width, top + 15, 0xD90A0D18);
+        graphics.fill(left + 5, top + 1, left + width - 5, top + 2, 0xFF8A63F2);
+        graphics.fill(left + 7, top + 5, left + 19, top + 17, 0xFF6249BD);
+        graphics.drawCenteredString(client.font, "G", left + 13, top + 7, 0xFFFFFFFF);
+        graphics.drawString(client.font, label, left + 24, top + 6, 0xFFF1EDFF, false);
     }
 
     private static void renderAmbience(net.minecraft.client.gui.GuiGraphics graphics) {
