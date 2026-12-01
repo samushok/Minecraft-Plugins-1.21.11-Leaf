@@ -198,13 +198,14 @@ public final class GiddykWorldEffects {
         boolean hasRings = VisualFeatureSettings.jumpCircles && !LANDING_RINGS.isEmpty();
         boolean hasMagicCircle = VisualFeatureSettings.enabled("Magic Circle");
         boolean hasOrbs = VisualFeatureSettings.enabled("Orbs");
+        boolean hasHelix = VisualFeatureSettings.enabled("Helix");
         boolean hasReferenceBursts = !REFERENCE_HIT_BURSTS.isEmpty();
         Entity selected = GiddykVisualsClient.currentTarget();
         boolean hasSelected = selected != null && selected != client.player
                 && !selected.isRemoved() && selected.level() == client.level
                 && (VisualFeatureSettings.targetAuraEnabled
                 || (VisualFeatureSettings.targeting && VisualFeatureSettings.targetEspShowBox));
-        if (!entityEsp && !blockGlow && !hasTrail && !hasRings && !hasMagicCircle && !hasOrbs && !hasSelected && !hasReferenceBursts) return;
+        if (!entityEsp && !blockGlow && !hasTrail && !hasRings && !hasMagicCircle && !hasOrbs && !hasHelix && !hasSelected && !hasReferenceBursts) return;
 
         Vec3 camera = context.worldState().cameraRenderState.pos;
         PoseStack matrices = context.matrices();
@@ -218,11 +219,52 @@ public final class GiddykWorldEffects {
         if (hasMagicCircle) renderMagicCircle(quads, matrix, client.player, now);
         if (hasOrbs) renderOrbs(quads, matrix, client.player, camera, now);
         if (hasReferenceBursts) renderReferenceHitBursts(quads, matrix, camera, now);
+        if (hasHelix) renderHelix(quads, matrix, client.player, camera, now,
+                Math.max(0, 60 - activeReferenceHitStarCount(now)));
         if (entityEsp) renderUniversalEsp(client, quads, matrix, now);
         if (hasSelected) renderSelectedTarget(quads, matrix, client, selected, entityEsp, now);
         if (blockGlow) renderBlockHighlight(quads, matrix, now);
 
         matrices.popPose();
+    }
+
+    private static int activeReferenceHitStarCount(long now) {
+        int total = 0;
+        for (ReferenceHitBurst burst : REFERENCE_HIT_BURSTS) {
+            double elapsed = Math.max(0.0, (now - burst.createdAt) / 1_000_000_000.0);
+            double life = burst.critical ? 0.9 : 0.7;
+            if (elapsed <= life) total += burst.stars.length;
+        }
+        return total;
+    }
+
+    private static void renderHelix(VertexConsumer out, Matrix4fc matrix, Player player,
+                                    Vec3 camera, long now, int starBudget) {
+        if (starBudget <= 0) return;
+        double t = now / 1_000_000_000.0;
+        double feetY = player.getY();
+        for (int strand = 0; strand < 2 && starBudget > 0; strand++) {
+            for (int i = 0; i < 14 && starBudget > 0; i++) {
+                double raw = t * 0.32 + i / 14.0;
+                double u = raw - Math.floor(raw);
+                double angle = u * 5.5 + strand * Math.PI + t * 1.1;
+                double x = player.getX() + Math.cos(angle) * 0.78;
+                double y = feetY + u * 2.1;
+                double z = player.getZ() + Math.sin(angle) * 0.78;
+                double size = 0.1 + 0.26 * Math.sin(Math.PI * u);
+                float alpha = (float) Math.sin(Math.PI * u);
+                if (alpha <= 0.01f) continue;
+
+                int color = themeColor(now
+                        + (long) ((u * 0.9 + 0.3 * strand) * 1_000_000_000.0));
+                double yaw = Math.atan2(camera.x - x, camera.z - z);
+                double horizontal = Math.max(0.0001, Math.hypot(camera.x - x, camera.z - z));
+                double pitch = -Math.atan2(camera.y - y, horizontal);
+                ReferenceModelPack.renderBillboard("snowflake_particle", out, matrix,
+                        x, y, z, size * 0.5, yaw, pitch, 2.0 * t + i, color, alpha);
+                starBudget--;
+            }
+        }
     }
 
     private static void renderOrbs(VertexConsumer out, Matrix4fc matrix,
