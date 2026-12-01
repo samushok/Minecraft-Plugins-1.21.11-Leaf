@@ -68,15 +68,19 @@ final class ReferenceModelPack {
         double cz = Math.cos(tiltZ), sz = Math.sin(tiltZ);
         for (Part part : mesh.parts) {
             float[] triangles = part.triangles;
+            int partColor = materialColor(objectName, part.material, color);
+            int partRed = (partColor >>> 16) & 255;
+            int partGreen = (partColor >>> 8) & 255;
+            int partBlue = partColor & 255;
             for (int i = 0; i + 8 < triangles.length; i += 9) {
                 float[] p0 = transform(triangles, i, centerX, centerY, centerZ,
                         scaleX, scaleY, scaleZ, cy, sy, cz, sz, pitch);
                 float[] p1 = transform(triangles, i + 3, centerX, centerY, centerZ,
-                        scaleX, scaleY, scaleZ, cy, sy, cz, sz);
+                        scaleX, scaleY, scaleZ, cy, sy, cz, sz, pitch);
                 float[] p2 = transform(triangles, i + 6, centerX, centerY, centerZ,
                         scaleX, scaleY, scaleZ, cy, sy, cz, sz);
 
-                out.addVertex(matrix, p0[0], p0[1], p0[2]).setColor(red, green, blue, a);
+                out.addVertex(matrix, p0[0], p0[1], p0[2]).setColor(partRed, partGreen, partBlue, a);
                 out.addVertex(matrix, p1[0], p1[1], p1[2]).setColor(red, green, blue, a);
                 out.addVertex(matrix, p2[0], p2[1], p2[2]).setColor(red, green, blue, a);
                 // debugQuads uses QUADS; duplicate the final corner to submit one triangle.
@@ -113,6 +117,22 @@ final class ReferenceModelPack {
                 (float) (centerY + pitchedY),
                 (float) (centerZ + worldZ)
         };
+    }
+
+    private static int materialColor(String objectName, String material, int fallback) {
+        if ("flower_particle".equals(objectName) && "flower_center".equals(material)) {
+            return 0xFFFFE080;
+        }
+        if ("flower_particle".equals(objectName) && "flower_pink".equals(material)) {
+            return 0xFFFF80C9;
+        }
+        if ("snowflake_particle".equals(objectName) && "snow_white".equals(material)) {
+            return 0xFFE8F5FF;
+        }
+        if ("jump_circle_glow".equals(objectName) && "ring_glow".equals(material)) {
+            return fallback;
+        }
+        return fallback;
     }
 
     private static int clamp(int value) {
