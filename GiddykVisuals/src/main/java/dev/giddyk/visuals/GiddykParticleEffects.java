@@ -13,30 +13,32 @@ import net.minecraft.util.RandomSource;
 
 public final class GiddykParticleEffects {
     private static final String[] PALETTES = {"cyan", "pink", "blue", "rainbow", "orange", "red", "violet", "white"};
-    private static final ThreadLocal<SpawnData> SPAWN_CONTEXT = new ThreadLocal<>();
-    private static SimpleParticleType SOFT_STAR;
+    private static final SimpleParticleType[][] TYPES =
+            new SimpleParticleType[PALETTES.length][Shape.values().length];
 
     private GiddykParticleEffects() {}
 
     public enum Shape {
-        SHARD(0.155f, 16, 0.010f, 0.91f, 0.20f),
-        STAR(0.180f, 18, 0.004f, 0.93f, 0.24f),
-        SPARK(0.165f, 13, 0.001f, 0.88f, 0.30f),
-        RING(0.245f, 16, 0.000f, 0.91f, 0.07f),
-        GLYPH(0.145f, 19, 0.006f, 0.94f, 0.17f),
-        DIAMOND(0.205f, 17, 0.003f, 0.92f, 0.16f),
-        CROSS(0.195f, 15, 0.002f, 0.90f, 0.26f),
-        PIXEL(0.165f, 14, 0.008f, 0.86f, 0.12f),
-        PRISM(0.225f, 21, 0.012f, 0.93f, 0.22f),
-        FLARE(0.215f, 15, 0.000f, 0.89f, 0.34f);
+        SHARD("shard", 0.155f, 16, 0.010f, 0.91f, 0.20f),
+        STAR("star", 0.180f, 18, 0.004f, 0.93f, 0.24f),
+        SPARK("spark", 0.165f, 13, 0.001f, 0.88f, 0.30f),
+        RING("ring", 0.245f, 16, 0.000f, 0.91f, 0.07f),
+        GLYPH("glyph", 0.145f, 19, 0.006f, 0.94f, 0.17f),
+        DIAMOND("diamond", 0.205f, 17, 0.003f, 0.92f, 0.16f),
+        CROSS("cross", 0.195f, 15, 0.002f, 0.90f, 0.26f),
+        PIXEL("pixel", 0.165f, 14, 0.008f, 0.86f, 0.12f),
+        PRISM("prism", 0.225f, 21, 0.012f, 0.93f, 0.22f),
+        FLARE("flare", 0.215f, 15, 0.000f, 0.89f, 0.34f);
 
+        private final String id;
         private final float size;
         private final int lifetime;
         private final float gravity;
         private final float friction;
         private final float spin;
 
-        Shape(float size, int lifetime, float gravity, float friction, float spin) {
+        Shape(String id, float size, int lifetime, float gravity, float friction, float spin) {
+            this.id = id;
             this.size = size;
             this.lifetime = lifetime;
             this.gravity = gravity;
@@ -47,45 +49,44 @@ public final class GiddykParticleEffects {
 
     /** Runs from the main entrypoint, before registry freeze. */
     public static void registerTypes() {
-        if (SOFT_STAR == null) {
-            SOFT_STAR = Registry.register(
-                    BuiltInRegistries.PARTICLE_TYPE,
-                    Identifier.fromNamespaceAndPath(GiddykVisualsClient.MOD_ID, "giddyk_soft_star"),
-                    FabricParticleTypes.simple()
-            );
+        for (int palette = 0; palette < PALETTES.length; palette++) {
+            for (Shape shape : Shape.values()) {
+                if (TYPES[palette][shape.ordinal()] != null) continue;
+                String particleId = "giddyk_" + shape.id + "_" + PALETTES[palette];
+                TYPES[palette][shape.ordinal()] = Registry.register(
+                        BuiltInRegistries.PARTICLE_TYPE,
+                        Identifier.fromNamespaceAndPath(GiddykVisualsClient.MOD_ID, particleId),
+                        FabricParticleTypes.simple()
+                );
+            }
         }
     }
 
-    /** One atlas-backed factory; each spawn supplies its own motion preset and RGB palette. */
+    /** Client-only factories use the particle atlas sprites supplied by resource packs. */
     public static void registerFactories() {
-        ParticleFactoryRegistry.getInstance().register(SOFT_STAR, sprites ->
-                (options, level, x, y, z, vx, vy, vz, random) -> {
-                    SpawnData data = SPAWN_CONTEXT.get();
-                    Shape shape = data == null ? Shape.STAR : data.shape();
-                    int palette = data == null ? PALETTES.length - 1 : data.palette();
-                    return new GiddykParticle(level, x, y, z, vx, vy, vz,
-                            sprites.get(random), shape, palette, random);
-                });
-        GiddykVisualsClient.LOGGER.info("Registered one custom Giddyk soft-star particle type.");
+        ParticleFactoryRegistry registry = ParticleFactoryRegistry.getInstance();
+        for (int palette = 0; palette < PALETTES.length; palette++) {
+            for (Shape shape : Shape.values()) {
+                final int paletteIndex = palette;
+                final Shape particleShape = shape;
+                SimpleParticleType type = TYPES[palette][shape.ordinal()];
+                registry.register(type, sprites ->
+                        (options, level, x, y, z, vx, vy, vz, random) ->
+                                new GiddykParticle(level, x, y, z, vx, vy, vz,
+                                        sprites.get(random), particleShape, paletteIndex, random));
+            }
+        }
+        GiddykVisualsClient.LOGGER.info("Registered {} custom Giddyk sprite particles.",
+                PALETTES.length * Shape.values().length);
     }
 
     public static void spawn(ClientLevel level, Shape shape, int palette,
                              double x, double y, double z,
                              double vx, double vy, double vz) {
-        if (level == null || SOFT_STAR == null) return;
-        SpawnData previous = SPAWN_CONTEXT.get();
-        SPAWN_CONTEXT.set(new SpawnData(shape, Math.floorMod(palette, PALETTES.length)));
-        try {
-            // ClientLevel creates the particle synchronously, so its factory reads this
-            // per-spawn context before it is restored.
-            level.addParticle(SOFT_STAR, x, y, z, vx, vy, vz);
-        } finally {
-            if (previous == null) SPAWN_CONTEXT.remove();
-            else SPAWN_CONTEXT.set(previous);
-        }
+        if (level == null) return;
+        SimpleParticleType type = TYPES[Math.floorMod(palette, PALETTES.length)][shape.ordinal()];
+        if (type != null) level.addParticle(type, x, y, z, vx, vy, vz);
     }
-
-    private record SpawnData(Shape shape, int palette) {}
 
     private static final class GiddykParticle extends SingleQuadParticle {
         private final float baseSize;

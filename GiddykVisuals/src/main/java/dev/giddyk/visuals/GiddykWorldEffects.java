@@ -143,7 +143,7 @@ public final class GiddykWorldEffects {
         LANDING_RINGS.clear();
     }
 
-    /** Five snowflake sprites per hit; four short-lived bursts cap the live total at twenty. */
+    /** Six or twelve soft stars per hit; retain at most four recent hit bursts. */
     public static void addReferenceHitBurst(double x, double y, double z, boolean critical) {
         while (REFERENCE_HIT_BURSTS.size() >= 4) REFERENCE_HIT_BURSTS.removeFirst();
         long now = System.nanoTime();
@@ -239,9 +239,11 @@ public final class GiddykWorldEffects {
         if (hasMagicCircle) renderMagicCircle(quads, matrix, client.player, now);
         if (hasOrbs) renderOrbs(quads, matrix, client.player, camera, now);
         if (hasReferenceBursts) renderReferenceHitBursts(quads, matrix, camera, now);
-        if (hasKillBursts) renderKillBursts(quads, matrix, camera, now);
+        int hitStarCount = activeReferenceHitStarCount(now);
+        int killStarCount = hasKillBursts
+                ? renderKillBursts(quads, matrix, camera, now, Math.max(0, 60 - hitStarCount)) : 0;
         if (hasHelix) renderHelix(quads, matrix, client.player, camera, now,
-                Math.max(0, 60 - activeReferenceHitStarCount(now) - activeKillStarCount(now)));
+                Math.max(0, 60 - hitStarCount - killStarCount));
         if (entityEsp) renderUniversalEsp(client, quads, matrix, now);
         if (hasSelected) renderSelectedTarget(quads, matrix, client, selected, entityEsp, now);
         if (blockGlow) renderBlockHighlight(quads, matrix, now);
@@ -255,6 +257,7 @@ public final class GiddykWorldEffects {
             double elapsed = Math.max(0.0, (now - burst.createdAt) / 1_000_000_000.0);
             double life = burst.critical ? 0.9 : 0.7;
             if (elapsed <= life) total += burst.stars.length;
+            if (burst.critical && elapsed < 0.25) total++;
         }
         return total;
     }
@@ -595,17 +598,9 @@ public final class GiddykWorldEffects {
         }
     }
 
-    private static int activeKillStarCount(long now) {
-        int total = 0;
-        for (KillBurst burst : KILL_BURSTS) {
-            double elapsed = Math.max(0.0, (now - burst.createdAt) / 1_000_000_000.0);
-            if (elapsed <= 0.9) total += burst.stars.length;
-        }
-        return total;
-    }
-
-    private static void renderKillBursts(VertexConsumer out, Matrix4fc matrix,
-                                         Vec3 camera, long now) {
+    private static int renderKillBursts(VertexConsumer out, Matrix4fc matrix,
+                                         Vec3 camera, long now, int starBudget) {
+        int renderedStars = 0;
         for (KillBurst burst : KILL_BURSTS) {
             double elapsed = Math.max(0.0, (now - burst.createdAt) / 1_000_000_000.0);
             if (elapsed > 1.0) continue;
@@ -628,10 +623,25 @@ public final class GiddykWorldEffects {
                         x, y, z, 0.5, 0.5, 0.5, yaw, 9.0 * elapsed, pitch, color, shardAlpha);
             }
 
+            // Reserve the single flash first, then spend the remaining global soft-star budget.
+            if (elapsed < 0.3 && starBudget > 0) {
+                double progress = elapsed / 0.3;
+                double size = 2.8 + (0.1 - 2.8) * progress;
+                double yaw = Math.atan2(camera.x - burst.x, camera.z - burst.z);
+                double horizontal = Math.max(0.0001, Math.hypot(camera.x - burst.x, camera.z - burst.z));
+                double pitch = -Math.atan2(camera.y - burst.y, horizontal);
+                ReferenceModelPack.renderBillboard("snowflake_particle", out, matrix,
+                        burst.x, burst.y, burst.z, size * 0.5, yaw, pitch,
+                        5.0 * elapsed, color, (float) (1.0 - progress));
+                starBudget--;
+                renderedStars++;
+            }
+
             // Ten soft stars use the same eased travel and fade profile as normal hits.
-            if (elapsed <= 0.9) {
+            if (elapsed <= 0.9 && starBudget > 0) {
                 double k = elapsed / 0.9;
                 for (HitStar star : burst.stars) {
+                    if (starBudget <= 0) break;
                     double travel = star.speed * (1.0 - Math.exp(-3.0 * elapsed)) / 3.0;
                     double x = burst.x + star.dx * travel;
                     double y = burst.y + star.dy * travel - 0.5 * elapsed * elapsed;
@@ -645,19 +655,9 @@ public final class GiddykWorldEffects {
                     double pitch = -Math.atan2(camera.y - y, horizontal);
                     ReferenceModelPack.renderBillboard("snowflake_particle", out, matrix,
                             x, y, z, size * 0.5, yaw, pitch, star.spin * elapsed, color, alpha);
+                    starBudget--;
+                    renderedStars++;
                 }
-            }
-
-            // A single soft-star flash and a single expanding ground ring complete the effect.
-            if (elapsed < 0.3) {
-                double progress = elapsed / 0.3;
-                double size = 2.8 + (0.1 - 2.8) * progress;
-                double yaw = Math.atan2(camera.x - burst.x, camera.z - burst.z);
-                double horizontal = Math.max(0.0001, Math.hypot(camera.x - burst.x, camera.z - burst.z));
-                double pitch = -Math.atan2(camera.y - burst.y, horizontal);
-                ReferenceModelPack.renderBillboard("snowflake_particle", out, matrix,
-                        burst.x, burst.y, burst.z, size * 0.5, yaw, pitch,
-                        5.0 * elapsed, color, (float) (1.0 - progress));
             }
 
             if (elapsed < 0.8) {
@@ -668,6 +668,7 @@ public final class GiddykWorldEffects {
                         radius, 0.045, color, (float) (1.0 - progress));
             }
         }
+        return renderedStars;
     }
 
     private static void renderSelectedTarget(VertexConsumer out, Matrix4fc matrix,
