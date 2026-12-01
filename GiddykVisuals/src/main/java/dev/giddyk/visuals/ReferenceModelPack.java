@@ -22,7 +22,10 @@ import java.util.Map;
 final class ReferenceModelPack {
     private static final String RESOURCE =
             "/assets/" + GiddykVisualsClient.MOD_ID + "/models/reference_pack.obj";
+    private static final String MATERIAL_RESOURCE =
+            "/assets/" + GiddykVisualsClient.MOD_ID + "/models/giddyk_visuals_pack.mtl";
     private static final Map<String, Mesh> MESHES = load();
+    private static final Map<String, Float> MATERIAL_OPACITY = loadMaterialOpacity();
 
     private ReferenceModelPack() {}
 
@@ -59,7 +62,6 @@ final class ReferenceModelPack {
         Mesh mesh = MESHES.get(objectName);
         if (mesh == null || mesh.parts.isEmpty()) return false;
 
-        int a = clamp(Math.round(alpha * 255.0f));
         int red = (color >>> 16) & 255;
         int green = (color >>> 8) & 255;
         int blue = color & 255;
@@ -69,6 +71,7 @@ final class ReferenceModelPack {
         for (Part part : mesh.parts) {
             float[] triangles = part.triangles;
             int partColor = materialColor(objectName, part.material, color);
+            int a = clamp(Math.round(alpha * MATERIAL_OPACITY.getOrDefault(part.material, 1.0f) * 255.0f));
             int partRed = (partColor >>> 16) & 255;
             int partGreen = (partColor >>> 8) & 255;
             int partBlue = partColor & 255;
@@ -119,12 +122,37 @@ final class ReferenceModelPack {
         };
     }
 
+    /** Read the MTL transparency values once; OBJ geometry remains cached separately. */
+    private static Map<String, Float> loadMaterialOpacity() {
+        Map<String, Float> opacity = new LinkedHashMap<>();
+        try (InputStream stream = ReferenceModelPack.class.getResourceAsStream(MATERIAL_RESOURCE)) {
+            if (stream == null) throw new IllegalStateException("Missing " + MATERIAL_RESOURCE);
+            try (BufferedReader reader = new BufferedReader(
+                    new InputStreamReader(stream, StandardCharsets.UTF_8))) {
+                String current = null;
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    String value = line.trim();
+                    if (value.startsWith("newmtl ")) {
+                        current = value.substring(7).trim();
+                    } else if (current != null && value.startsWith("d ")) {
+                        opacity.put(current, Math.max(0.0f, Math.min(1.0f,
+                                Float.parseFloat(value.substring(2).trim()))));
+                    } else if (current != null && value.startsWith("Tr ") && !opacity.containsKey(current)) {
+                        opacity.put(current, Math.max(0.0f, Math.min(1.0f,
+                                1.0f - Float.parseFloat(value.substring(3).trim()))));
+                    }
+                }
+            }
+        } catch (Exception exception) {
+            GiddykVisualsClient.LOGGER.warn("Could not parse Giddyk MTL opacity values; using opaque material defaults.", exception);
+        }
+        return Map.copyOf(opacity);
+    }
+
     private static int materialColor(String objectName, String material, int fallback) {
         if ("snowflake_particle".equals(objectName) && "snow_white".equals(material)) {
-            return 0xFFE8F5FF;
-        }
-        if ("jump_circle_glow".equals(objectName) && "ring_glow".equals(material)) {
-            return fallback;
+            return 0xFFCCEBFF;
         }
         return fallback;
     }
