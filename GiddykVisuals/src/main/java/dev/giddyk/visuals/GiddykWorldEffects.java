@@ -261,9 +261,17 @@ public final class GiddykWorldEffects {
             float remaining = 1.0f - progress;
             float fade = remaining * remaining;
             double ease = 1.0 - Math.pow(1.0 - progress, 2.0);
-            double radius = scale * (0.82 + 0.14 * ease);
+            double radius = scale * (0.30 + 1.20 * ease);
             float alpha = 0.94f * fade;
             double y = ring.y + 0.002; // Ground-locked: never rises with the star accents.
+
+            // A restrained soft contact shadow stays directly below the player on landing.
+            for (int shadow = 0; shadow < 4; shadow++) {
+                double shadowRadius = scale * (0.30 - shadow * 0.035);
+                drawFlatRing(out, matrix, ring.x, y - 0.0008, ring.z,
+                        shadowRadius, scale * 0.085, 0xFF111522,
+                        alpha * (0.10f - shadow * 0.015f));
+            }
 
             // Soft underglow and a crisp cyan core recreate the thin neon ring in the reference.
             if (glow > 0.0f) {
