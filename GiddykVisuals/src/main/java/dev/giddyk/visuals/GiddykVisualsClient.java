@@ -183,8 +183,9 @@ public final class GiddykVisualsClient implements ClientModInitializer {
         }
 
         var bounds = shape.bounds().move(pos.getX(), pos.getY(), pos.getZ());
-        double minX = bounds.minX + 0.006, minY = bounds.minY + 0.006, minZ = bounds.minZ + 0.006;
-        double maxX = bounds.maxX - 0.006, maxY = bounds.maxY - 0.006, maxZ = bounds.maxZ - 0.006;
+        // Keep the actual voxel-shape bounds here; renderBlockHighlight expands them outward.
+        double minX = bounds.minX, minY = bounds.minY, minZ = bounds.minZ;
+        double maxX = bounds.maxX, maxY = bounds.maxY, maxZ = bounds.maxZ;
         if (maxX <= minX || maxY <= minY || maxZ <= minZ) {
             GiddykWorldEffects.setBlockHighlight(null);
             return;

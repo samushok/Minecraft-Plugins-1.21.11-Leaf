@@ -233,6 +233,8 @@ public final class GiddykWorldEffects {
         matrices.translate(-camera.x, -camera.y, -camera.z);
         Matrix4fc matrix = matrices.last().pose();
         VertexConsumer quads = context.consumers().getBuffer(RenderTypes.debugQuads());
+        VertexConsumer blockFillQuads = blockGlow
+                ? context.consumers().getBuffer(RenderTypes.debugFilledBox()) : quads;
 
         renderTrail(quads, matrix, now);
         renderLandingRings(quads, matrix, now);
@@ -246,7 +248,7 @@ public final class GiddykWorldEffects {
                 Math.max(0, 60 - hitStarCount - killStarCount));
         if (entityEsp) renderUniversalEsp(client, quads, matrix, now);
         if (hasSelected) renderSelectedTarget(quads, matrix, client, selected, entityEsp, now);
-        if (blockGlow) renderBlockHighlight(quads, matrix, now);
+        if (blockGlow) renderBlockHighlight(quads, blockFillQuads, matrix, now);
 
         matrices.popPose();
     }
@@ -764,11 +766,13 @@ public final class GiddykWorldEffects {
         }
     }
 
-    private static void renderBlockHighlight(VertexConsumer out, Matrix4fc matrix, long now) {
+    private static void renderBlockHighlight(VertexConsumer out, VertexConsumer fillOut,
+                                             Matrix4fc matrix, long now) {
         AABB source = blockHighlight;
         if (source == null) return;
 
-        AABB b = source.inflate(0.002);
+        // The mesh sits 0.003 blocks beyond every face of the selected voxel shape.
+        AABB b = source.inflate(0.003);
         int palette = Math.floorMod(VisualFeatureSettings.blockHighlightColor, 4);
         int baseColor = switch (palette) {
             case 1 -> 0xFFFF4F9A;
@@ -789,7 +793,7 @@ public final class GiddykWorldEffects {
         if (VisualFeatureSettings.blockHighlightFill) {
             float pulse = 0.88f + 0.12f * (float) Math.sin(now / 280_000_000.0);
             float alpha = 0.30f * (VisualFeatureSettings.blockHighlightOpacity / 40.0f) * pulse;
-            ReferenceModelPack.render("block_highlight_fill", out, matrix,
+            ReferenceModelPack.render("block_highlight_fill", fillOut, matrix,
                     centerX, centerY, centerZ, scaleX, scaleY, scaleZ,
                     0.0, 0.0, color, alpha);
         }
