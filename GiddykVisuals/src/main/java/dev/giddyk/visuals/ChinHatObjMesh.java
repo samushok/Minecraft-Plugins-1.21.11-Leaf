@@ -13,7 +13,7 @@ import java.util.zip.GZIPInputStream;
 
 /** Loads the supplied OBJ as a compact triangle mesh and submits it through Minecraft's deferred renderer. */
 final class ChinHatObjMesh {
-    private static final float HAT_SCALE = 6.5F; // OBJ positions are normalized; scale in model pixels.
+    private static final float HAT_SCALE = 6.5F / 16.0F; // Keep the normalized OBJ in Minecraft model-unit scale.
     private static final Mesh MESH = load();
 
     private ChinHatObjMesh() {}
@@ -27,7 +27,7 @@ final class ChinHatObjMesh {
         int blue = argb & 0xFF;
         int alpha = (argb >>> 24) & 0xFF;
 
-        // The mesh is normalized to -1..1; 6.5 model pixels gives the reference brim radius.
+        // The normalized OBJ is converted to Minecraft model units; avoid a 16x oversized hat.
         // The base sits just above the player's head.
         for (int i = 0; i < mesh.indices.length; i += 3) {
             // Y is inverted for Minecraft model space, so reverse winding to keep front faces visible.
@@ -41,7 +41,7 @@ final class ChinHatObjMesh {
                              int red, int green, int blue, int alpha) {
         int p = index * 3;
         float x = mesh.positions[p] * HAT_SCALE;
-        float y = -mesh.positions[p + 1] * HAT_SCALE - 8.5F;
+        float y = -mesh.positions[p + 1] * HAT_SCALE - 8.5F / 16.0F;
         float z = mesh.positions[p + 2] * HAT_SCALE;
         float nx = mesh.normals[p];
         float ny = -mesh.normals[p + 1];
