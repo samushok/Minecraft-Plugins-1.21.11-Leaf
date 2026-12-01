@@ -427,7 +427,7 @@ public final class GiddykVisualsClient implements ClientModInitializer {
         String healthText = living == null ? "TARGET LOCKED"
                 : String.format(java.util.Locale.ROOT, "HP  %.1f / %.1f", hp, maxHp);
 
-        int themeColor = GiddykWorldEffects.themeColor(System.nanoTime());
+        int themeColor = 0xFF000000 | GiddykWorldEffects.themeColor(System.nanoTime());
         int panelWidth = Math.max(168, Math.min(246, client.font.width(name) + 72));
         int panelHeight = 42;
         int left = (client.getWindow().getGuiScaledWidth() - panelWidth) / 2;
@@ -441,7 +441,7 @@ public final class GiddykVisualsClient implements ClientModInitializer {
         graphics.fill(left, top + 4, left + 3, bottom - 4, 0xD90A0D18);
         graphics.fill(right - 3, top + 4, right, bottom - 4, 0xD90A0D18);
         graphics.fill(left + 3, top + 1, right - 3, top + 2, themeColor);
-        graphics.fill(left + 3, bottom - 2, right - 3, bottom - 1, GiddykWorldEffects.themeColor(System.nanoTime() + 2_000_000_000L));
+        graphics.fill(left + 3, bottom - 2, right - 3, bottom - 1, (0xFF000000 | GiddykWorldEffects.themeColor(System.nanoTime() + 2_000_000_000L)));
 
         graphics.fill(left + 7, top + 8, left + 29, top + 30, 0xFF25243C);
         graphics.fill(left + 8, top + 9, left + 28, top + 10, 0xFF7764D9);
