@@ -65,7 +65,14 @@ public final class GiddykWorldEffects {
         if (!VisualFeatureSettings.trails) {
             clearTrail();
         } else {
-            addTrailPosition(client.player.position().add(0.0, 0.10, 0.0), now);
+            // Anchor the ribbon around the upper back, not at the feet. Keep it just behind
+            // the player's facing direction so it follows the back while turning.
+            float yaw = (float) Math.toRadians(client.player.getYRot());
+            double backX = Math.sin(yaw) * 0.34;
+            double backZ = -Math.cos(yaw) * 0.34;
+            double trailY = client.player.getY() + client.player.getBbHeight() * 0.66;
+            addTrailPosition(new Vec3(client.player.getX() + backX, trailY,
+                    client.player.getZ() + backZ), now);
         }
 
         if (!VisualFeatureSettings.jumpCircles) LANDING_RINGS.clear();
