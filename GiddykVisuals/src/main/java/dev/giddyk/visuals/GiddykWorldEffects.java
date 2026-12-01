@@ -139,12 +139,12 @@ public final class GiddykWorldEffects {
         LANDING_RINGS.clear();
     }
 
-    /** Add an OBJ-mesh impact burst; geometry fades after roughly 0.8 seconds. */
-    public static void addReferenceHitBurst(double x, double y, double z) {
-        while (REFERENCE_HIT_BURSTS.size() >= 8) REFERENCE_HIT_BURSTS.removeFirst();
+    /** Five snowflake sprites per hit; four short-lived bursts cap the live total at twenty. */
+    public static void addReferenceHitBurst(double x, double y, double z, boolean critical) {
+        while (REFERENCE_HIT_BURSTS.size() >= 4) REFERENCE_HIT_BURSTS.removeFirst();
         long now = System.nanoTime();
         long seed = Double.doubleToLongBits(x * 17.0 + y * 31.0 + z * 13.0) ^ now;
-        REFERENCE_HIT_BURSTS.addLast(new ReferenceHitBurst(x, y, z, now, seed));
+        REFERENCE_HIT_BURSTS.addLast(new ReferenceHitBurst(x, y, z, now, seed, critical));
     }
 
     private static void pruneReferenceHitBursts(long now) {
@@ -371,45 +371,31 @@ public final class GiddykWorldEffects {
 
     private static void renderReferenceHitBursts(VertexConsumer out, Matrix4fc matrix,
                                                   Vec3 camera, long now) {
-        final long lifetime = 820_000_000L;
+        final long lifetime = 900_000_000L;
         for (ReferenceHitBurst burst : REFERENCE_HIT_BURSTS) {
             double progress = Math.max(0.0, Math.min(1.0,
                     (now - burst.createdAt) / (double) lifetime));
             double remain = 1.0 - progress;
-            float alpha = (float) (remain * remain * Math.min(1.0, progress * 7.0));
+            float alpha = (float) (remain * remain * Math.min(1.0, progress * 8.0));
             if (alpha <= 0.01f) continue;
 
-            // The source model is a true six-arm, branching snowflake in the OBJ.
-            for (int i = 0; i < 8; i++) {
-                double angle = i * (Math.PI * 2.0 / 8.0)
-                        + ((burst.seed >>> 8) & 1023) / 1023.0 * Math.PI * 2.0;
-                double radial = 0.18 + progress * (0.46 + (i % 3) * 0.12);
+            // The updated pack specifies one particle type only: five camera-facing snowflakes.
+            for (int i = 0; i < 5; i++) {
+                double angle = i * (Math.PI * 2.0 / 5.0)
+                        + ((burst.seed >>> 8) & 1023) / 1023.0 * Math.PI * 2.0
+                        + progress * (burst.critical ? 1.8 : 0.9);
+                double radial = 0.12 + progress * (burst.critical ? 0.72 : 0.48);
                 double x = burst.x + Math.cos(angle) * radial;
-                double y = burst.y + 0.10 + Math.sin(i * 1.7 + progress * 4.0) * 0.07
-                        - progress * (0.12 + (i % 3) * 0.035);
+                double y = burst.y + 0.08 + Math.sin(i * 1.7 + progress * 3.0) * 0.045
+                        - progress * (burst.critical ? 0.04 : 0.10);
                 double z = burst.z + Math.sin(angle) * radial;
                 double yaw = Math.atan2(camera.x - x, camera.z - z);
                 double horizontal = Math.max(0.0001, Math.hypot(camera.x - x, camera.z - z));
                 double pitch = -Math.atan2(camera.y - y, horizontal);
-                double size = 0.105 + (i % 3) * 0.016;
-                int color = i % 3 == 0 ? 0xFFFFFFFF : 0xFFD9ECFF;
+                double size = (burst.critical ? 0.19 : 0.15) * (1.0 - progress * 0.18);
+                int color = burst.critical ? 0xFFFFFFFF : mix(0xFFE8F5FF, themeColor(now), 0.32f);
                 ReferenceModelPack.renderBillboard("snowflake_particle", out, matrix,
-                        x, y, z, size, yaw, pitch, color, alpha * 0.86f);
-            }
-
-            // Three separate five-petal OBJ flowers, each with its own pale centre.
-            for (int flower = 0; flower < 3; flower++) {
-                double angle = flower * (Math.PI * 2.0 / 3.0) + 0.22
-                        + progress * 0.35;
-                double radial = 0.12 + progress * 0.30;
-                double x = burst.x + Math.cos(angle) * radial;
-                double y = burst.y + 0.06 + (flower % 2) * 0.06 - progress * 0.16;
-                double z = burst.z + Math.sin(angle) * radial;
-                double yaw = Math.atan2(camera.x - x, camera.z - z);
-                double horizontal = Math.max(0.0001, Math.hypot(camera.x - x, camera.z - z));
-                double pitch = -Math.atan2(camera.y - y, horizontal);
-                ReferenceModelPack.renderBillboard("flower_particle", out, matrix,
-                        x, y, z, 0.105, yaw, pitch, 0xFFFF8FCE, alpha * 0.92f);
+                        x, y, z, size, yaw, pitch, color, alpha * 0.88f);
             }
         }
     }
@@ -761,8 +747,9 @@ public final class GiddykWorldEffects {
     private static final class ReferenceHitBurst {
         private final double x, y, z;
         private final long createdAt, seed;
-        private ReferenceHitBurst(double x, double y, double z, long createdAt, long seed) {
-            this.x=x; this.y=y; this.z=z; this.createdAt=createdAt; this.seed=seed;
+        private final boolean critical;
+        private ReferenceHitBurst(double x, double y, double z, long createdAt, long seed, boolean critical) {
+            this.x=x; this.y=y; this.z=z; this.createdAt=createdAt; this.seed=seed; this.critical=critical;
         }
     }
 }
