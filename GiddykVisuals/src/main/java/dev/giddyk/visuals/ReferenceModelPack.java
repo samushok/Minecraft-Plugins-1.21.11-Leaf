@@ -28,8 +28,8 @@ final class ReferenceModelPack {
 
     static void initialize() {
         GiddykVisualsClient.LOGGER.info("Loaded {} reference OBJ objects.", MESHES.size());
-        if (MESHES.size() < 15) {
-            GiddykVisualsClient.LOGGER.warn("Reference OBJ pack is incomplete: expected 15 objects, got {}.",
+        if (MESHES.size() != 14) {
+            GiddykVisualsClient.LOGGER.warn("Reference OBJ pack object count differs from the updated 14-object pack: {}.",
                     MESHES.size());
         }
     }
@@ -120,12 +120,6 @@ final class ReferenceModelPack {
     }
 
     private static int materialColor(String objectName, String material, int fallback) {
-        if ("flower_particle".equals(objectName) && "flower_center".equals(material)) {
-            return 0xFFFFE080;
-        }
-        if ("flower_particle".equals(objectName) && "flower_pink".equals(material)) {
-            return 0xFFFF80C9;
-        }
         if ("snowflake_particle".equals(objectName) && "snow_white".equals(material)) {
             return 0xFFE8F5FF;
         }
