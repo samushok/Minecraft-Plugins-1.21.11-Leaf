@@ -196,13 +196,14 @@ public final class GiddykWorldEffects {
         boolean blockGlow = VisualFeatureSettings.enabled("BlockHighLight") && blockHighlight != null && blockHighlightFace != null;
         boolean hasTrail = VisualFeatureSettings.trails && count >= 2;
         boolean hasRings = VisualFeatureSettings.jumpCircles && !LANDING_RINGS.isEmpty();
+        boolean hasMagicCircle = VisualFeatureSettings.enabled("Magic Circle");
         boolean hasReferenceBursts = !REFERENCE_HIT_BURSTS.isEmpty();
         Entity selected = GiddykVisualsClient.currentTarget();
         boolean hasSelected = selected != null && selected != client.player
                 && !selected.isRemoved() && selected.level() == client.level
                 && (VisualFeatureSettings.targetAuraEnabled
                 || (VisualFeatureSettings.targeting && VisualFeatureSettings.targetEspShowBox));
-        if (!entityEsp && !blockGlow && !hasTrail && !hasRings && !hasSelected && !hasReferenceBursts) return;
+        if (!entityEsp && !blockGlow && !hasTrail && !hasRings && !hasMagicCircle && !hasSelected && !hasReferenceBursts) return;
 
         Vec3 camera = context.worldState().cameraRenderState.pos;
         PoseStack matrices = context.matrices();
@@ -213,12 +214,65 @@ public final class GiddykWorldEffects {
 
         renderTrail(quads, matrix, now);
         renderLandingRings(quads, matrix, now);
+        if (hasMagicCircle) renderMagicCircle(quads, matrix, client.player, now);
         if (hasReferenceBursts) renderReferenceHitBursts(quads, matrix, camera, now);
         if (entityEsp) renderUniversalEsp(client, quads, matrix, now);
         if (hasSelected) renderSelectedTarget(quads, matrix, client, selected, entityEsp, now);
         if (blockGlow) renderBlockHighlight(quads, matrix, now);
 
         matrices.popPose();
+    }
+
+    private static void renderMagicCircle(VertexConsumer out, Matrix4fc matrix,
+                                           Player player, long now) {
+        double t = now / 1_000_000_000.0;
+        double x = player.getX();
+        double y = player.getY() + 0.02;
+        double z = player.getZ();
+
+        int discColor = themeColor(now);
+        float discAlpha = (float) (0.12 + 0.10 * Math.sin(2.0 * t));
+        drawDisc(out, matrix, x, y, z, 1.50, discColor, discAlpha);
+
+        int outerColor = themeColor(now + 15_000_000L);
+        float outerAlpha = (float) (0.8 + 0.2 * Math.sin(3.0 * t));
+        drawRingArc(out, matrix, x, y + 0.0010, z, 1.475, 0.05,
+                t * 0.2, Math.PI * 2.0, outerColor, outerAlpha);
+
+        int innerColor = themeColor(now + 30_000_000L);
+        drawFlatRing(out, matrix, x, y + 0.0015, z, 1.185, 0.03, innerColor, 0.82f);
+
+        double triangleSpin = t * 0.6;
+        int firstTriangleColor = themeColor(now + 45_000_000L);
+        int secondTriangleColor = themeColor(now + 60_000_000L);
+        drawTriangleOutline(out, matrix, x, y + 0.0020, z,
+                1.13, triangleSpin, 0.028, firstTriangleColor, 0.92f);
+        drawTriangleOutline(out, matrix, x, y + 0.0024, z,
+                1.08, triangleSpin + Math.PI / 3.0, 0.028, secondTriangleColor, 0.92f);
+
+        double runeSpin = -t * 0.35;
+        for (int i = 0; i < 24; i++) {
+            double angle = i * (Math.PI * 2.0 / 24.0) + runeSpin;
+            double radialX = Math.cos(angle);
+            double radialZ = Math.sin(angle);
+            double tangentX = -radialZ;
+            double tangentZ = radialX;
+            double cx = x + radialX * 1.33;
+            double cz = z + radialZ * 1.33;
+            double halfLength = 0.08;
+            double halfWidth = 0.0225;
+            int runeColor = themeColor(now + 75_000_000L + 15_000_000L * i);
+            emitQuad(out, matrix,
+                    cx + radialX * halfLength + tangentX * halfWidth, y + 0.0028,
+                    cz + radialZ * halfLength + tangentZ * halfWidth,
+                    cx - radialX * halfLength + tangentX * halfWidth, y + 0.0028,
+                    cz - radialZ * halfLength + tangentZ * halfWidth,
+                    cx - radialX * halfLength - tangentX * halfWidth, y + 0.0028,
+                    cz - radialZ * halfLength - tangentZ * halfWidth,
+                    cx + radialX * halfLength - tangentX * halfWidth, y + 0.0028,
+                    cz + radialZ * halfLength - tangentZ * halfWidth,
+                    runeColor, 0.88f);
+        }
     }
 
     private static void renderTrail(VertexConsumer out, Matrix4fc matrix, long now) {
@@ -563,6 +617,38 @@ public final class GiddykWorldEffects {
         emitQuad(out,matrix,x1,y0,z1,x0,y0,z1,x0,y1,z1,x1,y1,z1,color,alpha);
         emitQuad(out,matrix,x0,y0,z1,x0,y0,z0,x0,y1,z0,x0,y1,z1,color,alpha);
         emitQuad(out,matrix,x1,y0,z0,x1,y0,z1,x1,y1,z1,x1,y1,z0,color,alpha);
+    }
+
+    private static void drawDisc(VertexConsumer out, Matrix4fc matrix,
+                                  double centerX, double y, double centerZ,
+                                  double radius, int color, float alpha) {
+        int sections = 72;
+        for (int i = 0; i < sections; i++) {
+            double a0 = Math.PI * 2.0 * i / sections;
+            double a1 = Math.PI * 2.0 * (i + 1) / sections;
+            emitQuad(out, matrix,
+                    centerX, y, centerZ,
+                    centerX + Math.cos(a0) * radius, y, centerZ + Math.sin(a0) * radius,
+                    centerX + Math.cos(a1) * radius, y, centerZ + Math.sin(a1) * radius,
+                    centerX, y, centerZ, color, alpha);
+        }
+    }
+
+    private static void drawTriangleOutline(VertexConsumer out, Matrix4fc matrix,
+                                            double centerX, double y, double centerZ,
+                                            double radius, double rotation, double width,
+                                            int color, float alpha) {
+        double[] px = new double[3];
+        double[] pz = new double[3];
+        for (int i = 0; i < 3; i++) {
+            double angle = rotation - Math.PI / 2.0 + i * (Math.PI * 2.0 / 3.0);
+            px[i] = centerX + Math.cos(angle) * radius;
+            pz[i] = centerZ + Math.sin(angle) * radius;
+        }
+        for (int i = 0; i < 3; i++) {
+            int next = (i + 1) % 3;
+            drawBeam(out, matrix, px[i], y, pz[i], px[next], y, pz[next], width, color, alpha);
+        }
     }
 
     private static void drawFlatRing(VertexConsumer out, Matrix4fc matrix,

@@ -34,15 +34,6 @@ d 0.85
 Tr 0.15
 illum 4
 
-newmtl soft_halo
-Ka 1.0 1.0 1.0
-Kd 1.0 1.0 1.0
-Ks 0.0 0.0 0.0
-Ns 1
-d 0.08
-Tr 0.92
-illum 4
-
 newmtl ring_core
 Ka 0.17 0.30 0.50
 Kd 0.35 0.6 1.0
