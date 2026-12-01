@@ -9,13 +9,13 @@ import net.minecraft.network.chat.Component;
 public final class GiddykVisualsScreen extends Screen {
     // Only features with working render/event handlers are exposed as toggles.
     private static final String[][] COLUMNS = {
-            {"China Hat", "Custom Hand", "Cape", "Target Render", "Dog"},
-            {"Fullbright", "Jump Circles", "Trails", "BlockHighLight", "World Fog"},
-            {"Hit Particles"},
-            {"Hit Color", "Magic Circle", "Orbs", "Helix", "Kill Burst", "HitSound"},
-            {"Color Overlay", "Watermark"}
+            {"China Hat", "Custom Hand", "Cape"},
+            {"Fullbright", "Jump Circles", "Trails", "Block Highlight", "World Fog"},
+            {"Hit Effects", "Hit Sound", "Kill Effect"},
+            {"Target ESP", "Entity ESP", "Magic Circle", "Orbs", "Helix"},
+            {"Screen Tint", "Watermark"}
     };
-    private static final String[] HEADERS = {"Visual", "World", "Particles", "Utils", "Client"};
+    private static final String[] HEADERS = {"Visual", "World", "Combat", "Targeting", "HUD"};
     private static final int GAP = 7;
     private int columnWidth;
     private int rowHeight;
@@ -107,15 +107,15 @@ public final class GiddykVisualsScreen extends Screen {
                     this.minecraft.setScreen(new CustomHandSettingsScreen(this));
                     return true;
                 }
-                if (button == 1 && "Target Render".equals(feature)) {
+                if (button == 1 && "Target ESP".equals(feature)) {
                     this.minecraft.setScreen(new TargetEspSettingsScreen(this));
                     return true;
                 }
-                if (button == 1 && "Dog".equals(feature)) {
+                if (button == 1 && "Entity ESP".equals(feature)) {
                     this.minecraft.setScreen(new EntityEspSettingsScreen(this));
                     return true;
                 }
-                if (button == 1 && "Hit Particles".equals(feature)) {
+                if (button == 1 && "Hit Effects".equals(feature)) {
                     this.minecraft.setScreen(new HitParticlesSettingsScreen(this));
                     return true;
                 }
@@ -127,11 +127,11 @@ public final class GiddykVisualsScreen extends Screen {
                     this.minecraft.setScreen(new JumpCircleSettingsScreen(this));
                     return true;
                 }
-                if (button == 1 && "BlockHighLight".equals(feature)) {
+                if (button == 1 && "Block Highlight".equals(feature)) {
                     this.minecraft.setScreen(new BlockHighlightSettingsScreen(this));
                     return true;
                 }
-                if (button == 1 && "Color Overlay".equals(feature)) {
+                if (button == 1 && "Screen Tint".equals(feature)) {
                     this.minecraft.setScreen(new ColorOverlaySettingsScreen(this));
                     return true;
                 }
@@ -222,7 +222,7 @@ public final class GiddykVisualsScreen extends Screen {
         private Button distanceButton;
 
         private TargetEspSettingsScreen(Screen parent) {
-            super(Component.literal("Target Render"));
+            super(Component.literal("Target ESP"));
             this.parent = parent;
         }
 
@@ -275,19 +275,19 @@ public final class GiddykVisualsScreen extends Screen {
             graphics.fill(x, y, x + 240, y + 174, 0xE5101B22);
             graphics.fill(x, y, x + 240, y + 3, 0xFF52CBC6);
             graphics.drawCenteredString(this.font, "TARGET RENDER SETTINGS", this.width / 2, y + 13, 0xFFFFFFFF);
-            graphics.drawCenteredString(this.font, "Right-click Target Render to open", this.width / 2, y + 29, 0xFF9FB6CA);
+            graphics.drawCenteredString(this.font, "Right-click Target ESP to open", this.width / 2, y + 29, 0xFF9FB6CA);
             super.render(graphics, mouseX, mouseY, delta);
         }
     }
 
     private static final class HitParticlesSettingsScreen extends Screen {
         private final Screen parent;
-        private HitParticlesSettingsScreen(Screen parent) { super(Component.literal("Hit Particles")); this.parent=parent; }
+        private HitParticlesSettingsScreen(Screen parent) { super(Component.literal("Hit Effects")); this.parent=parent; }
 
         @Override protected void init() {
             int x=width/2-110, y=height/2-105, step=21;
             addRenderableWidget(Button.builder(styleText(),b->{VisualFeatureSettings.particlesStyle=(VisualFeatureSettings.particlesStyle+1)%13;VisualFeatureSettings.save();b.setMessage(styleText());}).bounds(x,y,220,18).build());
-            addRenderableWidget(Button.builder(countText(),b->{VisualFeatureSettings.hitParticleCount+=4;if(VisualFeatureSettings.hitParticleCount>96)VisualFeatureSettings.hitParticleCount=8;VisualFeatureSettings.save();b.setMessage(countText());}).bounds(x,y+step,220,18).build());
+            addRenderableWidget(Button.builder(countText(),b->{VisualFeatureSettings.hitParticleCount+=4;if(VisualFeatureSettings.hitParticleCount>60)VisualFeatureSettings.hitParticleCount=8;VisualFeatureSettings.save();b.setMessage(countText());}).bounds(x,y+step,220,18).build());
             addRenderableWidget(Button.builder(speedText(),b->{VisualFeatureSettings.hitParticleSpeed+=0.25;if(VisualFeatureSettings.hitParticleSpeed>3.0)VisualFeatureSettings.hitParticleSpeed=0.25;VisualFeatureSettings.save();b.setMessage(speedText());}).bounds(x,y+step*2,220,18).build());
             addRenderableWidget(Button.builder(colorText(),b->{VisualFeatureSettings.hitParticleColor=(VisualFeatureSettings.hitParticleColor+1)%4;VisualFeatureSettings.save();b.setMessage(colorText());}).bounds(x,y+step*3,220,18).build());
             addRenderableWidget(Button.builder(scaleText(),b->{VisualFeatureSettings.particleScale+=0.25;if(VisualFeatureSettings.particleScale>2.5)VisualFeatureSettings.particleScale=0.5;VisualFeatureSettings.save();b.setMessage(scaleText());}).bounds(x,y+step*4,220,18).build());
@@ -297,10 +297,10 @@ public final class GiddykVisualsScreen extends Screen {
             addRenderableWidget(Button.builder(Component.literal("Done"),b->this.minecraft.setScreen(parent)).bounds(x,y+step*8,220,18).build());
         }
 
-        private static Component styleText(){return Component.literal("Preset: "+(VisualFeatureSettings.particlesStyle+1)+" / 13");}
+        private static Component styleText(){return Component.literal("Burst Style: "+(VisualFeatureSettings.particlesStyle+1)+" / 3");}
         private static Component countText(){return Component.literal("Particle Count: "+VisualFeatureSettings.hitParticleCount);}
         private static Component speedText(){return Component.literal(String.format(java.util.Locale.ROOT,"Speed: %.2fx",VisualFeatureSettings.hitParticleSpeed));}
-        private static Component colorText(){return Component.literal("Color: "+new String[]{"Auto","Cyan","Pink","Rainbow"}[VisualFeatureSettings.hitParticleColor]);}
+        private static Component colorText(){return Component.literal("Color: "+new String[]{"Violet","Cyan","Pink","Rainbow"}[VisualFeatureSettings.hitParticleColor]);}
         private static Component scaleText(){return Component.literal(String.format(java.util.Locale.ROOT,"Particle Scale: %.2fx",VisualFeatureSettings.particleScale));}
         private static Component spreadText(){return Component.literal(String.format(java.util.Locale.ROOT,"Spread: %.2fx",VisualFeatureSettings.hitParticleSpread));}
         private static Component lifetimeText(){return Component.literal(String.format(java.util.Locale.ROOT,"Lifetime: %.2fx",VisualFeatureSettings.particleLifetimeScale));}
@@ -309,8 +309,8 @@ public final class GiddykVisualsScreen extends Screen {
         @Override public void render(GuiGraphics g,int mx,int my,float d){
             g.fill(0,0,width,height,0xA9091118);int x=width/2-134,y=height/2-124;
             g.fill(x,y,x+268,y+248,0xE5101B22);g.fill(x,y,x+268,y+3,0xFF52CBC6);
-            g.drawCenteredString(font,"GIDDYK PARTICLE LAB",width/2,y+11,0xFFFFFFFF);
-            g.drawCenteredString(font,"13 presets • Pulse pink / red / white included",width/2,y+26,0xFF9FB6CA);
+            g.drawCenteredString(font,"GIDDYK HIT EFFECTS",width/2,y+11,0xFFFFFFFF);
+            g.drawCenteredString(font,"Soft stars • stronger critical-hit bursts",width/2,y+26,0xFF9FB6CA);
             super.render(g,mx,my,d);
         }
     }
@@ -458,7 +458,7 @@ public final class GiddykVisualsScreen extends Screen {
         private final Screen parent;
 
         private BlockHighlightSettingsScreen(Screen parent) {
-            super(Component.literal("BlockHighLight"));
+            super(Component.literal("Block Highlight"));
             this.parent = parent;
         }
 
@@ -569,7 +569,7 @@ public final class GiddykVisualsScreen extends Screen {
     private static final class ColorOverlaySettingsScreen extends Screen {
         private final Screen parent;
         private ColorOverlaySettingsScreen(Screen parent) {
-            super(Component.literal("Color Overlay"));
+            super(Component.literal("Screen Tint"));
             this.parent = parent;
         }
 

@@ -14,7 +14,8 @@ public final class VisualFeatureSettings {
     private static final Path CONFIG_PATH = FabricLoader.getInstance().getConfigDir()
             .resolve("giddyk-visuals.properties");
     private static final String[] EXTRA_FEATURES = {
-            "Dog", "Hit Color", "BlockHighLight", "HitSound", "World Fog", "Magic Circle", "Orbs", "Helix", "Kill Burst"
+            "Entity ESP", "Block Highlight", "Hit Sound", "World Fog",
+            "Magic Circle", "Orbs", "Helix", "Kill Effect"
     };
     private static final Map<String, Boolean> EXTRA = new LinkedHashMap<>();
 
@@ -61,7 +62,6 @@ public final class VisualFeatureSettings {
     public static boolean jumpCircleInnerRing = true;
     public static double jumpCircleStarSpread = 1.35;
     public static double jumpCircleStarSize = 1.0;
-    public static int hitColorStyle = 0;
     public static int hitSoundStyle = 0;
     public static int blockHighlightColor = 1;
     public static boolean blockHighlightFill = true;
@@ -90,7 +90,7 @@ public final class VisualFeatureSettings {
         cape = false;
         targeting = bool(p, "targeting");
         watermark = bool(p, "watermark", true);
-        particlesStyle = style(p, "particlesStyle", 13);
+        particlesStyle = style(p, "particlesStyle", 3);
         trailsStyle = style(p, "trailsStyle", 6);
         ambienceStyle = style(p, "ambienceStyle", 4);
         ambienceOpacity = integer(p, "ambienceOpacity", 35, 0, 80);
@@ -109,7 +109,7 @@ public final class VisualFeatureSettings {
         targetEspColor = style(p, "targetEspColor", 4);
         targetEspShowBox = bool(p, "targetEspShowBox", true);
         targetEspShowDistance = bool(p, "targetEspShowDistance", true);
-        hitParticleCount = integer(p, "hitParticleCount", 44, 8, 96);
+        hitParticleCount = integer(p, "hitParticleCount", 32, 8, 60);
         hitParticleSpeed = decimal(p, "hitParticleSpeed", 1.0, 0.25, 3.0);
         hitParticleColor = style(p, "hitParticleColor", 4);
         particleScale = decimal(p, "particleScale", 1.35, 0.5, 2.5);
@@ -135,7 +135,6 @@ public final class VisualFeatureSettings {
         jumpCircleInnerRing = bool(p, "jumpCircleInnerRing", true);
         jumpCircleStarSpread = decimal(p, "jumpCircleStarSpread", 1.35, 0.5, 2.5);
         jumpCircleStarSize = decimal(p, "jumpCircleStarSize", 1.0, 0.5, 2.0);
-        hitColorStyle = style(p, "hitColorStyle", 4);
         hitSoundStyle = style(p, "hitSoundStyle", 4);
         blockHighlightColor = style(p, "blockHighlightColor", 4);
         if (!p.containsKey("blockHighlightColor")) blockHighlightColor = 1;
@@ -150,7 +149,15 @@ public final class VisualFeatureSettings {
 
         EXTRA.clear();
         for (String feature : EXTRA_FEATURES) {
-            EXTRA.put(feature, Boolean.parseBoolean(p.getProperty(featureKey(feature), "false")));
+            String legacyKey = switch (feature) {
+                case "Entity ESP" -> "feature.dog";
+                case "Block Highlight" -> "feature.blockhighlight";
+                case "Hit Sound" -> "feature.hitsound";
+                case "Kill Effect" -> "feature.kill_burst";
+                default -> featureKey(feature);
+            };
+            EXTRA.put(feature, Boolean.parseBoolean(
+                    p.getProperty(featureKey(feature), p.getProperty(legacyKey, "false"))));
         }
     }
 
@@ -159,10 +166,10 @@ public final class VisualFeatureSettings {
             case "China Hat" -> chinHat;
             case "Jump Circles" -> jumpCircles;
             case "Trails" -> trails;
-            case "Target Render" -> targeting;
+            case "Target ESP", "Target Render" -> targeting;
             case "Watermark" -> watermark;
-            case "Hit Particles" -> particles;
-            case "Ambient Particles", "Color Overlay" -> ambience;
+            case "Hit Effects", "Hit Particles" -> particles;
+            case "Ambient Particles", "Color Overlay", "Screen Tint" -> ambience;
             case "Cape" -> cape;
             case "Fullbright" -> fullbright;
             case "Custom Hand" -> customHand;
@@ -175,10 +182,10 @@ public final class VisualFeatureSettings {
             case "China Hat" -> chinHat = value;
             case "Jump Circles" -> jumpCircles = value;
             case "Trails" -> trails = value;
-            case "Target Render" -> targeting = value;
+            case "Target ESP", "Target Render" -> targeting = value;
             case "Watermark" -> watermark = value;
-            case "Hit Particles" -> particles = value;
-            case "Ambient Particles", "Color Overlay" -> ambience = value;
+            case "Hit Effects", "Hit Particles" -> particles = value;
+            case "Ambient Particles", "Color Overlay", "Screen Tint" -> ambience = value;
             case "Cape" -> cape = value;
             case "Fullbright" -> fullbright = value;
             case "Custom Hand" -> customHand = value;
@@ -215,14 +222,13 @@ public final class VisualFeatureSettings {
     }
     public static int cycleStyle(String feature) {
         return switch (feature) {
-            case "Hit Particles" -> particlesStyle = (particlesStyle + 1) % 13;
-            case "Hit Color" -> hitColorStyle = (hitColorStyle + 1) % 4;
-            case "HitSound" -> hitSoundStyle = (hitSoundStyle + 1) % 4;
+            case "Hit Effects", "Hit Particles" -> particlesStyle = (particlesStyle + 1) % 3;
+            case "Hit Sound", "HitSound" -> hitSoundStyle = (hitSoundStyle + 1) % 4;
             case "Trails" -> trailsStyle = (trailsStyle + 1) % 6;
             case "Jump Circles" -> jumpCirclesStyle = (jumpCirclesStyle + 1) % 5;
             case "Ambient Particles", "Color Overlay" -> ambienceStyle = (ambienceStyle + 1) % 4;
             case "China Hat" -> chinHatStyle = (chinHatStyle + 1) % 4;
-            case "BlockHighLight" -> blockHighlightColor = (blockHighlightColor + 1) % 4;
+            case "Block Highlight", "BlockHighLight" -> blockHighlightColor = (blockHighlightColor + 1) % 4;
             default -> -1;
         };
     }
@@ -230,11 +236,11 @@ public final class VisualFeatureSettings {
     /** Number of selectable styles shown by the right-click cycle toast. */
     public static int styleCount(String feature) {
         return switch (feature) {
-            case "Hit Particles" -> 13;
+            case "Hit Effects", "Hit Particles" -> 3;
             case "Trails" -> 6;
             case "Jump Circles" -> 5;
             case "China Hat", "Ambient Particles", "Color Overlay",
-                    "Hit Color", "HitSound", "BlockHighLight" -> 4;
+                    "Hit Sound", "HitSound", "Block Highlight", "BlockHighLight" -> 4;
             default -> 0;
         };
     }
@@ -296,7 +302,6 @@ public final class VisualFeatureSettings {
         p.setProperty("jumpCircleInnerRing", Boolean.toString(jumpCircleInnerRing));
         p.setProperty("jumpCircleStarSpread", Double.toString(jumpCircleStarSpread));
         p.setProperty("jumpCircleStarSize", Double.toString(jumpCircleStarSize));
-        p.setProperty("hitColorStyle", Integer.toString(hitColorStyle));
         p.setProperty("hitSoundStyle", Integer.toString(hitSoundStyle));
         p.setProperty("blockHighlightColor", Integer.toString(blockHighlightColor));
         p.setProperty("blockHighlightFill", Boolean.toString(blockHighlightFill));

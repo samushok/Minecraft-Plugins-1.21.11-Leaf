@@ -39,6 +39,8 @@ public final class GiddykVisualsClient implements ClientModInitializer {
     private static int recentTargetTicks;
     private static Entity killBurstTarget;
     private static int killBurstTargetTicks;
+    private static Entity combatTarget;
+    private static int combatTargetTicks;
     private static boolean wasOnGround = true;
     private static int tick;
 
@@ -57,7 +59,7 @@ public final class GiddykVisualsClient implements ClientModInitializer {
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
             Minecraft client = Minecraft.getInstance();
             if (player == client.player && world.isClientSide() && world instanceof ClientLevel level) {
-                if (VisualFeatureSettings.targeting || VisualFeatureSettings.enabled("Dog")) {
+                if (VisualFeatureSettings.targeting || VisualFeatureSettings.enabled("Entity ESP")) {
                     // Directly attacked entities become the temporary ESP target.
                     // Invisible players are only retained after this explicit attack; no scanning is performed.
                     recentTarget = entity;
@@ -65,17 +67,16 @@ public final class GiddykVisualsClient implements ClientModInitializer {
                     targetEspTarget = entity;
                 }
                 boolean critical = isCriticalAttack(player, entity);
-                if (VisualFeatureSettings.enabled("Kill Burst")) {
+                combatTarget = entity;
+                combatTargetTicks = 120;
+                if (VisualFeatureSettings.enabled("Kill Effect")) {
                     killBurstTarget = entity;
                     killBurstTargetTicks = Math.max(20, VisualFeatureSettings.targetEspDurationSeconds * 20);
                 }
                 if (VisualFeatureSettings.particles) {
-                    Vec3 burstCenter = entity.position().add(0.0, entity.getBbHeight() * 0.52, 0.0);
-                    GiddykWorldEffects.addReferenceHitBurst(
-                            burstCenter.x, burstCenter.y, burstCenter.z, critical);
+                    GiddykParticleEffects.spawnHitBurst(level, entity, critical);
                 }
-                if (VisualFeatureSettings.enabled("Hit Color")) spawnHitColor(level, entity, critical);
-                if (VisualFeatureSettings.enabled("HitSound")) playHitSound(client);
+                if (VisualFeatureSettings.enabled("Hit Sound")) playHitSound(client);
             }
             return InteractionResult.PASS;
         });
@@ -95,7 +96,9 @@ public final class GiddykVisualsClient implements ClientModInitializer {
     private static void tickVisuals(Minecraft client) {
         if (client.player == null || client.level == null) {
             clearTargetEsp();
+            clearCombatTarget();
             clearKillBurstTarget();
+            clearCombatTarget();
             GiddykParticleEffects.resetActiveParticles();
             GiddykWorldEffects.reset();
             wasOnGround = true;
@@ -122,6 +125,7 @@ public final class GiddykVisualsClient implements ClientModInitializer {
         }
         if (!VisualFeatureSettings.jumpCircles) GiddykWorldEffects.clearLandingRings();
         wasOnGround = onGround;
+        tickCombatTarget(client);
         tickKillBurst(client);
 
         if (client.screen != null) {
@@ -134,8 +138,23 @@ public final class GiddykVisualsClient implements ClientModInitializer {
         tickBlockHighlight(client);
     }
 
+    private static void tickCombatTarget(Minecraft client) {
+        if (combatTarget == null || combatTargetTicks <= 0
+                || combatTarget.isRemoved() || combatTarget.level() != client.level
+                || !client.player.hasLineOfSight(combatTarget)) {
+            clearCombatTarget();
+            return;
+        }
+        combatTargetTicks--;
+    }
+
+    private static void clearCombatTarget() {
+        combatTarget = null;
+        combatTargetTicks = 0;
+    }
+
     private static void tickKillBurst(Minecraft client) {
-        if (!VisualFeatureSettings.enabled("Kill Burst")) {
+        if (!VisualFeatureSettings.enabled("Kill Effect")) {
             clearKillBurstTarget();
             return;
         }
@@ -197,24 +216,6 @@ public final class GiddykVisualsClient implements ClientModInitializer {
                 new net.minecraft.world.phys.AABB(minX, minY, minZ, maxX, maxY, maxZ), hit.getDirection());
     }
 
-    private static int hitParticlePalette(int style) {
-        return switch (Math.floorMod(VisualFeatureSettings.hitParticleColor, 4)) {
-            case 1 -> 0;
-            case 2 -> 1;
-            case 3 -> 3;
-            default -> switch (style) {
-                case 0, 10 -> 0;
-                case 1, 4 -> 2;
-                case 2, 6 -> 1;
-                case 3, 5, 8 -> 3;
-                case 7 -> 4;
-                case 9 -> 5;
-                case 12 -> 5;
-                default -> 6;
-            };
-        };
-    }
-
     private static boolean isCriticalAttack(Player attacker, Entity target) {
         return target instanceof net.minecraft.world.entity.LivingEntity
                 && attacker.fallDistance > 0.0F
@@ -236,32 +237,8 @@ public final class GiddykVisualsClient implements ClientModInitializer {
         }
     }
 
-    private static void spawnHitColor(ClientLevel level, Entity entity, boolean critical) {
-        Vec3 center = entity.position().add(0.0, entity.getBbHeight() * 0.52, 0.0);
-        double radius = Math.max(0.30, entity.getBbWidth() * 0.72);
-        int palette = critical ? 6 : switch (Math.floorMod(VisualFeatureSettings.hitColorStyle, 4)) {
-            case 0 -> 5;
-            case 1 -> 0;
-            case 2 -> 1;
-            default -> 3;
-        };
-        for (int i = 0; i < 18; i++) {
-            double angle = Math.PI * 2.0 * i / 18.0;
-            double x = center.x + Math.cos(angle) * radius;
-            double z = center.z + Math.sin(angle) * radius;
-            double y = center.y + Math.sin(angle * 2.0) * 0.13;
-            GiddykParticleEffects.Shape shape = critical
-                    ? (i % 3 == 0 ? GiddykParticleEffects.Shape.GLYPH : GiddykParticleEffects.Shape.SPARK)
-                    : (i % 4 == 0 ? GiddykParticleEffects.Shape.GLYPH : GiddykParticleEffects.Shape.RING);
-            GiddykParticleEffects.spawn(level, shape, palette, x, y, z,
-                    Math.cos(angle) * (critical ? 0.020 : 0.012),
-                    critical ? 0.026 : 0.012,
-                    Math.sin(angle) * (critical ? 0.020 : 0.012));
-        }
-    }
-
     private static void updateTargetEsp(Minecraft client) {
-        boolean universalEsp = VisualFeatureSettings.enabled("Dog");
+        boolean universalEsp = VisualFeatureSettings.enabled("Entity ESP");
         boolean targetRender = VisualFeatureSettings.targeting;
         if (!universalEsp && !targetRender) {
             clearTargetEsp();
@@ -294,6 +271,11 @@ public final class GiddykVisualsClient implements ClientModInitializer {
 
     public static Entity currentTarget() {
         return targetEspTarget;
+    }
+
+    /** Last entity directly attacked by the local player, retained briefly for combat visuals. */
+    public static Entity currentCombatTarget() {
+        return combatTargetTicks > 0 ? combatTarget : null;
     }
 
     private static void clearTargetEsp() {

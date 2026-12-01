@@ -10,6 +10,8 @@ import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.Entity;
+import java.util.Random;
 import java.util.concurrent.atomic.AtomicInteger;
 
 public final class GiddykParticleEffects {
@@ -95,6 +97,51 @@ public final class GiddykParticleEffects {
         } finally {
             if (previous == null) SPAWN_CONTEXT.remove();
             else SPAWN_CONTEXT.set(previous);
+        }
+    }
+
+    /** A single atlas-backed burst. Critical hits are denser and slightly faster. */
+    public static void spawnHitBurst(ClientLevel level, Entity target, boolean critical) {
+        if (level == null || target == null) return;
+        int requested = Math.max(8, Math.min(60, VisualFeatureSettings.hitParticleCount));
+        int amount = critical ? Math.min(60, requested + Math.max(4, requested / 3)) : requested;
+        int palette = critical
+                ? switch (Math.floorMod(VisualFeatureSettings.criticalParticleColor, 4)) {
+                    case 1 -> 0;
+                    case 2 -> 4;
+                    case 3 -> 3;
+                    default -> 6;
+                }
+                : switch (Math.floorMod(VisualFeatureSettings.hitParticleColor, 4)) {
+                    case 1 -> 0;
+                    case 2 -> 1;
+                    case 3 -> 3;
+                    default -> 6;
+                };
+        Shape normalShape = switch (Math.floorMod(VisualFeatureSettings.particlesStyle, 3)) {
+            case 1 -> Shape.PRISM;
+            case 2 -> Shape.GLYPH;
+            default -> Shape.STAR;
+        };
+        Shape burstShape = critical ? Shape.FLARE : normalShape;
+        double centerX = target.getX();
+        double centerY = target.getY() + target.getBbHeight() * 0.52;
+        double centerZ = target.getZ();
+        double spread = VisualFeatureSettings.hitParticleSpread;
+        double speedScale = VisualFeatureSettings.hitParticleSpeed * (critical ? 1.22 : 1.0);
+        Random random = new Random(System.nanoTime() ^ ((long) target.getId() << 32));
+        for (int i = 0; i < amount; i++) {
+            double vertical = random.nextDouble() * 2.0 - 1.0;
+            double azimuth = random.nextDouble() * Math.PI * 2.0;
+            double horizontal = Math.sqrt(Math.max(0.0, 1.0 - vertical * vertical));
+            double speed = (0.055 + random.nextDouble() * 0.075) * spread * speedScale;
+            double vx = Math.cos(azimuth) * horizontal * speed;
+            double vy = vertical * speed + (critical ? 0.035 : 0.018);
+            double vz = Math.sin(azimuth) * horizontal * speed;
+            double x = centerX + Math.cos(azimuth) * 0.08;
+            double y = centerY + vertical * 0.08;
+            double z = centerZ + Math.sin(azimuth) * 0.08;
+            spawn(level, burstShape, palette, x, y, z, vx, vy, vz);
         }
     }
 
