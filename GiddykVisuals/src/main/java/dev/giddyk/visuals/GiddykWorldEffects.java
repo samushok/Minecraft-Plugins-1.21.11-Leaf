@@ -189,6 +189,7 @@ public final class GiddykWorldEffects {
         long now = System.nanoTime();
         pruneTrail(now);
         pruneLandingRings(now);
+        pruneReferenceHitBursts(now);
 
         boolean entityEsp = VisualFeatureSettings.enabled("Dog");
         boolean blockGlow = VisualFeatureSettings.enabled("BlockHighLight") && blockHighlight != null && blockHighlightFace != null;
