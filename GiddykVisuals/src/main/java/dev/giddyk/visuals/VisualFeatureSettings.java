@@ -20,7 +20,7 @@ public final class VisualFeatureSettings {
 
     private VisualFeatureSettings() {}
 
-    public static boolean particles, trails, ambience, jumpCircles, chinHat, cape, targeting;
+    public static boolean particles, trails, ambience, jumpCircles, chinHat, cape, targeting, watermark = true;
     public static int particlesStyle, trailsStyle, ambienceStyle, jumpCirclesStyle, chinHatStyle, targetingStyle;
     public static int ambienceOpacity = 35;
     public static int worldFogStyle = 4;
@@ -89,6 +89,7 @@ public final class VisualFeatureSettings {
         chinHat = bool(p, "chinHat");
         cape = bool(p, "cape");
         targeting = bool(p, "targeting");
+        watermark = bool(p, "watermark", true);
         particlesStyle = style(p, "particlesStyle", 13);
         trailsStyle = style(p, "trailsStyle", 6);
         ambienceStyle = style(p, "ambienceStyle", 4);
@@ -159,6 +160,7 @@ public final class VisualFeatureSettings {
             case "Jump Circles" -> jumpCircles;
             case "Trails" -> trails;
             case "Target Render" -> targeting;
+            case "Watermark" -> watermark;
             case "Hit Particles" -> particles;
             case "Ambient Particles", "Color Overlay" -> ambience;
             case "Cape" -> cape;
@@ -174,6 +176,7 @@ public final class VisualFeatureSettings {
             case "Jump Circles" -> jumpCircles = value;
             case "Trails" -> trails = value;
             case "Target Render" -> targeting = value;
+            case "Watermark" -> watermark = value;
             case "Hit Particles" -> particles = value;
             case "Ambient Particles", "Color Overlay" -> ambience = value;
             case "Cape" -> cape = value;
@@ -237,6 +240,7 @@ public final class VisualFeatureSettings {
         p.setProperty("chinHat", Boolean.toString(chinHat));
         p.setProperty("cape", Boolean.toString(cape));
         p.setProperty("targeting", Boolean.toString(targeting));
+        p.setProperty("watermark", Boolean.toString(watermark));
         p.setProperty("particlesStyle", Integer.toString(particlesStyle));
         p.setProperty("trailsStyle", Integer.toString(trailsStyle));
         p.setProperty("ambienceStyle", Integer.toString(ambienceStyle));
