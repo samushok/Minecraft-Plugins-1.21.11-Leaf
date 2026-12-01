@@ -392,11 +392,16 @@ public final class GiddykWorldEffects {
     private static void renderTrail(VertexConsumer out, Matrix4fc matrix, long now) {
         if (!VisualFeatureSettings.trails || count < 2) return;
 
-        int subdivisions = VisualFeatureSettings.trailsStyle == 0 ? 4 : 5;
+        // The reference is a vertical ribbon: every path sample has a top and
+        // bottom vertex. The newest sample is the bright, tall head; the old
+        // end tapers to a thin, transparent tail.
+        int subdivisions = 5;
         int segments = (count - 1) * subdivisions;
         double previousX = 0.0, previousY = 0.0, previousZ = 0.0;
+        double previousHeight = 0.0;
+        float previousAlpha = 0.0f;
         boolean hasPrevious = false;
-        long lifetime = trailLifetimeNanos();
+        long lifetime = Math.min(trailLifetimeNanos(), 1_300_000_000L);
 
         for (int step = 0; step <= segments; step++) {
             int pair = Math.min(count - 2, step / subdivisions);
@@ -410,31 +415,30 @@ public final class GiddykWorldEffects {
             double x = catmull(X[a], X[b], X[c], X[d], t);
             double y = catmull(Y[a], Y[b], Y[c], Y[d], t);
             double z = catmull(Z[a], Z[b], Z[c], Z[d], t);
+            long sampleTime = TIME[b] + (long) ((TIME[c] - TIME[b]) * t);
+            float age = Math.max(0.0f, Math.min(1.0f,
+                    (now - sampleTime) / (float) lifetime));
+            float progress = 1.0f - age;
+            float height = 0.04f + 1.06f * progress;
+            float alpha = (VisualFeatureSettings.trailOpacity / 100.0f)
+                    * progress * progress * (VisualFeatureSettings.trailGlow > 0 ? 1.0f : 0.78f);
+            int color = mix(0xFF745BFF, 0xFFE8D9FF, 0.16f + 0.34f * progress);
 
             if (hasPrevious) {
-                long sampleTime = TIME[b] + (long) ((TIME[c] - TIME[b]) * t);
-                float ageFade = 1.0f - Math.min(1.0f, (now - sampleTime) / (float) lifetime);
-                ageFade *= ageFade;
-                float progress = step / (float) Math.max(1, segments);
-                float taper = 0.18f + 0.82f * progress;
-                float alpha = (VisualFeatureSettings.trailOpacity / 100.0f) * 0.82f * ageFade * taper;
-                int color = trailColor(progress, now);
-                double width = VisualFeatureSettings.trailWidth * taper;
-
-                float glowStrength = VisualFeatureSettings.trailGlow / 100.0f;
-                if (glowStrength > 0.0f) {
-                    drawBeam(out, matrix, previousX, previousY, previousZ,
-                            x, y, z, width * 1.9, color, alpha * 0.13f * glowStrength);
-                }
-                drawBeam(out, matrix, previousX, previousY + 0.0015, previousZ,
-                        x, y + 0.0015, z, width, color, alpha * 0.45f);
-                drawBeam(out, matrix, previousX, previousY + 0.003, previousZ,
-                        x, y + 0.003, z, width * 0.22, 0xFFFFFFFF, alpha * 0.75f);
+                // Connect top-to-bottom pairs into one continuous upright strip.
+                emitQuad(out, matrix,
+                        previousX, previousY + previousHeight * 0.5, previousZ,
+                        previousX, previousY - previousHeight * 0.5, previousZ,
+                        x, y - height * 0.5, z,
+                        x, y + height * 0.5, z,
+                        color, Math.min(alpha, previousAlpha));
             }
 
             previousX = x;
             previousY = y;
             previousZ = z;
+            previousHeight = height;
+            previousAlpha = alpha;
             hasPrevious = true;
         }
     }
