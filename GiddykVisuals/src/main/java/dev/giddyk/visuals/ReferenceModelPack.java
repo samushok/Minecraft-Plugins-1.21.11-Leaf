@@ -78,13 +78,13 @@ final class ReferenceModelPack {
                 float[] p1 = transform(triangles, i + 3, centerX, centerY, centerZ,
                         scaleX, scaleY, scaleZ, cy, sy, cz, sz, pitch);
                 float[] p2 = transform(triangles, i + 6, centerX, centerY, centerZ,
-                        scaleX, scaleY, scaleZ, cy, sy, cz, sz);
+                        scaleX, scaleY, scaleZ, cy, sy, cz, sz, pitch);
 
                 out.addVertex(matrix, p0[0], p0[1], p0[2]).setColor(partRed, partGreen, partBlue, a);
-                out.addVertex(matrix, p1[0], p1[1], p1[2]).setColor(red, green, blue, a);
-                out.addVertex(matrix, p2[0], p2[1], p2[2]).setColor(red, green, blue, a);
+                out.addVertex(matrix, p1[0], p1[1], p1[2]).setColor(partRed, partGreen, partBlue, a);
+                out.addVertex(matrix, p2[0], p2[1], p2[2]).setColor(partRed, partGreen, partBlue, a);
                 // debugQuads uses QUADS; duplicate the final corner to submit one triangle.
-                out.addVertex(matrix, p2[0], p2[1], p2[2]).setColor(red, green, blue, a);
+                out.addVertex(matrix, p2[0], p2[1], p2[2]).setColor(partRed, partGreen, partBlue, a);
             }
         }
         return true;
