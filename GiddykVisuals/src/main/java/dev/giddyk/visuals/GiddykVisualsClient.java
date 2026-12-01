@@ -63,7 +63,11 @@ public final class GiddykVisualsClient implements ClientModInitializer {
                     targetEspTarget = entity;
                 }
                 boolean critical = isCriticalAttack(player, entity);
-                if (VisualFeatureSettings.particles) spawnHitBurst(level, entity, critical);
+                if (VisualFeatureSettings.particles) {
+                    spawnHitBurst(level, entity, critical);
+                    Vec3 burstCenter = entity.position().add(0.0, entity.getBbHeight() * 0.52, 0.0);
+                    GiddykWorldEffects.addReferenceHitBurst(burstCenter.x, burstCenter.y, burstCenter.z);
+                }
                 if (VisualFeatureSettings.enabled("Hit Color")) spawnHitColor(level, entity, critical);
                 if (VisualFeatureSettings.enabled("HitSound")) playHitSound(client);
             }
