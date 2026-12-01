@@ -13,7 +13,7 @@ public final class GiddykVisualsScreen extends Screen {
             {"Fullbright", "Jump Circles", "Trails", "BlockHighLight", "World Fog"},
             {"Hit Particles"},
             {"Hit Color", "HitSound"},
-            {"Color Overlay"}
+            {"Color Overlay", "Watermark"}
     };
     private static final String[] HEADERS = {"Visual", "World", "Particles", "Utils", "Client"};
     private static final int GAP = 7;
