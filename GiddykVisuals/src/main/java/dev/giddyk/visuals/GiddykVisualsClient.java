@@ -207,6 +207,36 @@ public final class GiddykVisualsClient implements ClientModInitializer {
                     Math.cos(angle) * 0.012 * speed, 0.008 * speed,
                     Math.sin(angle) * 0.012 * speed);
         }
+
+        // Reference-pack accent pass: pale six-arm snowflakes plus small five-petal flowers.
+        // Reuse the existing sprite atlas so the additions stay light on the GPU.
+        for (int i = 0; i < 8; i++) {
+            double angle = i * (Math.PI * 2.0 / 8.0);
+            double r = radius * (0.48 + (i % 3) * 0.10);
+            GiddykParticleEffects.spawn(level, GiddykParticleEffects.Shape.CROSS, 7,
+                    center.x + Math.cos(angle) * r,
+                    center.y + ((i % 3) - 1) * 0.12,
+                    center.z + Math.sin(angle) * r,
+                    Math.cos(angle) * 0.018 * speed,
+                    0.012 * speed,
+                    Math.sin(angle) * 0.018 * speed);
+        }
+        for (int flower = 0; flower < 3; flower++) {
+            double angle = flower * Math.PI * 2.0 / 3.0 + 0.35;
+            double fx = center.x + Math.cos(angle) * radius * 0.28;
+            double fy = center.y + 0.04 + (flower % 2) * 0.08;
+            double fz = center.z + Math.sin(angle) * radius * 0.28;
+            for (int petal = 0; petal < 5; petal++) {
+                double a = petal * Math.PI * 2.0 / 5.0;
+                GiddykParticleEffects.spawn(level, GiddykParticleEffects.Shape.STAR, 1,
+                        fx + Math.cos(a) * 0.038, fy, fz + Math.sin(a) * 0.038,
+                        Math.cos(angle) * 0.006 * speed,
+                        0.006 * speed,
+                        Math.sin(angle) * 0.006 * speed);
+            }
+            GiddykParticleEffects.spawn(level, GiddykParticleEffects.Shape.SPARK, 4,
+                    fx, fy + 0.001, fz, 0.0, 0.003 * speed, 0.0);
+        }
     }
 
     private static void spawnCriticalHitBurst(ClientLevel level, Entity entity) {
