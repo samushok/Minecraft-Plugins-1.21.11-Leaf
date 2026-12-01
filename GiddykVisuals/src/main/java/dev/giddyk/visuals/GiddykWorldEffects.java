@@ -192,7 +192,7 @@ public final class GiddykWorldEffects {
         renderLandingRings(quads, matrix, now);
         if (entityEsp) renderUniversalEsp(client, quads, matrix, now);
         if (hasSelected) renderSelectedTarget(quads, matrix, client, selected, entityEsp, now);
-        if (blockGlow) renderBlockHighlight(quads, matrix);
+        if (blockGlow) renderBlockHighlight(quads, matrix, now);
 
         matrices.popPose();
     }
@@ -358,7 +358,7 @@ public final class GiddykWorldEffects {
                 radius * 0.78, 0.010 * VisualFeatureSettings.targetAuraScale,
                 0xFFE8FFFF, 0.30f);
 
-        int count = Math.max(6, Math.min(24, VisualFeatureSettings.targetAuraDensity));
+        int count = Math.max(6, Math.min(12, VisualFeatureSettings.targetAuraDensity));
         double phase = now / 3_400_000_000.0;
         double height = Math.max(0.6, bounds.maxY - bounds.minY);
         for (int i = 0; i < count; i++) {
@@ -366,11 +366,50 @@ public final class GiddykWorldEffects {
             double vertical = 0.16 + (0.5 + 0.5 * Math.sin(angle * 1.7 + phase)) * height * 0.68;
             double x = centerX + Math.cos(angle) * radius;
             double z = centerZ + Math.sin(angle) * radius;
-            double size = 0.088 * VisualFeatureSettings.targetAuraScale
+            double size = 0.135 * VisualFeatureSettings.targetAuraScale
                     * (0.82 + 0.18 * Math.sin(now / 180_000_000.0 + i));
-            float alpha = 0.84f + 0.14f * (float) Math.sin(now / 130_000_000.0 + i * 1.4);
-            drawWorldStar(out, matrix, x, bounds.minY + vertical, z,
-                    size, angle * 0.24, i % 4 == 0 ? 0xFFFFFFFF : color, alpha);
+            float alpha = 0.76f + 0.20f * (float) Math.sin(now / 130_000_000.0 + i * 1.4);
+            double lean = Math.toRadians(18.0 + Math.floorMod(i * 13, 33));
+            drawCrystalShard(out, matrix, x, bounds.minY + vertical, z,
+                    size, angle + phase, lean, i % 4 == 0 ? 0xFFEAF6FF : color, alpha);
+        }
+    }
+
+    /** Low-poly crystal shard matching the six-point OBJ bipyramid in the reference pack. */
+    private static void drawCrystalShard(VertexConsumer out, Matrix4fc matrix,
+                                         double cx, double cy, double cz,
+                                         double scale, double yaw, double lean,
+                                         int color, float alpha) {
+        double[][] v = {
+                {0.0, 1.0, 0.0}, {0.0, -0.25, 0.0},
+                {0.11, 0.15, 0.0}, {0.0, 0.15, -0.055},
+                {-0.11, 0.15, 0.0}, {0.0, 0.15, 0.055}
+        };
+        int[][] faces = {
+                {0,2,3},{0,3,4},{0,4,5},{0,5,2},
+                {1,3,2},{1,4,3},{1,5,4},{1,2,5}
+        };
+        double sy = Math.sin(yaw), cyaw = Math.cos(yaw);
+        double sl = Math.sin(lean), cl = Math.cos(lean);
+        for (int face = 0; face < faces.length; face++) {
+            double[][] p = new double[3][3];
+            for (int k = 0; k < 3; k++) {
+                double[] q = v[faces[face][k]];
+                double lx = q[0] * cl - q[1] * sl;
+                double ly = q[0] * sl + q[1] * cl;
+                double x = lx * cyaw + q[2] * sy;
+                double z = -lx * sy + q[2] * cyaw;
+                p[k][0] = cx + x * scale;
+                p[k][1] = cy + (ly - 0.34) * scale;
+                p[k][2] = cz + z * scale;
+            }
+            int facet = (face % 3 == 0) ? mix(color, 0xFFE9F5FF, 0.34f)
+                    : (face % 3 == 1 ? color : mix(color, 0xFF713BCE, 0.18f));
+            emitQuad(out, matrix,
+                    p[0][0],p[0][1],p[0][2],
+                    p[1][0],p[1][1],p[1][2],
+                    p[2][0],p[2][1],p[2][2],
+                    p[2][0],p[2][1],p[2][2],facet,alpha);
         }
     }
 
@@ -426,65 +465,50 @@ public final class GiddykWorldEffects {
         }
     }
 
-    private static void renderBlockHighlight(VertexConsumer out, Matrix4fc matrix) {
-        AABB b = blockHighlight;
-        Direction face = blockHighlightFace;
-        if (b == null || face == null) return;
+    private static void renderBlockHighlight(VertexConsumer out, Matrix4fc matrix, long now) {
+        AABB source = blockHighlight;
+        if (source == null) return;
 
+        // The reference pack uses a slightly oversized translucent cube, not only a
+        // highlighted face. Keep the actual block/voxel shape and offset it to avoid z-fighting.
+        AABB b = source.inflate(0.002);
         int palette = Math.floorMod(VisualFeatureSettings.blockHighlightColor, 4);
-        int color = switch (palette) {
-            case 1 -> 0xFFFF4F9A; // Pulse rose
+        int baseColor = switch (palette) {
+            case 1 -> 0xFFFF4F9A;
             case 2 -> 0xFF779FFF;
             case 3 -> 0xFFB66BFF;
             default -> 0xFF55E8E8;
         };
 
-        // The reference highlights the face under the crosshair, not a full glass cube.
-        // A tiny outward offset prevents z-fighting while keeping the plane attached to the block.
-        double e = 0.0025;
-        double[][] p = switch (face) {
-            case UP -> {
-                double y = b.maxY + e;
-                yield new double[][]{{b.minX,y,b.minZ},{b.minX,y,b.maxZ},{b.maxX,y,b.maxZ},{b.maxX,y,b.minZ}};
-            }
-            case DOWN -> {
-                double y = b.minY - e;
-                yield new double[][]{{b.minX,y,b.minZ},{b.maxX,y,b.minZ},{b.maxX,y,b.maxZ},{b.minX,y,b.maxZ}};
-            }
-            case NORTH -> {
-                double z = b.minZ - e;
-                yield new double[][]{{b.minX,b.minY,z},{b.maxX,b.minY,z},{b.maxX,b.maxY,z},{b.minX,b.maxY,z}};
-            }
-            case SOUTH -> {
-                double z = b.maxZ + e;
-                yield new double[][]{{b.maxX,b.minY,z},{b.minX,b.minY,z},{b.minX,b.maxY,z},{b.maxX,b.maxY,z}};
-            }
-            case WEST -> {
-                double x = b.minX - e;
-                yield new double[][]{{x,b.minY,b.minZ},{x,b.minY,b.maxZ},{x,b.maxY,b.maxZ},{x,b.maxY,b.minZ}};
-            }
-            case EAST -> {
-                double x = b.maxX + e;
-                yield new double[][]{{x,b.minY,b.maxZ},{x,b.minY,b.minZ},{x,b.maxY,b.minZ},{x,b.maxY,b.maxZ}};
-            }
-        };
-
+        float phase = (float) (now / 3_000_000_000.0);
+        int color = mix(baseColor, hsv((phase * 0.22f + 0.53f) % 1.0f), 0.20f);
         if (VisualFeatureSettings.blockHighlightFill) {
-            float alpha = 0.32f * (VisualFeatureSettings.blockHighlightOpacity / 40.0f);
-            emitQuad(out, matrix,
-                    p[0][0],p[0][1],p[0][2], p[1][0],p[1][1],p[1][2],
-                    p[2][0],p[2][1],p[2][2], p[3][0],p[3][1],p[3][2], color, alpha);
+            float pulse = 0.88f + 0.12f * (float) Math.sin(now / 280_000_000.0);
+            float alpha = 0.30f * (VisualFeatureSettings.blockHighlightOpacity / 40.0f) * pulse;
+            drawBoxFill(out, matrix, b.minX, b.minY, b.minZ, b.maxX, b.maxY, b.maxZ, color, alpha);
         }
 
-        int[][] edges = {{0,1},{1,2},{2,3},{3,0}};
-        double width = 0.004 + VisualFeatureSettings.blockHighlightOutlineWidth * 0.0024;
-        for (int[] edge : edges) {
-            double[] a = p[edge[0]], c = p[edge[1]];
+        double x0 = b.minX, y0 = b.minY, z0 = b.minZ;
+        double x1 = b.maxX, y1 = b.maxY, z1 = b.maxZ;
+        double[][] p = {
+                {x0,y0,z0},{x1,y0,z0},{x0,y0,z1},{x1,y0,z1},
+                {x0,y1,z0},{x1,y1,z0},{x0,y1,z1},{x1,y1,z1}
+        };
+        // These are the twelve line segments from block_highlight_edges (OBJ "l" records).
+        int[][] edges = {{0,1},{0,2},{1,3},{2,3},{4,5},{4,6},
+                {5,7},{6,7},{0,4},{1,5},{2,6},{3,7}};
+        double width = 0.0035 + VisualFeatureSettings.blockHighlightOutlineWidth * 0.0024;
+        for (int i = 0; i < edges.length; i++) {
+            double[] a = p[edges[i][0]], z = p[edges[i][1]];
+            int edgeColor = mix(color, 0xFFB9F7FF,
+                    0.12f + 0.12f * (float) Math.sin(now / 360_000_000.0 + i * 0.52));
             if (VisualFeatureSettings.blockHighlightInnerGlow) {
-                drawBeam(out,matrix,a[0],a[1],a[2],c[0],c[1],c[2],width*4.8,color,0.24f);
+                drawBeam(out,matrix,a[0],a[1],a[2],z[0],z[1],z[2],
+                        width * 4.8,edgeColor,0.24f);
             }
-            drawBeam(out,matrix,a[0],a[1],a[2],c[0],c[1],c[2],width,color,1.0f);
-            drawBeam(out,matrix,a[0],a[1],a[2],c[0],c[1],c[2],width*0.22,0xFFEFFFFF,0.62f);
+            drawBeam(out,matrix,a[0],a[1],a[2],z[0],z[1],z[2],width,edgeColor,0.96f);
+            drawBeam(out,matrix,a[0],a[1],a[2],z[0],z[1],z[2],
+                    width * 0.20,0xFFEFFFFF,0.62f);
         }
     }
 
