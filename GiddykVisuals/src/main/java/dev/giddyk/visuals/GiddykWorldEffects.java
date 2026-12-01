@@ -232,9 +232,11 @@ public final class GiddykWorldEffects {
         matrices.pushPose();
         matrices.translate(-camera.x, -camera.y, -camera.z);
         Matrix4fc matrix = matrices.last().pose();
-        VertexConsumer quads = context.consumers().getBuffer(RenderTypes.debugQuads());
+        // Request the filled-box layer first so it is flushed before the outline quads.
         VertexConsumer blockFillQuads = blockGlow
-                ? context.consumers().getBuffer(RenderTypes.debugFilledBox()) : quads;
+                ? context.consumers().getBuffer(RenderTypes.debugFilledBox()) : null;
+        VertexConsumer quads = context.consumers().getBuffer(RenderTypes.debugQuads());
+        if (blockFillQuads == null) blockFillQuads = quads;
 
         renderTrail(quads, matrix, now);
         renderLandingRings(quads, matrix, now);
