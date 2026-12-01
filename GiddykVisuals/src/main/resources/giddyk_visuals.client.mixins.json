@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "package": "dev.giddyk.visuals.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "FogRendererMixin",
+    "FullbrightLightTextureMixin",
+    "CustomHandRendererMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
