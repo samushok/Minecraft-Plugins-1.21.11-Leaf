@@ -34,24 +34,6 @@ d 0.85
 Tr 0.15
 illum 4
 
-newmtl flower_pink
-Ka 0.50 0.23 0.42
-Kd 1.0 0.45 0.85
-Ks 0.1 0.1 0.1
-Ns 20
-d 0.9
-Tr 0.10
-illum 4
-
-newmtl flower_center
-Ka 0.50 0.45 0.25
-Kd 1.0 0.9 0.5
-Ks 0.1 0.1 0.1
-Ns 20
-d 0.95
-Tr 0.05
-illum 4
-
 newmtl ring_core
 Ka 0.17 0.30 0.50
 Kd 0.35 0.6 1.0
