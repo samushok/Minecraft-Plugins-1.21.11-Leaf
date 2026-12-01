@@ -30,6 +30,7 @@ public final class GiddykWorldEffects {
     private static final double[] Z = new double[MAX_TRAIL_POINTS];
     private static final long[] TIME = new long[MAX_TRAIL_POINTS];
     private static final Deque<LandingRing> LANDING_RINGS = new ArrayDeque<>();
+    private static final Deque<ReferenceHitBurst> REFERENCE_HIT_BURSTS = new ArrayDeque<>();
 
     private static int start;
     private static int count;
@@ -49,6 +50,7 @@ public final class GiddykWorldEffects {
         if (worldChanged) {
             clearTrail();
             LANDING_RINGS.clear();
+            REFERENCE_HIT_BURSTS.clear();
             blockHighlight = null;
             blockHighlightFace = null;
             trackedWorld = client.level;
@@ -57,6 +59,7 @@ public final class GiddykWorldEffects {
         long now = System.nanoTime();
         pruneTrail(now);
         pruneLandingRings(now);
+        pruneReferenceHitBursts(now);
 
         if (!VisualFeatureSettings.trails) {
             clearTrail();
@@ -136,6 +139,22 @@ public final class GiddykWorldEffects {
         LANDING_RINGS.clear();
     }
 
+    /** Add an OBJ-mesh impact burst; geometry fades after roughly 0.8 seconds. */
+    public static void addReferenceHitBurst(double x, double y, double z) {
+        while (REFERENCE_HIT_BURSTS.size() >= 8) REFERENCE_HIT_BURSTS.removeFirst();
+        long now = System.nanoTime();
+        long seed = Double.doubleToLongBits(x * 17.0 + y * 31.0 + z * 13.0) ^ now;
+        REFERENCE_HIT_BURSTS.addLast(new ReferenceHitBurst(x, y, z, now, seed));
+    }
+
+    private static void pruneReferenceHitBursts(long now) {
+        while (!REFERENCE_HIT_BURSTS.isEmpty()
+                && now - REFERENCE_HIT_BURSTS.peekFirst().createdAt > 900_000_000L) {
+            REFERENCE_HIT_BURSTS.removeFirst();
+        }
+    }
+
+
     public static void setBlockHighlight(AABB bounds) {
         setBlockHighlight(bounds, Direction.UP);
     }
@@ -148,6 +167,7 @@ public final class GiddykWorldEffects {
     public static void reset() {
         clearTrail();
         LANDING_RINGS.clear();
+        REFERENCE_HIT_BURSTS.clear();
         blockHighlight = null;
         blockHighlightFace = null;
         trackedWorld = null;
@@ -174,12 +194,13 @@ public final class GiddykWorldEffects {
         boolean blockGlow = VisualFeatureSettings.enabled("BlockHighLight") && blockHighlight != null && blockHighlightFace != null;
         boolean hasTrail = VisualFeatureSettings.trails && count >= 2;
         boolean hasRings = VisualFeatureSettings.jumpCircles && !LANDING_RINGS.isEmpty();
+        boolean hasReferenceBursts = !REFERENCE_HIT_BURSTS.isEmpty();
         Entity selected = GiddykVisualsClient.currentTarget();
         boolean hasSelected = selected != null && selected != client.player
                 && !selected.isRemoved() && selected.level() == client.level
                 && (VisualFeatureSettings.targetAuraEnabled
                 || (VisualFeatureSettings.targeting && VisualFeatureSettings.targetEspShowBox));
-        if (!entityEsp && !blockGlow && !hasTrail && !hasRings && !hasSelected) return;
+        if (!entityEsp && !blockGlow && !hasTrail && !hasRings && !hasSelected && !hasReferenceBursts) return;
 
         Vec3 camera = context.worldState().cameraRenderState.pos;
         PoseStack matrices = context.matrices();
@@ -190,6 +211,7 @@ public final class GiddykWorldEffects {
 
         renderTrail(quads, matrix, now);
         renderLandingRings(quads, matrix, now);
+        if (hasReferenceBursts) renderReferenceHitBursts(quads, matrix, camera, now);
         if (entityEsp) renderUniversalEsp(client, quads, matrix, now);
         if (hasSelected) renderSelectedTarget(quads, matrix, client, selected, entityEsp, now);
         if (blockGlow) renderBlockHighlight(quads, matrix, now);
@@ -341,6 +363,51 @@ public final class GiddykWorldEffects {
                             size, angle * 0.12 + rotation * 0.18, i % 4 == 0 ? 0xFFFFFFFF : ring.color,
                             starAlpha);
                 }
+            }
+        }
+    }
+
+    private static void renderReferenceHitBursts(VertexConsumer out, Matrix4fc matrix,
+                                                  Vec3 camera, long now) {
+        final long lifetime = 820_000_000L;
+        for (ReferenceHitBurst burst : REFERENCE_HIT_BURSTS) {
+            double progress = Math.max(0.0, Math.min(1.0,
+                    (now - burst.createdAt) / (double) lifetime));
+            double remain = 1.0 - progress;
+            float alpha = (float) (remain * remain * Math.min(1.0, progress * 7.0));
+            if (alpha <= 0.01f) continue;
+
+            // The source model is a true six-arm, branching snowflake in the OBJ.
+            for (int i = 0; i < 8; i++) {
+                double angle = i * (Math.PI * 2.0 / 8.0)
+                        + ((burst.seed >>> 8) & 1023) / 1023.0 * Math.PI * 2.0;
+                double radial = 0.18 + progress * (0.46 + (i % 3) * 0.12);
+                double x = burst.x + Math.cos(angle) * radial;
+                double y = burst.y + 0.10 + Math.sin(i * 1.7 + progress * 4.0) * 0.07
+                        - progress * (0.12 + (i % 3) * 0.035);
+                double z = burst.z + Math.sin(angle) * radial;
+                double yaw = Math.atan2(camera.x - x, camera.z - z);
+                double horizontal = Math.max(0.0001, Math.hypot(camera.x - x, camera.z - z));
+                double pitch = -Math.atan2(camera.y - y, horizontal);
+                double size = 0.105 + (i % 3) * 0.016;
+                int color = i % 3 == 0 ? 0xFFFFFFFF : 0xFFD9ECFF;
+                ReferenceModelPack.renderBillboard("snowflake_particle", out, matrix,
+                        x, y, z, size, yaw, pitch, color, alpha * 0.86f);
+            }
+
+            // Three separate five-petal OBJ flowers, each with its own pale centre.
+            for (int flower = 0; flower < 3; flower++) {
+                double angle = flower * (Math.PI * 2.0 / 3.0) + 0.22
+                        + progress * 0.35;
+                double radial = 0.12 + progress * 0.30;
+                double x = burst.x + Math.cos(angle) * radial;
+                double y = burst.y + 0.06 + (flower % 2) * 0.06 - progress * 0.16;
+                double z = burst.z + Math.sin(angle) * radial;
+                double yaw = Math.atan2(camera.x - x, camera.z - z);
+                double horizontal = Math.max(0.0001, Math.hypot(camera.x - x, camera.z - z));
+                double pitch = -Math.atan2(camera.y - y, horizontal);
+                ReferenceModelPack.renderBillboard("flower_particle", out, matrix,
+                        x, y, z, 0.105, yaw, pitch, 0xFFFF8FCE, alpha * 0.92f);
             }
         }
     }
@@ -672,6 +739,14 @@ public final class GiddykWorldEffects {
         private final long seed;
         private LandingRing(double x,double y,double z,int color,long createdAt,long seed) {
             this.x=x; this.y=y; this.z=z; this.color=color; this.createdAt=createdAt; this.seed=seed;
+        }
+    }
+
+    private static final class ReferenceHitBurst {
+        private final double x, y, z;
+        private final long createdAt, seed;
+        private ReferenceHitBurst(double x, double y, double z, long createdAt, long seed) {
+            this.x=x; this.y=y; this.z=z; this.createdAt=createdAt; this.seed=seed;
         }
     }
 }
