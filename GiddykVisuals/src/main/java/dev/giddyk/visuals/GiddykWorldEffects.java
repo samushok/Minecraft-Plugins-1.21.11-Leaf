@@ -197,13 +197,14 @@ public final class GiddykWorldEffects {
         boolean hasTrail = VisualFeatureSettings.trails && count >= 2;
         boolean hasRings = VisualFeatureSettings.jumpCircles && !LANDING_RINGS.isEmpty();
         boolean hasMagicCircle = VisualFeatureSettings.enabled("Magic Circle");
+        boolean hasOrbs = VisualFeatureSettings.enabled("Orbs");
         boolean hasReferenceBursts = !REFERENCE_HIT_BURSTS.isEmpty();
         Entity selected = GiddykVisualsClient.currentTarget();
         boolean hasSelected = selected != null && selected != client.player
                 && !selected.isRemoved() && selected.level() == client.level
                 && (VisualFeatureSettings.targetAuraEnabled
                 || (VisualFeatureSettings.targeting && VisualFeatureSettings.targetEspShowBox));
-        if (!entityEsp && !blockGlow && !hasTrail && !hasRings && !hasMagicCircle && !hasSelected && !hasReferenceBursts) return;
+        if (!entityEsp && !blockGlow && !hasTrail && !hasRings && !hasMagicCircle && !hasOrbs && !hasSelected && !hasReferenceBursts) return;
 
         Vec3 camera = context.worldState().cameraRenderState.pos;
         PoseStack matrices = context.matrices();
@@ -215,12 +216,77 @@ public final class GiddykWorldEffects {
         renderTrail(quads, matrix, now);
         renderLandingRings(quads, matrix, now);
         if (hasMagicCircle) renderMagicCircle(quads, matrix, client.player, now);
+        if (hasOrbs) renderOrbs(quads, matrix, client.player, camera, now);
         if (hasReferenceBursts) renderReferenceHitBursts(quads, matrix, camera, now);
         if (entityEsp) renderUniversalEsp(client, quads, matrix, now);
         if (hasSelected) renderSelectedTarget(quads, matrix, client, selected, entityEsp, now);
         if (blockGlow) renderBlockHighlight(quads, matrix, now);
 
         matrices.popPose();
+    }
+
+    private static void renderOrbs(VertexConsumer out, Matrix4fc matrix,
+                                    Player player, Vec3 camera, long now) {
+        double t = now / 1_000_000_000.0;
+        double feetY = player.getY();
+        double playerX = player.getX();
+        double playerZ = player.getZ();
+
+        for (int orb = 0; orb < 4; orb++) {
+            double phase = orb * (Math.PI * 2.0 / 4.0);
+
+            // Draw the oldest trail dots first so the brighter head remains in front.
+            for (int k = 8; k >= 0; k--) {
+                double sampleTime = t - 0.05 * (k + 1);
+                double angle = 1.7 * sampleTime + phase;
+                double x = playerX + Math.cos(angle) * 0.95;
+                double y = feetY + 1.0 + 0.45 * Math.sin(1.3 * sampleTime + 1.7 * orb);
+                double z = playerZ + Math.sin(angle) * 0.95;
+                double size = 0.34 * (1.0 - k / 10.0);
+                float alpha = (float) (0.75 * (1.0 - k / 9.0));
+                int color = themeColor(now - 50_000_000L * (k + 1) + 15_000_000L * orb);
+                renderOrbGlow(out, matrix, camera, x, y, z, size, color, alpha);
+            }
+
+            double angle = 1.7 * t + phase;
+            double x = playerX + Math.cos(angle) * 0.95;
+            double y = feetY + 1.0 + 0.45 * Math.sin(1.3 * t + 1.7 * orb);
+            double z = playerZ + Math.sin(angle) * 0.95;
+            int color = themeColor(now + 15_000_000L * orb);
+            renderOrbGlow(out, matrix, camera, x, y, z, 0.5, color, 0.95f);
+            drawBillboardDisc(out, matrix, camera, x, y, z, 0.10, 0xFFFFFFFF, 1.0f);
+        }
+    }
+
+    private static void renderOrbGlow(VertexConsumer out, Matrix4fc matrix, Vec3 camera,
+                                      double x, double y, double z, double size,
+                                      int color, float alpha) {
+        double yaw = Math.atan2(camera.x - x, camera.z - z);
+        double horizontal = Math.max(0.0001, Math.hypot(camera.x - x, camera.z - z));
+        double pitch = -Math.atan2(camera.y - y, horizontal);
+        ReferenceModelPack.renderBillboard("soft_glow_dot", out, matrix,
+                x, y, z, size * 0.5, yaw, pitch, color, alpha);
+    }
+
+    private static void drawBillboardDisc(VertexConsumer out, Matrix4fc matrix, Vec3 camera,
+                                          double x, double y, double z, double radius,
+                                          int color, float alpha) {
+        Vec3 normal = camera.subtract(x, y, z).normalize();
+        Vec3 right = new Vec3(0.0, 1.0, 0.0).cross(normal);
+        if (right.lengthSqr() < 1.0e-8) right = new Vec3(0.0, 0.0, 1.0).cross(normal);
+        right = right.normalize();
+        Vec3 up = normal.cross(right).normalize();
+        for (int i = 0; i < 20; i++) {
+            double a0 = Math.PI * 2.0 * i / 20.0;
+            double a1 = Math.PI * 2.0 * (i + 1) / 20.0;
+            double x0 = x + right.x * Math.cos(a0) * radius + up.x * Math.sin(a0) * radius;
+            double y0 = y + right.y * Math.cos(a0) * radius + up.y * Math.sin(a0) * radius;
+            double z0 = z + right.z * Math.cos(a0) * radius + up.z * Math.sin(a0) * radius;
+            double x1 = x + right.x * Math.cos(a1) * radius + up.x * Math.sin(a1) * radius;
+            double y1 = y + right.y * Math.cos(a1) * radius + up.y * Math.sin(a1) * radius;
+            double z1 = z + right.z * Math.cos(a1) * radius + up.z * Math.sin(a1) * radius;
+            emitQuad(out, matrix, x, y, z, x0, y0, z0, x1, y1, z1, x, y, z, color, alpha);
+        }
     }
 
     private static void renderMagicCircle(VertexConsumer out, Matrix4fc matrix,
