@@ -220,10 +220,22 @@ public final class VisualFeatureSettings {
             case "HitSound" -> hitSoundStyle = (hitSoundStyle + 1) % 4;
             case "Trails" -> trailsStyle = (trailsStyle + 1) % 6;
             case "Jump Circles" -> jumpCirclesStyle = (jumpCirclesStyle + 1) % 5;
-            case "Ambient Particles", "Color Overlay" -> ambienceStyle = (ambienceStyle + 1) % 3;
+            case "Ambient Particles", "Color Overlay" -> ambienceStyle = (ambienceStyle + 1) % 4;
             case "China Hat" -> chinHatStyle = (chinHatStyle + 1) % 4;
             case "BlockHighLight" -> blockHighlightColor = (blockHighlightColor + 1) % 4;
             default -> -1;
+        };
+    }
+
+    /** Number of selectable styles shown by the right-click cycle toast. */
+    public static int styleCount(String feature) {
+        return switch (feature) {
+            case "Hit Particles" -> 13;
+            case "Trails" -> 6;
+            case "Jump Circles" -> 5;
+            case "China Hat", "Ambient Particles", "Color Overlay",
+                    "Hit Color", "HitSound", "BlockHighLight" -> 4;
+            default -> 0;
         };
     }
 
