@@ -427,6 +427,7 @@ public final class GiddykVisualsClient implements ClientModInitializer {
         String healthText = living == null ? "TARGET LOCKED"
                 : String.format(java.util.Locale.ROOT, "HP  %.1f / %.1f", hp, maxHp);
 
+        int themeColor = GiddykWorldEffects.themeColor(System.nanoTime());
         int panelWidth = Math.max(168, Math.min(246, client.font.width(name) + 72));
         int panelHeight = 42;
         int left = (client.getWindow().getGuiScaledWidth() - panelWidth) / 2;
@@ -439,8 +440,8 @@ public final class GiddykVisualsClient implements ClientModInitializer {
         graphics.fill(left + 3, top, right - 3, bottom, 0xD90A0D18);
         graphics.fill(left, top + 4, left + 3, bottom - 4, 0xD90A0D18);
         graphics.fill(right - 3, top + 4, right, bottom - 4, 0xD90A0D18);
-        graphics.fill(left + 3, top + 1, right - 3, top + 2, 0xFF9B6CFF);
-        graphics.fill(left + 3, bottom - 2, right - 3, bottom - 1, 0xFF4A9DFF);
+        graphics.fill(left + 3, top + 1, right - 3, top + 2, themeColor);
+        graphics.fill(left + 3, bottom - 2, right - 3, bottom - 1, GiddykWorldEffects.themeColor(System.nanoTime() + 2_000_000_000L));
 
         graphics.fill(left + 7, top + 8, left + 29, top + 30, 0xFF25243C);
         graphics.fill(left + 8, top + 9, left + 28, top + 10, 0xFF7764D9);
@@ -456,7 +457,7 @@ public final class GiddykVisualsClient implements ClientModInitializer {
         int filled = Math.round((barRight - barLeft) * healthRatio);
         if (filled > 0) {
             graphics.fill(barLeft, barY, barLeft + filled, barY + 5,
-                    healthRatio > 0.5f ? 0xFF8A65F6 : 0xFFE36A9B);
+                    healthRatio > 0.5f ? themeColor : 0xFFE36A9B);
             if (filled > 2) graphics.fill(barLeft, barY, barLeft + filled, barY + 1, 0xFFDED0FF);
         }
     }
@@ -472,6 +473,7 @@ public final class GiddykVisualsClient implements ClientModInitializer {
         }
 
         String label = "GIDDYK  •  " + fps + " FPS  •  " + pingText;
+        int themeColor = GiddykWorldEffects.themeColor(System.nanoTime());
         int width = client.font.width(label) + 35;
         int center = client.getWindow().getGuiScaledWidth() / 2;
         int left = center - width / 2;
@@ -479,8 +481,8 @@ public final class GiddykVisualsClient implements ClientModInitializer {
         graphics.fill(left + 4, top, left + width - 4, top + 19, 0xD90A0D18);
         graphics.fill(left, top + 4, left + 4, top + 15, 0xD90A0D18);
         graphics.fill(left + width - 4, top + 4, left + width, top + 15, 0xD90A0D18);
-        graphics.fill(left + 5, top + 1, left + width - 5, top + 2, 0xFF8A63F2);
-        graphics.fill(left + 7, top + 5, left + 19, top + 17, 0xFF6249BD);
+        graphics.fill(left + 5, top + 1, left + width - 5, top + 2, themeColor);
+        graphics.fill(left + 7, top + 5, left + 19, top + 17, themeColor);
         graphics.drawCenteredString(client.font, "G", left + 13, top + 7, 0xFFFFFFFF);
         graphics.drawString(client.font, label, left + 24, top + 6, 0xFFF1EDFF, false);
     }
