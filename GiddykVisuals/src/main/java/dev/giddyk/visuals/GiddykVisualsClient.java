@@ -43,6 +43,7 @@ public final class GiddykVisualsClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         VisualFeatureSettings.load();
+        ReferenceModelPack.initialize();
         GiddykParticleEffects.registerFactories();
         WorldRenderEvents.AFTER_ENTITIES.register(GiddykWorldEffects::render);
         LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {
