@@ -27,8 +27,8 @@ final class ChinHatObjMesh {
         int blue = argb & 0xFF;
         int alpha = (argb >>> 24) & 0xFF;
 
-        // The OBJ's brim spans 2 units. Ten model pixels per OBJ unit gives the intended
-        // ~20-pixel brim; the base sits just above the player's head.
+        // The mesh is normalized to -1..1; 6.5 model pixels gives the reference brim radius.
+        // The base sits just above the player's head.
         for (int i = 0; i < mesh.indices.length; i += 3) {
             // Y is inverted for Minecraft model space, so reverse winding to keep front faces visible.
             emit(mesh, mesh.indices[i], pose, buffer, red, green, blue, alpha);
