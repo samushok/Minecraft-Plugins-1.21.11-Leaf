@@ -10,10 +10,14 @@ import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
+import java.util.concurrent.atomic.AtomicInteger;
 
 public final class GiddykParticleEffects {
     private static final String[] PALETTES = {"cyan", "pink", "blue", "rainbow", "orange", "red", "violet", "white"};
     private static final ThreadLocal<SpawnData> SPAWN_CONTEXT = new ThreadLocal<>();
+    private static final AtomicInteger ACTIVE_PARTICLES = new AtomicInteger();
+    private static final AtomicInteger PARTICLE_GENERATION = new AtomicInteger();
+    private static final int MAX_ACTIVE_SOFT_STARS = 60;
     private static SimpleParticleType SOFT_STAR;
 
     private GiddykParticleEffects() {}
@@ -43,6 +47,15 @@ public final class GiddykParticleEffects {
             this.friction = friction;
             this.spin = spin;
         }
+    }
+
+    public static int activeParticleCount() {
+        return ACTIVE_PARTICLES.get();
+    }
+
+    public static void resetActiveParticles() {
+        PARTICLE_GENERATION.incrementAndGet();
+        ACTIVE_PARTICLES.set(0);
     }
 
     /** Runs from the main entrypoint, before registry freeze. */
@@ -92,6 +105,8 @@ public final class GiddykParticleEffects {
         private final float baseAlpha;
         private final float spinSpeed;
         private final boolean anchored;
+        private final int generation;
+        private boolean counted;
 
         private GiddykParticle(ClientLevel level,
                                double x, double y, double z,
@@ -100,6 +115,13 @@ public final class GiddykParticleEffects {
                                Shape shape, int palette, RandomSource random) {
             super(level, x, y, z, vx, vy, vz, sprite);
 
+            this.generation = PARTICLE_GENERATION.get();
+            if (ACTIVE_PARTICLES.incrementAndGet() > MAX_ACTIVE_SOFT_STARS) {
+                ACTIVE_PARTICLES.decrementAndGet();
+                this.remove();
+            } else {
+                this.counted = true;
+            }
             this.anchored = Math.abs(vx) + Math.abs(vy) + Math.abs(vz) < 0.0015;
             this.gravity = this.anchored ? 0.0f : shape.gravity;
             this.friction = this.anchored ? 1.0f : shape.friction;
@@ -118,6 +140,15 @@ public final class GiddykParticleEffects {
             float[] tint = paletteColor(palette, random);
             this.setColor(tint[0], tint[1], tint[2]);
             this.setAlpha(this.baseAlpha);
+        }
+
+        @Override
+        public void remove() {
+            super.remove();
+            if (this.counted) {
+                this.counted = false;
+                if (this.generation == PARTICLE_GENERATION.get()) ACTIVE_PARTICLES.decrementAndGet();
+            }
         }
 
         @Override

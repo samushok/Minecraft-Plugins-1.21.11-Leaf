@@ -96,6 +96,7 @@ public final class GiddykVisualsClient implements ClientModInitializer {
         if (client.player == null || client.level == null) {
             clearTargetEsp();
             clearKillBurstTarget();
+            GiddykParticleEffects.resetActiveParticles();
             GiddykWorldEffects.reset();
             wasOnGround = true;
             return;
@@ -107,6 +108,7 @@ public final class GiddykVisualsClient implements ClientModInitializer {
         if (worldChanged) {
             wasOnGround = player.onGround();
             clearKillBurstTarget();
+            GiddykParticleEffects.resetActiveParticles();
         }
 
         // Track landings even while a GUI is open. Otherwise the ground-state

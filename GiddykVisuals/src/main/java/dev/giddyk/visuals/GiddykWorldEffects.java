@@ -242,12 +242,13 @@ public final class GiddykWorldEffects {
         renderLandingRings(quads, matrix, now);
         if (hasMagicCircle) renderMagicCircle(quads, matrix, client.player, now);
         if (hasOrbs) renderOrbs(quads, matrix, client.player, camera, now);
-        if (hasReferenceBursts) renderReferenceHitBursts(quads, matrix, camera, now);
-        int hitStarCount = activeReferenceHitStarCount(now);
+        int meshStarBudget = Math.max(0, 60 - GiddykParticleEffects.activeParticleCount());
+        int hitStarCount = hasReferenceBursts
+                ? renderReferenceHitBursts(quads, matrix, camera, now, meshStarBudget) : 0;
         int killStarCount = hasKillBursts
-                ? renderKillBursts(quads, matrix, camera, now, Math.max(0, 60 - hitStarCount)) : 0;
+                ? renderKillBursts(quads, matrix, camera, now, Math.max(0, meshStarBudget - hitStarCount)) : 0;
         if (hasHelix) renderHelix(quads, matrix, client.player, camera, now,
-                Math.max(0, 60 - hitStarCount - killStarCount));
+                Math.max(0, meshStarBudget - hitStarCount - killStarCount));
         if (entityEsp) renderUniversalEsp(client, quads, matrix, now);
         if (hasSelected) renderSelectedTarget(quads, matrix, client, selected, entityEsp, now);
         if (blockGlow) renderBlockHighlight(quads, blockFillQuads, matrix, now);
@@ -255,16 +256,6 @@ public final class GiddykWorldEffects {
         matrices.popPose();
     }
 
-    private static int activeReferenceHitStarCount(long now) {
-        int total = 0;
-        for (ReferenceHitBurst burst : REFERENCE_HIT_BURSTS) {
-            double elapsed = Math.max(0.0, (now - burst.createdAt) / 1_000_000_000.0);
-            double life = burst.critical ? 0.9 : 0.7;
-            if (elapsed <= life) total += burst.stars.length;
-            if (burst.critical && elapsed < 0.25) total++;
-        }
-        return total;
-    }
 
     private static void renderHelix(VertexConsumer out, Matrix4fc matrix, Player player,
                                     Vec3 camera, long now, int starBudget) {
@@ -560,8 +551,9 @@ public final class GiddykWorldEffects {
         }
     }
 
-    private static void renderReferenceHitBursts(VertexConsumer out, Matrix4fc matrix,
-                                                  Vec3 camera, long now) {
+    private static int renderReferenceHitBursts(VertexConsumer out, Matrix4fc matrix,
+                                                  Vec3 camera, long now, int starBudget) {
+        int renderedStars = 0;
         for (ReferenceHitBurst burst : REFERENCE_HIT_BURSTS) {
             double elapsed = Math.max(0.0, (now - burst.createdAt) / 1_000_000_000.0);
             double life = burst.critical ? 0.9 : 0.7;
@@ -570,7 +562,24 @@ public final class GiddykWorldEffects {
             double k = elapsed / life;
             int theme = themeColor(now);
             int color = burst.critical ? mix(theme, 0xFFFF4DD9, 0.60f) : theme;
+
+            // Count the critical flash as one soft star and keep it inside the shared budget.
+            if (burst.critical && elapsed < 0.25 && starBudget > 0) {
+                double flashProgress = elapsed / 0.25;
+                double flashSize = 1.2 * (1.0 - flashProgress) + 0.05;
+                float flashAlpha = (float) (1.0 - flashProgress * flashProgress);
+                double yaw = Math.atan2(camera.x - burst.x, camera.z - burst.z);
+                double horizontal = Math.max(0.0001, Math.hypot(camera.x - burst.x, camera.z - burst.z));
+                double pitch = -Math.atan2(camera.y - burst.y, horizontal);
+                ReferenceModelPack.renderBillboard("snowflake_particle", out, matrix,
+                        burst.x, burst.y, burst.z, flashSize * 0.5, yaw, pitch,
+                        4.0 * elapsed, color, flashAlpha);
+                starBudget--;
+                renderedStars++;
+            }
+
             for (HitStar star : burst.stars) {
+                if (starBudget <= 0) break;
                 double travel = star.speed * (1.0 - Math.exp(-3.0 * elapsed)) / 3.0;
                 double x = burst.x + star.dx * travel;
                 double y = burst.y + star.dy * travel - 0.5 * elapsed * elapsed;
@@ -585,21 +594,11 @@ public final class GiddykWorldEffects {
                 double pitch = -Math.atan2(camera.y - y, horizontal);
                 ReferenceModelPack.renderBillboard("snowflake_particle", out, matrix,
                         x, y, z, size * 0.5, yaw, pitch, star.spin * elapsed, color, alpha);
-            }
-
-            // Critical hits receive one short-lived central flash, never a shockwave ring.
-            if (burst.critical && elapsed < 0.25) {
-                double flashProgress = elapsed / 0.25;
-                double flashSize = 1.2 * (1.0 - flashProgress) + 0.05;
-                float flashAlpha = (float) (1.0 - flashProgress * flashProgress);
-                double yaw = Math.atan2(camera.x - burst.x, camera.z - burst.z);
-                double horizontal = Math.max(0.0001, Math.hypot(camera.x - burst.x, camera.z - burst.z));
-                double pitch = -Math.atan2(camera.y - burst.y, horizontal);
-                ReferenceModelPack.renderBillboard("snowflake_particle", out, matrix,
-                        burst.x, burst.y, burst.z, flashSize * 0.5, yaw, pitch,
-                        4.0 * elapsed, color, flashAlpha);
+                starBudget--;
+                renderedStars++;
             }
         }
+        return renderedStars;
     }
 
     private static int renderKillBursts(VertexConsumer out, Matrix4fc matrix,
