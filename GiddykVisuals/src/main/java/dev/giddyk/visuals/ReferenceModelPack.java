@@ -38,6 +38,24 @@ final class ReferenceModelPack {
                           double centerX, double centerY, double centerZ,
                           double scaleX, double scaleY, double scaleZ,
                           double yaw, double tiltZ, int color, float alpha) {
+        return render(objectName, out, matrix, centerX, centerY, centerZ,
+                scaleX, scaleY, scaleZ, yaw, tiltZ, 0.0, color, alpha);
+    }
+
+    /** Render a flat OBJ sprite as a camera-facing billboard. */
+    static boolean renderBillboard(String objectName, VertexConsumer out, Matrix4fc matrix,
+                                   double centerX, double centerY, double centerZ,
+                                   double scale, double yaw, double pitch,
+                                   int color, float alpha) {
+        return render(objectName, out, matrix, centerX, centerY, centerZ,
+                scale, scale, scale, yaw, 0.0, pitch, color, alpha);
+    }
+
+    private static boolean render(String objectName, VertexConsumer out, Matrix4fc matrix,
+                                  double centerX, double centerY, double centerZ,
+                                  double scaleX, double scaleY, double scaleZ,
+                                  double yaw, double tiltZ, double pitch,
+                                  int color, float alpha) {
         Mesh mesh = MESHES.get(objectName);
         if (mesh == null || mesh.parts.isEmpty()) return false;
 
@@ -52,7 +70,7 @@ final class ReferenceModelPack {
             float[] triangles = part.triangles;
             for (int i = 0; i + 8 < triangles.length; i += 9) {
                 float[] p0 = transform(triangles, i, centerX, centerY, centerZ,
-                        scaleX, scaleY, scaleZ, cy, sy, cz, sz);
+                        scaleX, scaleY, scaleZ, cy, sy, cz, sz, pitch);
                 float[] p1 = transform(triangles, i + 3, centerX, centerY, centerZ,
                         scaleX, scaleY, scaleZ, cy, sy, cz, sz);
                 float[] p2 = transform(triangles, i + 6, centerX, centerY, centerZ,
@@ -77,7 +95,7 @@ final class ReferenceModelPack {
     private static float[] transform(float[] source, int offset,
                                      double centerX, double centerY, double centerZ,
                                      double scaleX, double scaleY, double scaleZ,
-                                     double cy, double sy, double cz, double sz) {
+                                     double cy, double sy, double cz, double sz, double pitch) {
         double x = source[offset] * scaleX;
         double y = source[offset + 1] * scaleY;
         double z = source[offset + 2] * scaleZ;
@@ -85,11 +103,14 @@ final class ReferenceModelPack {
         // Lean the shard around its local Z axis, then orbit it around the target on Y.
         double tiltedX = x * cz - y * sz;
         double tiltedY = x * sz + y * cz;
-        double worldX = tiltedX * cy + z * sy;
-        double worldZ = -tiltedX * sy + z * cy;
+        double cp = Math.cos(pitch), sp = Math.sin(pitch);
+        double pitchedY = tiltedY * cp - z * sp;
+        double pitchedZ = tiltedY * sp + z * cp;
+        double worldX = tiltedX * cy + pitchedZ * sy;
+        double worldZ = -tiltedX * sy + pitchedZ * cy;
         return new float[]{
                 (float) (centerX + worldX),
-                (float) (centerY + tiltedY),
+                (float) (centerY + pitchedY),
                 (float) (centerZ + worldZ)
         };
     }
