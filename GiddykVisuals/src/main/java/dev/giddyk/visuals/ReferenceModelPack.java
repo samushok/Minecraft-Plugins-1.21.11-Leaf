@@ -50,8 +50,17 @@ final class ReferenceModelPack {
                                    double centerX, double centerY, double centerZ,
                                    double scale, double yaw, double pitch,
                                    int color, float alpha) {
+        return renderBillboard(objectName, out, matrix, centerX, centerY, centerZ,
+                scale, yaw, pitch, 0.0, color, alpha);
+    }
+
+    /** Render a camera-facing billboard with an additional spin in its own plane. */
+    static boolean renderBillboard(String objectName, VertexConsumer out, Matrix4fc matrix,
+                                   double centerX, double centerY, double centerZ,
+                                   double scale, double yaw, double pitch, double rotation,
+                                   int color, float alpha) {
         return render(objectName, out, matrix, centerX, centerY, centerZ,
-                scale, scale, scale, yaw, 0.0, pitch, color, alpha);
+                scale, scale, scale, yaw, rotation, pitch, color, alpha);
     }
 
     private static boolean render(String objectName, VertexConsumer out, Matrix4fc matrix,

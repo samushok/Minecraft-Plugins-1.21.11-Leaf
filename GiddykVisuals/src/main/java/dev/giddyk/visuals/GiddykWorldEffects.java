@@ -15,6 +15,7 @@ import org.joml.Matrix4fc;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.Random;
 
 /**
  * World-space effects: a fading motion ribbon, grounded jump rings,
@@ -371,31 +372,42 @@ public final class GiddykWorldEffects {
 
     private static void renderReferenceHitBursts(VertexConsumer out, Matrix4fc matrix,
                                                   Vec3 camera, long now) {
-        final long lifetime = 900_000_000L;
         for (ReferenceHitBurst burst : REFERENCE_HIT_BURSTS) {
-            double progress = Math.max(0.0, Math.min(1.0,
-                    (now - burst.createdAt) / (double) lifetime));
-            double remain = 1.0 - progress;
-            float alpha = (float) (remain * remain * Math.min(1.0, progress * 8.0));
-            if (alpha <= 0.01f) continue;
+            double elapsed = Math.max(0.0, (now - burst.createdAt) / 1_000_000_000.0);
+            double life = burst.critical ? 0.9 : 0.7;
+            if (elapsed > life) continue;
 
-            // The updated pack specifies one particle type only: five camera-facing snowflakes.
-            for (int i = 0; i < 5; i++) {
-                double angle = i * (Math.PI * 2.0 / 5.0)
-                        + ((burst.seed >>> 8) & 1023) / 1023.0 * Math.PI * 2.0
-                        + progress * (burst.critical ? 1.8 : 0.9);
-                double radial = 0.12 + progress * (burst.critical ? 0.72 : 0.48);
-                double x = burst.x + Math.cos(angle) * radial;
-                double y = burst.y + 0.08 + Math.sin(i * 1.7 + progress * 3.0) * 0.045
-                        - progress * (burst.critical ? 0.04 : 0.10);
-                double z = burst.z + Math.sin(angle) * radial;
+            double k = elapsed / life;
+            int theme = themeColor(now);
+            int color = burst.critical ? mix(theme, 0xFFFF4DD9, 0.60f) : theme;
+            for (HitStar star : burst.stars) {
+                double travel = star.speed * (1.0 - Math.exp(-3.0 * elapsed)) / 3.0;
+                double x = burst.x + star.dx * travel;
+                double y = burst.y + star.dy * travel - 0.5 * elapsed * elapsed;
+                double z = burst.z + star.dz * travel;
+                double size = star.size * (1.0 - 0.7 * k)
+                        * (0.85 + 0.15 * Math.sin(30.0 * elapsed + star.spin));
+                float alpha = (float) ((1.0 - k * k) * 0.88);
+                if (alpha <= 0.01f || size <= 0.0) continue;
+
                 double yaw = Math.atan2(camera.x - x, camera.z - z);
                 double horizontal = Math.max(0.0001, Math.hypot(camera.x - x, camera.z - z));
                 double pitch = -Math.atan2(camera.y - y, horizontal);
-                double size = (burst.critical ? 0.19 : 0.15) * (1.0 - progress * 0.18);
-                int color = burst.critical ? 0xFFFFFFFF : mix(0xFFE8F5FF, themeColor(now), 0.32f);
                 ReferenceModelPack.renderBillboard("snowflake_particle", out, matrix,
-                        x, y, z, size, yaw, pitch, color, alpha * 0.88f);
+                        x, y, z, size * 0.5, yaw, pitch, star.spin * elapsed, color, alpha);
+            }
+
+            // Critical hits receive one short-lived central flash, never a shockwave ring.
+            if (burst.critical && elapsed < 0.25) {
+                double flashProgress = elapsed / 0.25;
+                double flashSize = 1.2 * (1.0 - flashProgress) + 0.05;
+                float flashAlpha = (float) (1.0 - flashProgress * flashProgress);
+                double yaw = Math.atan2(camera.x - burst.x, camera.z - burst.z);
+                double horizontal = Math.max(0.0001, Math.hypot(camera.x - burst.x, camera.z - burst.z));
+                double pitch = -Math.atan2(camera.y - burst.y, horizontal);
+                ReferenceModelPack.renderBillboard("snowflake_particle", out, matrix,
+                        burst.x, burst.y, burst.z, flashSize * 0.5, yaw, pitch,
+                        4.0 * elapsed, color, flashAlpha);
             }
         }
     }
@@ -748,8 +760,34 @@ public final class GiddykWorldEffects {
         private final double x, y, z;
         private final long createdAt, seed;
         private final boolean critical;
+        private final HitStar[] stars;
+
         private ReferenceHitBurst(double x, double y, double z, long createdAt, long seed, boolean critical) {
-            this.x=x; this.y=y; this.z=z; this.createdAt=createdAt; this.seed=seed; this.critical=critical;
+            this.x = x;
+            this.y = y;
+            this.z = z;
+            this.createdAt = createdAt;
+            this.seed = seed;
+            this.critical = critical;
+            Random random = new Random(seed);
+            int count = critical ? 12 : 6;
+            this.stars = new HitStar[count];
+            for (int i = 0; i < count; i++) {
+                // Uniform random direction on a sphere.
+                double vertical = random.nextDouble() * 2.0 - 1.0;
+                double azimuth = random.nextDouble() * Math.PI * 2.0;
+                double horizontal = Math.sqrt(Math.max(0.0, 1.0 - vertical * vertical));
+                double speed = critical ? 2.0 + random.nextDouble() * 1.4
+                        : 1.4 + random.nextDouble();
+                double size = critical ? 0.24 + random.nextDouble() * 0.26
+                        : 0.14 + random.nextDouble() * 0.16;
+                double spin = (random.nextDouble() - 0.5) * 6.0;
+                stars[i] = new HitStar(
+                        Math.cos(azimuth) * horizontal, vertical, Math.sin(azimuth) * horizontal,
+                        speed, size, spin);
+            }
         }
     }
+
+    private record HitStar(double dx, double dy, double dz, double speed, double size, double spin) {}
 }

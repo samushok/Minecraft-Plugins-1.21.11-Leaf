@@ -25,11 +25,5 @@ public final class GiddykCapeLayer extends RenderLayer<AvatarRenderState, Player
     @Override
     public void submit(PoseStack poseStack, SubmitNodeCollector collector, int light,
                        AvatarRenderState state, float limbAngle, float limbDistance) {
-        var localPlayer = Minecraft.getInstance().player;
-        if (!VisualFeatureSettings.cape || localPlayer == null || state.id != localPlayer.getId()
-                || state.isInvisibleToPlayer || state.isSpectator) return;
-        cape.setupAnim(state);
-        coloredCutoutModelCopyLayerRender(cape, CAPE_TEXTURE, poseStack, collector, light, state,
-                0xFFFFFFFF, OverlayTexture.NO_OVERLAY);
-    }
-}
+        // Disabled in the reference v1.0.10 task pack; keep the layer registered for compatibility.
+    }}

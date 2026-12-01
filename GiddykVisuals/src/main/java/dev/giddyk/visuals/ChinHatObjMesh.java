@@ -13,6 +13,7 @@ import java.util.zip.GZIPInputStream;
 
 /** Loads the supplied OBJ as a compact triangle mesh and submits it through Minecraft's deferred renderer. */
 final class ChinHatObjMesh {
+    private static final float HAT_SCALE = 6.5F; // OBJ coordinates are normalized to -1..1.
     private static final Mesh MESH = load();
 
     private ChinHatObjMesh() {}
@@ -39,9 +40,9 @@ final class ChinHatObjMesh {
     private static void emit(Mesh mesh, int index, PoseStack.Pose pose, VertexConsumer buffer,
                              int red, int green, int blue, int alpha) {
         int p = index * 3;
-        float x = mesh.positions[p] * 10.0F;
-        float y = -mesh.positions[p + 1] * 10.0F - 8.5F;
-        float z = mesh.positions[p + 2] * 10.0F;
+        float x = mesh.positions[p] * HAT_SCALE;
+        float y = -mesh.positions[p + 1] * HAT_SCALE - 8.5F;
+        float z = mesh.positions[p + 2] * HAT_SCALE;
         float nx = mesh.normals[p];
         float ny = -mesh.normals[p + 1];
         float nz = mesh.normals[p + 2];

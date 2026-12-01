@@ -87,7 +87,7 @@ public final class VisualFeatureSettings {
         ambience = bool(p, "ambience");
         jumpCircles = bool(p, "jumpCircles");
         chinHat = bool(p, "chinHat");
-        cape = bool(p, "cape");
+        cape = false;
         targeting = bool(p, "targeting");
         watermark = bool(p, "watermark", true);
         particlesStyle = style(p, "particlesStyle", 13);
