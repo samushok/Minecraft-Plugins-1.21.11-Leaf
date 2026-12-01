@@ -286,6 +286,7 @@ public final class GiddykWorldEffects {
             double ease = 1.0 - Math.pow(1.0 - progress, 2.0);
             double radius = scale * (0.30 + 1.20 * ease);
             float alpha = 0.94f * fade;
+            int animatedColor = mix(ring.color, themeColor(now), 0.72f);
             double y = ring.y + 0.002; // Ground-locked: never rises with the star accents.
 
             // A restrained soft contact shadow stays directly below the player on landing.
@@ -300,11 +301,11 @@ public final class GiddykWorldEffects {
             if (glow > 0.0f) {
                 ReferenceModelPack.render("jump_circle_glow", out, matrix,
                         ring.x, y, ring.z, radius, radius, radius,
-                        0.0, 0.0, ring.color, alpha * glow * 0.46f);
+                        0.0, 0.0, animatedColor, alpha * glow * 0.46f);
             }
             ReferenceModelPack.render("jump_circle_core", out, matrix,
                     ring.x, y + 0.0012, ring.z, radius, radius, radius,
-                    0.0, 0.0, ring.color, alpha * 0.96f);
+                    0.0, 0.0, animatedColor, alpha * 0.96f);
 
             if (VisualFeatureSettings.jumpCircleInnerRing) {
                 drawFlatRing(out, matrix, ring.x, y + 0.0024, ring.z,
@@ -320,19 +321,19 @@ public final class GiddykWorldEffects {
                         double startAngle = rotation + i * Math.PI * 0.5;
                         drawRingArc(out, matrix, ring.x, y + 0.0036, ring.z,
                                 radius * 1.13, thickness * 0.56,
-                                startAngle, Math.PI * 0.19, ring.color, alpha * glow * 0.72f);
+                                startAngle, Math.PI * 0.19, animatedColor, alpha * glow * 0.72f);
                     }
                 }
                 case 1 -> { // Double halo: one quiet outer ring and a bright inner core.
                     drawFlatRing(out, matrix, ring.x, y + 0.0032, ring.z,
-                            radius * 1.22, thickness * 0.55, ring.color, alpha * glow * 0.55f);
+                            radius * 1.22, thickness * 0.55, animatedColor, alpha * glow * 0.55f);
                 }
                 case 2 -> { // Orbit: six separated arcs move slowly around the landing point.
                     for (int i = 0; i < 6; i++) {
                         drawRingArc(out, matrix, ring.x, y + 0.0034, ring.z,
                                 radius * 1.16, thickness * 0.62,
                                 rotation + i * Math.PI / 3.0, Math.PI * 0.17,
-                                ring.color, alpha * glow * 0.76f);
+                                animatedColor, alpha * glow * 0.76f);
                     }
                 }
                 case 3 -> { // Pulse: a second ring expands and fades as the main ring settles.
@@ -361,7 +362,7 @@ public final class GiddykWorldEffects {
                     float twinkle = 0.76f + 0.24f * (float) Math.sin(now / 105_000_000.0 + i * 1.9);
                     float starAlpha = alpha * twinkle * (i % 4 == 0 ? 1.0f : 0.86f);
                     drawGroundStar(out, matrix, sx, y + 0.004 + bob, sz,
-                            size, angle * 0.12 + rotation * 0.18, i % 4 == 0 ? 0xFFFFFFFF : ring.color,
+                            size, angle * 0.12 + rotation * 0.18, i % 4 == 0 ? 0xFFFFFFFF : animatedColor,
                             starAlpha);
                 }
             }
@@ -419,7 +420,7 @@ public final class GiddykWorldEffects {
         // Target effects are also line-of-sight limited, so the feature remains visual-only.
         if (!client.player.hasLineOfSight(target)) return;
         int palette = Math.floorMod(VisualFeatureSettings.targetEspColor, 4);
-        int color = espColor(palette, target.getId(), now);
+        int color = mix(espColor(palette, target.getId(), now), themeColor(now), 0.68f);
         if (VisualFeatureSettings.targeting && VisualFeatureSettings.targetEspShowBox && !universalEsp) {
             drawEntityBox(out, matrix, target.getBoundingBox(), color);
         }
@@ -519,7 +520,7 @@ public final class GiddykWorldEffects {
             default -> 0xFF55E8E8;
         };
         float phase = (float) (now / 3_000_000_000.0);
-        int color = mix(baseColor, hsv((phase * 0.22f + 0.53f) % 1.0f), 0.20f);
+        int color = mix(baseColor, themeColor(now), 0.58f);
 
         double centerX = (b.minX + b.maxX) * 0.5;
         double centerY = (b.minY + b.maxY) * 0.5;
@@ -707,6 +708,20 @@ public final class GiddykWorldEffects {
             case 4 -> mix(0xFFFF3D79,0xFFFFD2E1,0.14f+0.42f*progress+0.08f*(0.5f+0.5f*(float)Math.sin(now/145_000_000.0)));
             default -> mix(0xFF6B96FF,0xFFFB78D6,progress);
         };
+    }
+
+    /** Shared blue -> violet -> pink -> blue reference palette, one full cycle per 12 seconds. */
+    public static int themeColor(long now) {
+        double phase = (now % 12_000_000_000L) / 12_000_000_000.0;
+        float hue;
+        if (phase < 1.0 / 3.0) {
+            hue = (float) (0.60 + phase * 3.0 * (0.75 - 0.60));
+        } else if (phase < 2.0 / 3.0) {
+            hue = (float) (0.75 + (phase - 1.0 / 3.0) * 3.0 * (0.91 - 0.75));
+        } else {
+            hue = (float) (0.91 + (phase - 2.0 / 3.0) * 3.0 * (1.60 - 0.91));
+        }
+        return hsv(hue);
     }
 
     private static int hsv(float hue) {
