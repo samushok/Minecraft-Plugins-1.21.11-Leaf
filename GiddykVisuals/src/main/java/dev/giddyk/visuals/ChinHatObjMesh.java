@@ -13,7 +13,7 @@ import java.util.zip.GZIPInputStream;
 
 /** Loads the supplied OBJ as a compact triangle mesh and submits it through Minecraft's deferred renderer. */
 final class ChinHatObjMesh {
-    private static final float HAT_SCALE = 6.5F / 16.0F; // Convert OBJ model pixels to entity-local blocks.
+    private static final float HAT_SCALE = 6.5F; // OBJ positions are normalized; scale in model pixels.
     private static final Mesh MESH = load();
 
     private ChinHatObjMesh() {}
@@ -41,7 +41,7 @@ final class ChinHatObjMesh {
                              int red, int green, int blue, int alpha) {
         int p = index * 3;
         float x = mesh.positions[p] * HAT_SCALE;
-        float y = -mesh.positions[p + 1] * HAT_SCALE - 8.5F / 16.0F;
+        float y = -mesh.positions[p + 1] * HAT_SCALE - 8.5F;
         float z = mesh.positions[p + 2] * HAT_SCALE;
         float nx = mesh.normals[p];
         float ny = -mesh.normals[p + 1];
