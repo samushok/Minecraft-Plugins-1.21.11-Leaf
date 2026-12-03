@@ -96,7 +96,7 @@ public final class VisualFeatureSettings {
         cape = false;
         targeting = bool(p, "targeting");
         watermark = bool(p, "watermark", true);
-        particlesStyle = style(p, "particlesStyle", 13);
+        particlesStyle = style(p, "particlesStyle", 10);
         trailsStyle = style(p, "trailsStyle", 6);
         ambienceStyle = style(p, "ambienceStyle", 4);
         ambienceOpacity = integer(p, "ambienceOpacity", 35, 0, 80);
@@ -126,7 +126,7 @@ public final class VisualFeatureSettings {
         criticalParticleLifetimeScale = decimal(p, "criticalParticleLifetimeScale", 1.15, 0.5, 2.5);
         hitParticleSpread = decimal(p, "hitParticleSpread", 1.10, 0.25, 3.0);
         criticalParticleSpread = decimal(p, "criticalParticleSpread", 1.40, 0.25, 3.0);
-        criticalParticleStyle = style(p, "criticalParticleStyle", 13);
+        criticalParticleStyle = style(p, "criticalParticleStyle", 10);
         criticalParticleColor = style(p, "criticalParticleColor", 8);
         if (!p.containsKey("criticalParticleColor")) criticalParticleColor = 1;
         targetAuraEnabled = bool(p, "targetAuraEnabled", true);
@@ -234,7 +234,7 @@ public final class VisualFeatureSettings {
     }
     public static int cycleStyle(String feature) {
         return switch (feature) {
-            case "Hit Effects", "Hit Particles" -> particlesStyle = (particlesStyle + 1) % 13;
+            case "Hit Effects", "Hit Particles" -> particlesStyle = (particlesStyle + 1) % 10;
             case "Hit Sound", "HitSound" -> hitSoundStyle = (hitSoundStyle + 1) % 4;
             case "Trails" -> trailsStyle = (trailsStyle + 1) % 6;
             case "Jump Circles" -> jumpCirclesStyle = (jumpCirclesStyle + 1) % 5;
@@ -248,7 +248,7 @@ public final class VisualFeatureSettings {
     /** Number of selectable styles shown by the right-click cycle toast. */
     public static int styleCount(String feature) {
         return switch (feature) {
-            case "Hit Effects", "Hit Particles" -> 13;
+            case "Hit Effects", "Hit Particles" -> 10;
             case "Trails" -> 6;
             case "Jump Circles" -> 5;
             case "China Hat", "Ambient Particles", "Color Overlay",
