@@ -1,0 +1,14 @@
+{
+  "textures": [
+    "giddyk_visuals:hit/shard",
+    "giddyk_visuals:hit/star",
+    "giddyk_visuals:hit/spark",
+    "giddyk_visuals:hit/ring",
+    "giddyk_visuals:hit/glyph",
+    "giddyk_visuals:hit/diamond",
+    "giddyk_visuals:hit/cross",
+    "giddyk_visuals:hit/pixel",
+    "giddyk_visuals:hit/prism",
+    "giddyk_visuals:hit/flare"
+  ]
+}
