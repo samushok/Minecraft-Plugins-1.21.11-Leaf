@@ -28,7 +28,7 @@ public final class GiddykParticleEffects {
         SHARD(0.155f, 16, 0.010f, 0.91f, 0.20f),
         STAR(0.180f, 18, 0.004f, 0.93f, 0.24f),
         SPARK(0.165f, 13, 0.001f, 0.88f, 0.30f),
-        RING(0.245f, 16, 0.000f, 0.91f, 0.07f),
+        RING(0.285f, 24, 0.000f, 0.91f, 0.00f),
         GLYPH(0.145f, 19, 0.006f, 0.94f, 0.17f),
         DIAMOND(0.205f, 17, 0.003f, 0.92f, 0.16f),
         CROSS(0.195f, 15, 0.002f, 0.90f, 0.26f),
@@ -263,7 +263,8 @@ public final class GiddykParticleEffects {
             this.gravity = this.anchored || shape == Shape.GLYPH ? 0.0f : shape.gravity;
             this.friction = this.anchored ? 1.0f : shape.friction;
             this.hasPhysics = false;
-            int rawLifetime = this.anchored ? 7 + random.nextInt(3) : shape.lifetime + random.nextInt(6);
+            int rawLifetime = shape == Shape.RING ? 22 + random.nextInt(5)
+                    : this.anchored ? 7 + random.nextInt(3) : shape.lifetime + random.nextInt(6);
             this.lifetime = Math.max(4, Math.round(rawLifetime * profileLifetimeScale));
 
             this.baseSize = shape.size * (0.82f + random.nextFloat() * 0.42f)
