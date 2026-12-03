@@ -119,7 +119,7 @@ public final class VisualFeatureSettings {
         criticalParticleCount = integer(p, "criticalParticleCount", 44, 8, 60);
         hitParticleSpeed = decimal(p, "hitParticleSpeed", 1.0, 0.25, 3.0);
         criticalParticleSpeed = decimal(p, "criticalParticleSpeed", 1.25, 0.25, 3.0);
-        hitParticleColor = style(p, "hitParticleColor", 4);
+        hitParticleColor = style(p, "hitParticleColor", 8);
         particleScale = decimal(p, "particleScale", 1.20, 0.5, 2.5);
         criticalParticleScale = decimal(p, "criticalParticleScale", 1.45, 0.5, 2.5);
         particleLifetimeScale = decimal(p, "particleLifetimeScale", 1.0, 0.5, 2.5);
@@ -127,7 +127,7 @@ public final class VisualFeatureSettings {
         hitParticleSpread = decimal(p, "hitParticleSpread", 1.10, 0.25, 3.0);
         criticalParticleSpread = decimal(p, "criticalParticleSpread", 1.40, 0.25, 3.0);
         criticalParticleStyle = style(p, "criticalParticleStyle", 13);
-        criticalParticleColor = style(p, "criticalParticleColor", 4);
+        criticalParticleColor = style(p, "criticalParticleColor", 8);
         if (!p.containsKey("criticalParticleColor")) criticalParticleColor = 1;
         targetAuraEnabled = bool(p, "targetAuraEnabled", true);
         targetAuraDensity = integer(p, "targetAuraDensity", 14, 6, 32);
