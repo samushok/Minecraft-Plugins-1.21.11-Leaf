@@ -158,13 +158,14 @@ public final class GiddykParticleEffects {
             double azimuth = random.nextDouble() * Math.PI * 2.0;
             double horizontal = Math.sqrt(Math.max(0.0, 1.0 - vertical * vertical));
             double speed = (0.060 + random.nextDouble() * 0.075) * spread * speedScale;
+            float particleSizeScale = sizeScale;
             double vx, vy, vz;
             double x = centerX, y = centerY, z = centerZ;
 
             switch (burstShape) {
                 case RING -> {
                     vx = 0.0; vy = 0.0; vz = 0.0;
-                    sizeScale *= 0.82f + i * 0.24f;
+                    particleSizeScale *= 0.82f + i * 0.24f;
                 }
                 case GLYPH -> {
                     double radius = 0.10 + random.nextDouble() * 0.10;
@@ -211,10 +212,8 @@ public final class GiddykParticleEffects {
                 z += Math.sin(angle) * 0.055;
             }
             spawnConfigured(level, burstShape, palette, x, y, z, vx, vy, vz,
-                    sizeScale, lifetimeScale);
+                    particleSizeScale, lifetimeScale);
         }
-    }
-
     }
 
     private static int paletteIndex(int color) {
