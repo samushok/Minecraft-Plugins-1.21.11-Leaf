@@ -20,7 +20,7 @@ public final class GiddykParticleEffects {
     private static final AtomicInteger ACTIVE_PARTICLES = new AtomicInteger();
     private static final AtomicInteger PARTICLE_GENERATION = new AtomicInteger();
     private static final int MAX_ACTIVE_SOFT_STARS = 60;
-    private static SimpleParticleType SOFT_STAR;
+    private static SimpleParticleType[] PARTICLE_TYPES;
 
     private GiddykParticleEffects() {}
 
@@ -62,32 +62,34 @@ public final class GiddykParticleEffects {
 
     /** Runs from the main entrypoint, before registry freeze. */
     public static void registerTypes() {
-        if (SOFT_STAR == null) {
-            SOFT_STAR = Registry.register(
-                    BuiltInRegistries.PARTICLE_TYPE,
-                    Identifier.fromNamespaceAndPath(GiddykVisualsClient.MOD_ID, "giddyk_soft_star"),
-                    FabricParticleTypes.simple()
-            );
+        if (PARTICLE_TYPES != null) return;
+        PARTICLE_TYPES = new SimpleParticleType[Shape.values().length];
+        for (Shape shape : Shape.values()) {
+            String id = "giddyk_hit_" + shape.name().toLowerCase(java.util.Locale.ROOT);
+            PARTICLE_TYPES[shape.ordinal()] = Registry.register(BuiltInRegistries.PARTICLE_TYPE,
+                    Identifier.fromNamespaceAndPath(GiddykVisualsClient.MOD_ID, id), FabricParticleTypes.simple());
         }
     }
 
     /** One atlas-backed factory; each spawn supplies its own motion preset and RGB palette. */
     public static void registerFactories() {
-        ParticleFactoryRegistry.getInstance().register(SOFT_STAR, sprites ->
-                (options, level, x, y, z, vx, vy, vz, random) -> {
-                    SpawnData data = SPAWN_CONTEXT.get();
-                    Shape shape = data == null ? Shape.STAR : data.shape();
-                    int palette = data == null ? PALETTES.length - 1 : data.palette();
-                    return new GiddykParticle(level, x, y, z, vx, vy, vz,
-                            sprites.get(random), shape, palette, random);
-                });
-        GiddykVisualsClient.LOGGER.info("Registered one custom Giddyk soft-star particle type.");
+        if (PARTICLE_TYPES == null) throw new IllegalStateException("Register particle types first.");
+        for (Shape shape : Shape.values()) {
+            ParticleFactoryRegistry.getInstance().register(PARTICLE_TYPES[shape.ordinal()], sprites ->
+                    (options, level, x, y, z, vx, vy, vz, random) -> {
+                        SpawnData data = SPAWN_CONTEXT.get();
+                        int palette = data == null ? PALETTES.length - 1 : data.palette();
+                        return new GiddykParticle(level, x, y, z, vx, vy, vz,
+                                sprites.get(random), shape, palette, random);
+                    });
+        }
+        GiddykVisualsClient.LOGGER.info("Registered ten distinct Giddyk hit-particle textures.");
     }
 
     public static void spawn(ClientLevel level, Shape shape, int palette,
                              double x, double y, double z,
                              double vx, double vy, double vz) {
-        if (level == null || SOFT_STAR == null) return;
+        if (level == null || PARTICLE_TYPES == null) return;
         spawnConfigured(level, shape, palette, x, y, z, vx, vy, vz, 1.0f, 1.0f);
     }
 
@@ -95,14 +97,14 @@ public final class GiddykParticleEffects {
                                         double x, double y, double z,
                                         double vx, double vy, double vz,
                                         float sizeScale, float lifetimeScale) {
-        if (level == null || SOFT_STAR == null) return;
+        if (level == null || PARTICLE_TYPES == null) return;
         SpawnData previous = SPAWN_CONTEXT.get();
         SPAWN_CONTEXT.set(new SpawnData(shape, Math.floorMod(palette, PALETTES.length),
                 sizeScale, lifetimeScale));
         try {
             // ClientLevel creates the particle synchronously, so its factory reads this
             // per-spawn context before it is restored.
-            level.addParticle(SOFT_STAR, x, y, z, vx, vy, vz);
+            level.addParticle(PARTICLE_TYPES[shape.ordinal()], x, y, z, vx, vy, vz);
         } finally {
             if (previous == null) SPAWN_CONTEXT.remove();
             else SPAWN_CONTEXT.set(previous);
