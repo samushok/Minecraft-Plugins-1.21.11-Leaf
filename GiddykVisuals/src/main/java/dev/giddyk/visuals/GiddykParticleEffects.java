@@ -121,7 +121,7 @@ public final class GiddykParticleEffects {
         int palette = paletteIndex(critical
                 ? VisualFeatureSettings.criticalParticleColor
                 : VisualFeatureSettings.hitParticleColor);
-        Shape burstShape = switch (Math.floorMod(style, 13)) {
+        Shape burstShape = switch (Math.floorMod(style, 10)) {
             case 1 -> Shape.PRISM;
             case 2 -> Shape.GLYPH;
             case 3 -> Shape.SHARD;
@@ -131,9 +131,6 @@ public final class GiddykParticleEffects {
             case 7 -> Shape.CROSS;
             case 8 -> Shape.PIXEL;
             case 9 -> Shape.FLARE;
-            case 10 -> Shape.STAR;
-            case 11 -> Shape.PRISM;
-            case 12 -> Shape.GLYPH;
             default -> Shape.STAR;
         };
         double centerX = target.getX();
