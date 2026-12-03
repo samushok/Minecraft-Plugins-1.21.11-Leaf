@@ -282,36 +282,144 @@ public final class GiddykVisualsScreen extends Screen {
 
     private static final class HitParticlesSettingsScreen extends Screen {
         private final Screen parent;
-        private HitParticlesSettingsScreen(Screen parent) { super(Component.literal("Hit Effects")); this.parent=parent; }
+        private boolean criticalProfile;
 
-        @Override protected void init() {
-            int x=width/2-110, y=height/2-105, step=21;
-            addRenderableWidget(Button.builder(styleText(),b->{VisualFeatureSettings.particlesStyle=(VisualFeatureSettings.particlesStyle+1)%13;VisualFeatureSettings.save();b.setMessage(styleText());}).bounds(x,y,220,18).build());
-            addRenderableWidget(Button.builder(countText(),b->{VisualFeatureSettings.hitParticleCount+=4;if(VisualFeatureSettings.hitParticleCount>60)VisualFeatureSettings.hitParticleCount=8;VisualFeatureSettings.save();b.setMessage(countText());}).bounds(x,y+step,220,18).build());
-            addRenderableWidget(Button.builder(speedText(),b->{VisualFeatureSettings.hitParticleSpeed+=0.25;if(VisualFeatureSettings.hitParticleSpeed>3.0)VisualFeatureSettings.hitParticleSpeed=0.25;VisualFeatureSettings.save();b.setMessage(speedText());}).bounds(x,y+step*2,220,18).build());
-            addRenderableWidget(Button.builder(colorText(),b->{VisualFeatureSettings.hitParticleColor=(VisualFeatureSettings.hitParticleColor+1)%4;VisualFeatureSettings.save();b.setMessage(colorText());}).bounds(x,y+step*3,220,18).build());
-            addRenderableWidget(Button.builder(scaleText(),b->{VisualFeatureSettings.particleScale+=0.25;if(VisualFeatureSettings.particleScale>2.5)VisualFeatureSettings.particleScale=0.5;VisualFeatureSettings.save();b.setMessage(scaleText());}).bounds(x,y+step*4,220,18).build());
-            addRenderableWidget(Button.builder(spreadText(),b->{VisualFeatureSettings.hitParticleSpread+=0.25;if(VisualFeatureSettings.hitParticleSpread>3.0)VisualFeatureSettings.hitParticleSpread=0.25;VisualFeatureSettings.save();b.setMessage(spreadText());}).bounds(x,y+step*5,220,18).build());
-            addRenderableWidget(Button.builder(lifetimeText(),b->{VisualFeatureSettings.particleLifetimeScale+=0.25;if(VisualFeatureSettings.particleLifetimeScale>2.5)VisualFeatureSettings.particleLifetimeScale=0.5;VisualFeatureSettings.save();b.setMessage(lifetimeText());}).bounds(x,y+step*6,220,18).build());
-            addRenderableWidget(Button.builder(criticalColorText(),b->{VisualFeatureSettings.criticalParticleColor=(VisualFeatureSettings.criticalParticleColor+1)%4;VisualFeatureSettings.save();b.setMessage(criticalColorText());}).bounds(x,y+step*7,220,18).build());
-            addRenderableWidget(Button.builder(Component.literal("Done"),b->this.minecraft.setScreen(parent)).bounds(x,y+step*8,220,18).build());
+        private HitParticlesSettingsScreen(Screen parent) {
+            super(Component.literal("Hit Effects"));
+            this.parent = parent;
         }
 
-        private static Component styleText(){return Component.literal("Burst Style: "+(VisualFeatureSettings.particlesStyle+1)+" / 3");}
-        private static Component countText(){return Component.literal("Particle Count: "+VisualFeatureSettings.hitParticleCount);}
-        private static Component speedText(){return Component.literal(String.format(java.util.Locale.ROOT,"Speed: %.2fx",VisualFeatureSettings.hitParticleSpeed));}
-        private static Component colorText(){return Component.literal("Color: "+new String[]{"Violet","Cyan","Pink","Rainbow"}[VisualFeatureSettings.hitParticleColor]);}
-        private static Component scaleText(){return Component.literal(String.format(java.util.Locale.ROOT,"Particle Scale: %.2fx",VisualFeatureSettings.particleScale));}
-        private static Component spreadText(){return Component.literal(String.format(java.util.Locale.ROOT,"Spread: %.2fx",VisualFeatureSettings.hitParticleSpread));}
-        private static Component lifetimeText(){return Component.literal(String.format(java.util.Locale.ROOT,"Lifetime: %.2fx",VisualFeatureSettings.particleLifetimeScale));}
-        private static Component criticalColorText(){return Component.literal("Critical Color: "+new String[]{"Violet","Cyan","Gold","Rainbow"}[VisualFeatureSettings.criticalParticleColor]);}
+        @Override
+        protected void init() {
+            int x = width / 2 - 115;
+            int y = height / 2 - 100;
+            int step = 20;
+            addRenderableWidget(Button.builder(profileText(), b -> {
+                criticalProfile = !criticalProfile;
+                b.setMessage(profileText());
+                rebuildWidgets();
+            }).bounds(x, y, 230, 18).build());
+            addRenderableWidget(Button.builder(styleText(), b -> {
+                if (criticalProfile) VisualFeatureSettings.criticalParticleStyle =
+                        (VisualFeatureSettings.criticalParticleStyle + 1) % 13;
+                else VisualFeatureSettings.particlesStyle = (VisualFeatureSettings.particlesStyle + 1) % 13;
+                VisualFeatureSettings.save(); b.setMessage(styleText());
+            }).bounds(x, y + step, 230, 18).build());
+            addRenderableWidget(Button.builder(countText(), b -> {
+                if (criticalProfile) VisualFeatureSettings.criticalParticleCount =
+                        nextInt(VisualFeatureSettings.criticalParticleCount, 8, 60, 4);
+                else VisualFeatureSettings.hitParticleCount =
+                        nextInt(VisualFeatureSettings.hitParticleCount, 8, 60, 4);
+                VisualFeatureSettings.save(); b.setMessage(countText());
+            }).bounds(x, y + step * 2, 230, 18).build());
+            addRenderableWidget(Button.builder(speedText(), b -> {
+                if (criticalProfile) VisualFeatureSettings.criticalParticleSpeed =
+                        nextDouble(VisualFeatureSettings.criticalParticleSpeed, 0.25, 3.0, 0.25);
+                else VisualFeatureSettings.hitParticleSpeed =
+                        nextDouble(VisualFeatureSettings.hitParticleSpeed, 0.25, 3.0, 0.25);
+                VisualFeatureSettings.save(); b.setMessage(speedText());
+            }).bounds(x, y + step * 3, 230, 18).build());
+            addRenderableWidget(Button.builder(colorText(), b -> {
+                if (criticalProfile) VisualFeatureSettings.criticalParticleColor =
+                        (VisualFeatureSettings.criticalParticleColor + 1) % 8;
+                else VisualFeatureSettings.hitParticleColor =
+                        (VisualFeatureSettings.hitParticleColor + 1) % 8;
+                VisualFeatureSettings.save(); b.setMessage(colorText());
+            }).bounds(x, y + step * 4, 230, 18).build());
+            addRenderableWidget(Button.builder(scaleText(), b -> {
+                if (criticalProfile) VisualFeatureSettings.criticalParticleScale =
+                        nextDouble(VisualFeatureSettings.criticalParticleScale, 0.5, 2.5, 0.25);
+                else VisualFeatureSettings.particleScale =
+                        nextDouble(VisualFeatureSettings.particleScale, 0.5, 2.5, 0.25);
+                VisualFeatureSettings.save(); b.setMessage(scaleText());
+            }).bounds(x, y + step * 5, 230, 18).build());
+            addRenderableWidget(Button.builder(spreadText(), b -> {
+                if (criticalProfile) VisualFeatureSettings.criticalParticleSpread =
+                        nextDouble(VisualFeatureSettings.criticalParticleSpread, 0.25, 3.0, 0.25);
+                else VisualFeatureSettings.hitParticleSpread =
+                        nextDouble(VisualFeatureSettings.hitParticleSpread, 0.25, 3.0, 0.25);
+                VisualFeatureSettings.save(); b.setMessage(spreadText());
+            }).bounds(x, y + step * 6, 230, 18).build());
+            addRenderableWidget(Button.builder(lifetimeText(), b -> {
+                if (criticalProfile) VisualFeatureSettings.criticalParticleLifetimeScale =
+                        nextDouble(VisualFeatureSettings.criticalParticleLifetimeScale, 0.5, 2.5, 0.25);
+                else VisualFeatureSettings.particleLifetimeScale =
+                        nextDouble(VisualFeatureSettings.particleLifetimeScale, 0.5, 2.5, 0.25);
+                VisualFeatureSettings.save(); b.setMessage(lifetimeText());
+            }).bounds(x, y + step * 7, 230, 18).build());
+            addRenderableWidget(Button.builder(Component.literal("Done"),
+                    b -> this.minecraft.setScreen(parent)).bounds(x, y + step * 8, 230, 18).build());
+        }
 
-        @Override public void render(GuiGraphics g,int mx,int my,float d){
-            g.fill(0,0,width,height,0xA9091118);int x=width/2-134,y=height/2-124;
-            g.fill(x,y,x+268,y+248,0xE5101B22);g.fill(x,y,x+268,y+3,0xFF52CBC6);
-            g.drawCenteredString(font,"GIDDYK HIT EFFECTS",width/2,y+11,0xFFFFFFFF);
-            g.drawCenteredString(font,"Soft stars • stronger critical-hit bursts",width/2,y+26,0xFF9FB6CA);
-            super.render(g,mx,my,d);
+        private static int nextInt(int value, int min, int max, int step) {
+            int next = value + step;
+            return next > max ? min : next;
+        }
+
+        private static double nextDouble(double value, double min, double max, double step) {
+            double next = Math.round((value + step) * 100.0) / 100.0;
+            return next > max + 0.001 ? min : next;
+        }
+
+        private Component profileText() {
+            return Component.literal("Profile: " + (criticalProfile ? "CRITICAL HIT" : "NORMAL HIT")
+                    + "  •  click to switch");
+        }
+
+        private Component styleText() {
+            String[] styles = {"Star", "Prism", "Glyph", "Shard", "Spark", "Ring", "Diamond",
+                    "Cross", "Pixel", "Flare", "Star Burst", "Prism Burst", "Glyph Burst"};
+            int style = criticalProfile ? VisualFeatureSettings.criticalParticleStyle
+                    : VisualFeatureSettings.particlesStyle;
+            return Component.literal("Style: " + styles[Math.floorMod(style, styles.length)]);
+        }
+
+        private Component countText() {
+            return Component.literal("Particle Count: " + (criticalProfile
+                    ? VisualFeatureSettings.criticalParticleCount : VisualFeatureSettings.hitParticleCount));
+        }
+
+        private Component speedText() {
+            double speed = criticalProfile ? VisualFeatureSettings.criticalParticleSpeed
+                    : VisualFeatureSettings.hitParticleSpeed;
+            return Component.literal(String.format(java.util.Locale.ROOT, "Speed: %.2fx", speed));
+        }
+
+        private Component colorText() {
+            String[] colors = {"Violet", "Cyan", "Pink", "Rainbow", "Blue", "Orange", "Red", "White"};
+            int color = criticalProfile ? VisualFeatureSettings.criticalParticleColor
+                    : VisualFeatureSettings.hitParticleColor;
+            return Component.literal("Color: " + colors[Math.floorMod(color, colors.length)]);
+        }
+
+        private Component scaleText() {
+            double scale = criticalProfile ? VisualFeatureSettings.criticalParticleScale
+                    : VisualFeatureSettings.particleScale;
+            return Component.literal(String.format(java.util.Locale.ROOT, "Size: %.2fx", scale));
+        }
+
+        private Component spreadText() {
+            double spread = criticalProfile ? VisualFeatureSettings.criticalParticleSpread
+                    : VisualFeatureSettings.hitParticleSpread;
+            return Component.literal(String.format(java.util.Locale.ROOT, "Spread: %.2fx", spread));
+        }
+
+        private Component lifetimeText() {
+            double lifetime = criticalProfile ? VisualFeatureSettings.criticalParticleLifetimeScale
+                    : VisualFeatureSettings.particleLifetimeScale;
+            return Component.literal(String.format(java.util.Locale.ROOT, "Lifetime: %.2fx", lifetime));
+        }
+
+        @Override
+        public void render(GuiGraphics g, int mx, int my, float d) {
+            g.fill(0, 0, width, height, 0xA9091118);
+            int x = width / 2 - 132, y = height / 2 - 116;
+            g.fill(x, y, x + 264, y + 210, 0xE5101B22);
+            g.fill(x, y, x + 264, y + 3, 0xFF9A68FF);
+            g.drawCenteredString(font, "GIDDYK HIT EFFECTS", width / 2, y + 10, 0xFFFFFFFF);
+            g.drawCenteredString(font, "Two fully independent new-particle profiles", width / 2,
+                    y + 24, 0xFFB9A7D9);
+            super.render(g, mx, my, d);
         }
     }
 
