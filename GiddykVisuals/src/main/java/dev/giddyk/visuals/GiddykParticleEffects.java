@@ -110,7 +110,7 @@ public final class GiddykParticleEffects {
     /** Independent new-particle profiles for normal hits and critical hits. */
     public static void spawnHitBurst(ClientLevel level, Entity target, boolean critical) {
         if (level == null || target == null) return;
-        int amount = critical
+        int requestedAmount = critical
                 ? VisualFeatureSettings.criticalParticleCount
                 : VisualFeatureSettings.hitParticleCount;
         int style = critical
@@ -131,6 +131,10 @@ public final class GiddykParticleEffects {
             case 9 -> Shape.FLARE;
             default -> Shape.STAR;
         };
+        // Rings are expanding impact graphics, not clouds of tiny rings.
+        int amount = burstShape == Shape.RING
+                ? Math.max(1, Math.min(3, requestedAmount / 16))
+                : requestedAmount;
         double centerX = target.getX();
         double centerY = target.getY() + target.getBbHeight() * 0.52;
         double centerZ = target.getZ();
@@ -148,19 +152,69 @@ public final class GiddykParticleEffects {
                 : VisualFeatureSettings.particleLifetimeScale);
         Random random = new Random(System.nanoTime() ^ ((long) target.getId() << 32));
         for (int i = 0; i < amount; i++) {
+            double angle = (Math.PI * 2.0 * i / Math.max(1, amount))
+                    + random.nextDouble() * 0.22;
             double vertical = random.nextDouble() * 2.0 - 1.0;
             double azimuth = random.nextDouble() * Math.PI * 2.0;
             double horizontal = Math.sqrt(Math.max(0.0, 1.0 - vertical * vertical));
-            double speed = (0.055 + random.nextDouble() * 0.075) * spread * speedScale;
-            double vx = Math.cos(azimuth) * horizontal * speed;
-            double vy = vertical * speed + (critical ? 0.035 : 0.018);
-            double vz = Math.sin(azimuth) * horizontal * speed;
-            double x = centerX + Math.cos(azimuth) * 0.08;
-            double y = centerY + vertical * 0.08;
-            double z = centerZ + Math.sin(azimuth) * 0.08;
+            double speed = (0.060 + random.nextDouble() * 0.075) * spread * speedScale;
+            double vx, vy, vz;
+            double x = centerX, y = centerY, z = centerZ;
+
+            switch (burstShape) {
+                case RING -> {
+                    vx = 0.0; vy = 0.0; vz = 0.0;
+                    sizeScale *= 0.82f + i * 0.24f;
+                }
+                case GLYPH -> {
+                    double radius = 0.10 + random.nextDouble() * 0.10;
+                    x += Math.cos(angle) * radius;
+                    z += Math.sin(angle) * radius;
+                    vx = -Math.sin(angle) * speed * 0.38;
+                    vz = Math.cos(angle) * speed * 0.38;
+                    vy = 0.018 + random.nextDouble() * 0.025;
+                }
+                case SPARK -> {
+                    double sparkSpeed = speed * (1.65 + random.nextDouble() * 0.65);
+                    vx = Math.cos(angle) * sparkSpeed;
+                    vz = Math.sin(angle) * sparkSpeed;
+                    vy = (random.nextDouble() - 0.5) * sparkSpeed * 0.55;
+                }
+                case SHARD, PRISM -> {
+                    double crystalSpeed = speed * (1.35 + random.nextDouble() * 0.55);
+                    vx = Math.cos(angle) * crystalSpeed;
+                    vz = Math.sin(angle) * crystalSpeed;
+                    vy = (random.nextDouble() * 0.9 + 0.12) * crystalSpeed;
+                }
+                case PIXEL -> {
+                    double snapped = Math.rint(angle / (Math.PI / 4.0)) * (Math.PI / 4.0);
+                    double pixelSpeed = speed * 1.25;
+                    vx = Math.cos(snapped) * pixelSpeed;
+                    vz = Math.sin(snapped) * pixelSpeed;
+                    vy = (random.nextDouble() - 0.5) * pixelSpeed * 0.45;
+                }
+                case FLARE -> {
+                    double flareSpeed = speed * 1.5;
+                    vx = Math.cos(azimuth) * horizontal * flareSpeed;
+                    vy = vertical * flareSpeed * 0.55;
+                    vz = Math.sin(azimuth) * horizontal * flareSpeed;
+                }
+                default -> {
+                    vx = Math.cos(azimuth) * horizontal * speed;
+                    vy = vertical * speed + (critical ? 0.035 : 0.018);
+                    vz = Math.sin(azimuth) * horizontal * speed;
+                }
+            }
+            if (burstShape != Shape.RING && burstShape != Shape.GLYPH) {
+                x += Math.cos(angle) * 0.055;
+                y += (random.nextDouble() - 0.5) * 0.07;
+                z += Math.sin(angle) * 0.055;
+            }
             spawnConfigured(level, burstShape, palette, x, y, z, vx, vy, vz,
                     sizeScale, lifetimeScale);
         }
+    }
+
     }
 
     private static int paletteIndex(int color) {
@@ -182,6 +236,7 @@ public final class GiddykParticleEffects {
         private final float baseSize;
         private final float baseAlpha;
         private final float spinSpeed;
+        private final Shape shape;
         private final boolean anchored;
         private final int generation;
         private boolean counted;
@@ -194,6 +249,7 @@ public final class GiddykParticleEffects {
             super(level, x, y, z, vx, vy, vz, sprite);
 
             this.generation = PARTICLE_GENERATION.get();
+            this.shape = shape;
             SpawnData spawnData = SPAWN_CONTEXT.get();
             float profileSizeScale = spawnData == null ? 1.0f : spawnData.sizeScale();
             float profileLifetimeScale = spawnData == null ? 1.0f : spawnData.lifetimeScale();
@@ -203,8 +259,9 @@ public final class GiddykParticleEffects {
             } else {
                 this.counted = true;
             }
-            this.anchored = Math.abs(vx) + Math.abs(vy) + Math.abs(vz) < 0.0015;
-            this.gravity = this.anchored ? 0.0f : shape.gravity;
+            this.anchored = shape == Shape.RING
+                    || Math.abs(vx) + Math.abs(vy) + Math.abs(vz) < 0.0015;
+            this.gravity = this.anchored || shape == Shape.GLYPH ? 0.0f : shape.gravity;
             this.friction = this.anchored ? 1.0f : shape.friction;
             this.hasPhysics = false;
             int rawLifetime = this.anchored ? 7 + random.nextInt(3) : shape.lifetime + random.nextInt(6);
@@ -248,8 +305,13 @@ public final class GiddykParticleEffects {
             float fadeOut = Math.min(1.0f, (1.0f - progress) * 4.2f);
             this.setAlpha(this.baseAlpha * Math.min(fadeIn, fadeOut));
 
-            this.roll += this.spinSpeed;
-            float pulse = 0.88f + 0.12f * (float) Math.sin(progress * Math.PI);
+            this.roll += this.shape == Shape.RING ? 0.0f : this.spinSpeed;
+            float pulse = switch (this.shape) {
+                case RING -> 0.30f + 1.20f * progress;
+                case FLARE -> 0.72f + 0.55f * (float) Math.sin(progress * Math.PI);
+                case STAR, SPARK -> 0.72f + 0.28f * (float) Math.sin(progress * Math.PI);
+                default -> 0.92f - 0.18f * progress;
+            };
             this.quadSize = this.baseSize * pulse;
             if (this.anchored) {
                 this.xd = 0.0;
