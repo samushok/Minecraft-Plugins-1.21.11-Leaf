@@ -234,7 +234,7 @@ public final class VisualFeatureSettings {
     }
     public static int cycleStyle(String feature) {
         return switch (feature) {
-            case "Hit Effects", "Hit Particles" -> particlesStyle = (particlesStyle + 1) % 3;
+            case "Hit Effects", "Hit Particles" -> particlesStyle = (particlesStyle + 1) % 13;
             case "Hit Sound", "HitSound" -> hitSoundStyle = (hitSoundStyle + 1) % 4;
             case "Trails" -> trailsStyle = (trailsStyle + 1) % 6;
             case "Jump Circles" -> jumpCirclesStyle = (jumpCirclesStyle + 1) % 5;
@@ -248,7 +248,7 @@ public final class VisualFeatureSettings {
     /** Number of selectable styles shown by the right-click cycle toast. */
     public static int styleCount(String feature) {
         return switch (feature) {
-            case "Hit Effects", "Hit Particles" -> 3;
+            case "Hit Effects", "Hit Particles" -> 13;
             case "Trails" -> 6;
             case "Jump Circles" -> 5;
             case "China Hat", "Ambient Particles", "Color Overlay",
