@@ -88,8 +88,17 @@ public final class GiddykParticleEffects {
                              double x, double y, double z,
                              double vx, double vy, double vz) {
         if (level == null || SOFT_STAR == null) return;
+        spawnConfigured(level, shape, palette, x, y, z, vx, vy, vz, 1.0f, 1.0f);
+    }
+
+    private static void spawnConfigured(ClientLevel level, Shape shape, int palette,
+                                        double x, double y, double z,
+                                        double vx, double vy, double vz,
+                                        float sizeScale, float lifetimeScale) {
+        if (level == null || SOFT_STAR == null) return;
         SpawnData previous = SPAWN_CONTEXT.get();
-        SPAWN_CONTEXT.set(new SpawnData(shape, Math.floorMod(palette, PALETTES.length)));
+        SPAWN_CONTEXT.set(new SpawnData(shape, Math.floorMod(palette, PALETTES.length),
+                sizeScale, lifetimeScale));
         try {
             // ClientLevel creates the particle synchronously, so its factory reads this
             // per-spawn context before it is restored.
@@ -100,35 +109,48 @@ public final class GiddykParticleEffects {
         }
     }
 
-    /** A single atlas-backed burst. Critical hits are denser and slightly faster. */
+    /** Independent new-particle profiles for normal hits and critical hits. */
     public static void spawnHitBurst(ClientLevel level, Entity target, boolean critical) {
         if (level == null || target == null) return;
-        int requested = Math.max(8, Math.min(60, VisualFeatureSettings.hitParticleCount));
-        int amount = critical ? Math.min(60, requested + Math.max(4, requested / 3)) : requested;
-        int palette = critical
-                ? switch (Math.floorMod(VisualFeatureSettings.criticalParticleColor, 4)) {
-                    case 1 -> 0;
-                    case 2 -> 4;
-                    case 3 -> 3;
-                    default -> 6;
-                }
-                : switch (Math.floorMod(VisualFeatureSettings.hitParticleColor, 4)) {
-                    case 1 -> 0;
-                    case 2 -> 1;
-                    case 3 -> 3;
-                    default -> 6;
-                };
-        Shape normalShape = switch (Math.floorMod(VisualFeatureSettings.particlesStyle, 3)) {
+        int amount = critical
+                ? VisualFeatureSettings.criticalParticleCount
+                : VisualFeatureSettings.hitParticleCount;
+        int style = critical
+                ? VisualFeatureSettings.criticalParticleStyle
+                : VisualFeatureSettings.particlesStyle;
+        int palette = paletteIndex(critical
+                ? VisualFeatureSettings.criticalParticleColor
+                : VisualFeatureSettings.hitParticleColor);
+        Shape burstShape = switch (Math.floorMod(style, 13)) {
             case 1 -> Shape.PRISM;
             case 2 -> Shape.GLYPH;
+            case 3 -> Shape.SHARD;
+            case 4 -> Shape.SPARK;
+            case 5 -> Shape.RING;
+            case 6 -> Shape.DIAMOND;
+            case 7 -> Shape.CROSS;
+            case 8 -> Shape.PIXEL;
+            case 9 -> Shape.FLARE;
+            case 10 -> Shape.STAR;
+            case 11 -> Shape.PRISM;
+            case 12 -> Shape.GLYPH;
             default -> Shape.STAR;
         };
-        Shape burstShape = critical ? Shape.FLARE : normalShape;
         double centerX = target.getX();
         double centerY = target.getY() + target.getBbHeight() * 0.52;
         double centerZ = target.getZ();
-        double spread = VisualFeatureSettings.hitParticleSpread;
-        double speedScale = VisualFeatureSettings.hitParticleSpeed * (critical ? 1.22 : 1.0);
+        double spread = critical
+                ? VisualFeatureSettings.criticalParticleSpread
+                : VisualFeatureSettings.hitParticleSpread;
+        double speedScale = critical
+                ? VisualFeatureSettings.criticalParticleSpeed
+                : VisualFeatureSettings.hitParticleSpeed;
+        float sizeScale = (float) (critical
+                ? VisualFeatureSettings.criticalParticleScale
+                : VisualFeatureSettings.particleScale);
+        float lifetimeScale = (float) (critical
+                ? VisualFeatureSettings.criticalParticleLifetimeScale
+                : VisualFeatureSettings.particleLifetimeScale);
         Random random = new Random(System.nanoTime() ^ ((long) target.getId() << 32));
         for (int i = 0; i < amount; i++) {
             double vertical = random.nextDouble() * 2.0 - 1.0;
@@ -141,11 +163,25 @@ public final class GiddykParticleEffects {
             double x = centerX + Math.cos(azimuth) * 0.08;
             double y = centerY + vertical * 0.08;
             double z = centerZ + Math.sin(azimuth) * 0.08;
-            spawn(level, burstShape, palette, x, y, z, vx, vy, vz);
+            spawnConfigured(level, burstShape, palette, x, y, z, vx, vy, vz,
+                    sizeScale, lifetimeScale);
         }
     }
 
-    private record SpawnData(Shape shape, int palette) {}
+    private static int paletteIndex(int color) {
+        return switch (Math.floorMod(color, 8)) {
+            case 1 -> 0; // Cyan
+            case 2 -> 1; // Pink
+            case 3 -> 3; // Rainbow
+            case 4 -> 2; // Blue
+            case 5 -> 4; // Orange
+            case 6 -> 5; // Red
+            case 7 -> 7; // White
+            default -> 6; // Violet
+        };
+    }
+
+    private record SpawnData(Shape shape, int palette, float sizeScale, float lifetimeScale) {}
 
     private static final class GiddykParticle extends SingleQuadParticle {
         private final float baseSize;
@@ -163,6 +199,9 @@ public final class GiddykParticleEffects {
             super(level, x, y, z, vx, vy, vz, sprite);
 
             this.generation = PARTICLE_GENERATION.get();
+            SpawnData spawnData = SPAWN_CONTEXT.get();
+            float profileSizeScale = spawnData == null ? 1.0f : spawnData.sizeScale();
+            float profileLifetimeScale = spawnData == null ? 1.0f : spawnData.lifetimeScale();
             if (ACTIVE_PARTICLES.incrementAndGet() > MAX_ACTIVE_SOFT_STARS) {
                 ACTIVE_PARTICLES.decrementAndGet();
                 this.remove();
@@ -174,10 +213,10 @@ public final class GiddykParticleEffects {
             this.friction = this.anchored ? 1.0f : shape.friction;
             this.hasPhysics = false;
             int rawLifetime = this.anchored ? 7 + random.nextInt(3) : shape.lifetime + random.nextInt(6);
-            this.lifetime = Math.max(4, Math.round(rawLifetime * (float) VisualFeatureSettings.particleLifetimeScale));
+            this.lifetime = Math.max(4, Math.round(rawLifetime * profileLifetimeScale));
 
             this.baseSize = shape.size * (0.82f + random.nextFloat() * 0.42f)
-                    * (float) VisualFeatureSettings.particleScale;
+                    * profileSizeScale;
             this.quadSize = this.baseSize;
             this.baseAlpha = this.anchored ? 0.96f : 0.94f;
             this.spinSpeed = shape.spin * (random.nextBoolean() ? 1.0f : -1.0f);
