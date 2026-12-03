@@ -301,8 +301,8 @@ public final class GiddykVisualsScreen extends Screen {
             }).bounds(x, y, 230, 18).build());
             addRenderableWidget(Button.builder(styleText(), b -> {
                 if (criticalProfile) VisualFeatureSettings.criticalParticleStyle =
-                        (VisualFeatureSettings.criticalParticleStyle + 1) % 13;
-                else VisualFeatureSettings.particlesStyle = (VisualFeatureSettings.particlesStyle + 1) % 13;
+                        (VisualFeatureSettings.criticalParticleStyle + 1) % 10;
+                else VisualFeatureSettings.particlesStyle = (VisualFeatureSettings.particlesStyle + 1) % 10;
                 VisualFeatureSettings.save(); b.setMessage(styleText());
             }).bounds(x, y + step, 230, 18).build());
             addRenderableWidget(Button.builder(countText(), b -> {
@@ -368,7 +368,7 @@ public final class GiddykVisualsScreen extends Screen {
 
         private Component styleText() {
             String[] styles = {"Star", "Prism", "Glyph", "Shard", "Spark", "Ring", "Diamond",
-                    "Cross", "Pixel", "Flare", "Star Burst", "Prism Burst", "Glyph Burst"};
+                    "Cross", "Pixel", "Flare"};
             int style = criticalProfile ? VisualFeatureSettings.criticalParticleStyle
                     : VisualFeatureSettings.particlesStyle;
             return Component.literal("Style: " + styles[Math.floorMod(style, styles.length)]);
