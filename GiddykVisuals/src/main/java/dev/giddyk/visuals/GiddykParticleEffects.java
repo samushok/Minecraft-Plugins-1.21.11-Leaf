@@ -79,7 +79,7 @@ public final class GiddykParticleEffects {
                     return new GiddykParticle(level, x, y, z, vx, vy, vz,
                             sprites.get(shape.ordinal(), Shape.values().length), shape, palette, random);
                 });
-        GiddykVisualsClient.LOGGER.info("Registered Giddyk hit-effect particle atlas with ten shapes.");
+        GiddykVisualsClient.LOGGER.info("Registered Giddyk hit-effect atlas: ten distinct sprite variants.");
     }
 
     public static void spawn(ClientLevel level, Shape shape, int palette,
