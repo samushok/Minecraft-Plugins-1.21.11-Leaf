@@ -64,8 +64,7 @@ jobs:
       - name: Package complete project source
         run: |
           mkdir -p build/distributions
-          zip -r build/distributions/GiddykVisuals-1.0.14-source.zip . \\
-            -x './.gradle/*' './build/*' './.git/*'
+          zip -r build/distributions/GiddykVisuals-1.0.14-source.zip . -x './.gradle/*' './build/*' './.git/*'
       - name: Upload JAR
         uses: actions/upload-artifact@v4
         with:
