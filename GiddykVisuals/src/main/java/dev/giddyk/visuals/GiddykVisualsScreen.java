@@ -13,7 +13,7 @@ public final class GiddykVisualsScreen extends Screen {
             {"Fullbright", "Jump Circles", "Trails", "Block Highlight", "World Fog"},
             {"Hit Effects", "Hit Sound", "Kill Effect", "Retarget On Hit"},
             {"Target ESP", "Entity ESP", "Magic Circle", "Orbs", "Helix"},
-            {"Screen Tint", "Watermark"}
+            {"Screen Tint", "Watermark", "Watermark Background"}
     };
     private static final String[] HEADERS = {"Visual", "World", "Combat", "Targeting", "HUD"};
     private static final int GAP = 7;
