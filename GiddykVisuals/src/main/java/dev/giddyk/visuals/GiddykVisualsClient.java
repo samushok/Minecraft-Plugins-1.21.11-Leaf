@@ -344,25 +344,83 @@ public final class GiddykVisualsClient implements ClientModInitializer {
         if (!VisualFeatureSettings.watermark) return;
         Minecraft client = Minecraft.getInstance();
         int fps = Math.max(0, client.getFps());
-        String pingText = "-- ms";
+        String ping = "--";
         if (client.player != null && client.getConnection() != null) {
             var info = client.getConnection().getPlayerInfo(client.player.getUUID());
-            if (info != null && info.getLatency() >= 0) pingText = info.getLatency() + " ms";
+            if (info != null && info.getLatency() >= 0) ping = Integer.toString(info.getLatency());
         }
 
-        String label = "GIDDYK  •  " + fps + " FPS  •  " + pingText;
-        int themeColor = GiddykWorldEffects.themeColor(System.nanoTime());
-        int width = client.font.width(label) + 35;
+        String prefix = "GIDDYK ";
+        String separator = "·";
+        String middle = " " + fps + " FPS ";
+        String suffix = " " + ping + " ms";
+        int textWidth = client.font.width(prefix) + client.font.width(separator)
+                + client.font.width(middle) + client.font.width(separator)
+                + client.font.width(suffix);
         int center = client.getWindow().getGuiScaledWidth() / 2;
-        int left = center - width / 2;
-        int top = 7;
-        graphics.fill(left + 4, top, left + width - 4, top + 19, 0xD90A0D18);
-        graphics.fill(left, top + 4, left + 4, top + 15, 0xD90A0D18);
-        graphics.fill(left + width - 4, top + 4, left + width, top + 15, 0xD90A0D18);
-        graphics.fill(left + 5, top + 1, left + width - 5, top + 2, themeColor);
-        graphics.fill(left + 7, top + 5, left + 19, top + 17, themeColor);
-        graphics.drawCenteredString(client.font, "G", left + 13, top + 7, 0xFFFFFFFF);
-        graphics.drawString(client.font, label, left + 24, top + 6, 0xFFF1EDFF, false);
+        int textX = center - textWidth / 2;
+        int textY = 5;
+        String fullText = "GIDDYK · " + fps + " FPS · " + ping + " ms";
+
+        int glowColor = 0x40A855F7;
+        graphics.drawString(client.font, fullText, textX - 1, textY, glowColor, false);
+        graphics.drawString(client.font, fullText, textX + 1, textY, glowColor, false);
+        graphics.drawString(client.font, fullText, textX, textY - 1, glowColor, false);
+        graphics.drawString(client.font, fullText, textX, textY + 1, glowColor, false);
+
+        int x = textX;
+        graphics.drawString(client.font, prefix, x, textY, 0xFFF5F3FF, true);
+        x += client.font.width(prefix);
+        graphics.drawString(client.font, separator, x, textY, 0xFFA78BFA, true);
+        x += client.font.width(separator);
+        graphics.drawString(client.font, middle, x, textY, 0xFFF5F3FF, true);
+        x += client.font.width(middle);
+        graphics.drawString(client.font, separator, x, textY, 0xFFA78BFA, true);
+        x += client.font.width(separator);
+        graphics.drawString(client.font, suffix, x, textY, 0xFFF5F3FF, true);
+
+        int barWidth = textWidth + 24;
+        int barX = center - barWidth / 2;
+        int barY = textY + client.font.lineHeight + 3;
+        graphics.fill(barX - 2, barY - 2, barX + barWidth + 2, barY + 4, 0x18A855F7);
+        graphics.fill(barX - 1, barY - 1, barX + barWidth + 1, barY + 3, 0x30A855F7);
+
+        long cycleNanos = 2_500_000_000L;
+        double phase = (System.nanoTime() % cycleNanos) / (double) cycleNanos;
+        for (int offset = 0; offset < barWidth; offset += 4) {
+            int fillRight = Math.min(barWidth, offset + 4);
+            double position = (offset / (double) barWidth + phase) % 1.0;
+            int color = watermarkGradientColor(position);
+            graphics.fill(barX + offset, barY, barX + fillRight, barY + 2, color);
+        }
+
+        int segmentWidth = Math.max(1, (barWidth - 22) / 12);
+        int meterWidth = segmentWidth * 12 + 22;
+        int meterX = center - meterWidth / 2;
+        int meterY = barY + 2 + 5;
+        int litSegments = Math.round(Math.min(fps, 160) / 160.0f * 12.0f);
+        for (int i = 0; i < 12; i++) {
+            int left = meterX + i * (segmentWidth + 2);
+            if (i < litSegments) {
+                graphics.fill(left - 1, meterY - 1, left + segmentWidth + 1, meterY + 3, 0x30C4B5FD);
+                graphics.fill(left, meterY, left + segmentWidth, meterY + 2, 0xFFC4B5FD);
+            } else {
+                graphics.fill(left, meterY, left + segmentWidth, meterY + 2, 0x38C4B5FD);
+            }
+        }
+    }
+
+    private static int watermarkGradientColor(double position) {
+        final int[] stops = {0xFF6366F1, 0xFFA855F7, 0xFFF0ABFC, 0xFFA855F7, 0xFF6366F1};
+        double scaled = position * 4.0;
+        int index = Math.min(3, (int) scaled);
+        double amount = scaled - index;
+        int a = stops[index];
+        int b = stops[index + 1];
+        int red = (int) (((a >> 16) & 255) + (((b >> 16) & 255) - ((a >> 16) & 255)) * amount);
+        int green = (int) (((a >> 8) & 255) + (((b >> 8) & 255) - ((a >> 8) & 255)) * amount);
+        int blue = (int) ((a & 255) + ((b & 255) - (a & 255)) * amount);
+        return 0xFF000000 | (red << 16) | (green << 8) | blue;
     }
 
     private static void renderAmbience(net.minecraft.client.gui.GuiGraphics graphics) {
