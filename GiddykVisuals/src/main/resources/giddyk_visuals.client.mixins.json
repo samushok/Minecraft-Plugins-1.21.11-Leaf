@@ -5,7 +5,8 @@
   "client": [
     "FogRendererMixin",
     "FullbrightLightTextureMixin",
-    "CustomHandRendererMixin"
+    "CustomHandRendererMixin",
+    "DamageEventRetargetMixin"
   ],
   "injectors": {
     "defaultRequire": 1
