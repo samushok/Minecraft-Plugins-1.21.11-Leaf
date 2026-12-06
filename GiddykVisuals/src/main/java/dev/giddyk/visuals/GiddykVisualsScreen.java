@@ -11,7 +11,7 @@ public final class GiddykVisualsScreen extends Screen {
     private static final String[][] COLUMNS = {
             {"China Hat", "Custom Hand", "Cape"},
             {"Fullbright", "Jump Circles", "Trails", "Block Highlight", "World Fog"},
-            {"Hit Effects", "Hit Sound", "Kill Effect"},
+            {"Hit Effects", "Hit Sound", "Kill Effect", "Retarget On Hit"},
             {"Target ESP", "Entity ESP", "Magic Circle", "Orbs", "Helix"},
             {"Screen Tint", "Watermark"}
     };
