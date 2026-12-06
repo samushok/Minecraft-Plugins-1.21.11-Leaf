@@ -44,6 +44,7 @@ public final class GiddykVisualsClient implements ClientModInitializer {
     private static int killBurstTargetTicks;
     private static Entity combatTarget;
     private static int combatTargetTicks;
+    private static boolean damageRetargetPending;
     private static boolean wasOnGround = true;
     private static int tick;
 
@@ -233,6 +234,7 @@ public final class GiddykVisualsClient implements ClientModInitializer {
         recentTarget = attacker;
         recentTargetTicks = VisualFeatureSettings.targetEspDurationSeconds * 20;
         targetEspTarget = attacker;
+        damageRetargetPending = true;
         combatTarget = attacker;
         combatTargetTicks = 120;
     }
@@ -263,7 +265,18 @@ public final class GiddykVisualsClient implements ClientModInitializer {
         boolean targetRender = VisualFeatureSettings.targeting;
         if (!universalEsp && !targetRender) {
             clearTargetEsp();
+            damageRetargetPending = false;
             return;
+        }
+
+        if (damageRetargetPending) {
+            damageRetargetPending = false;
+            if (recentTarget != null && !recentTarget.isRemoved()
+                    && recentTarget.level() == client.level && recentTargetTicks > 0) {
+                targetEspTarget = recentTarget;
+                recentTargetTicks--;
+                return;
+            }
         }
 
         if (recentTargetTicks > 0) recentTargetTicks--;
