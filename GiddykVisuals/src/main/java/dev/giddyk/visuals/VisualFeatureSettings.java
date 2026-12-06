@@ -15,7 +15,7 @@ public final class VisualFeatureSettings {
             .resolve("giddyk-visuals.properties");
     private static final String[] EXTRA_FEATURES = {
             "Entity ESP", "Block Highlight", "Hit Sound", "World Fog",
-            "Magic Circle", "Orbs", "Helix", "Kill Effect"
+            "Magic Circle", "Orbs", "Helix", "Kill Effect", "Retarget On Hit"
     };
     private static final Map<String, Boolean> EXTRA = new LinkedHashMap<>();
 
@@ -169,7 +169,8 @@ public final class VisualFeatureSettings {
                 default -> featureKey(feature);
             };
             EXTRA.put(feature, Boolean.parseBoolean(
-                    p.getProperty(featureKey(feature), p.getProperty(legacyKey, "false"))));
+                    p.getProperty(featureKey(feature), p.getProperty(legacyKey,
+                            feature.equals("Retarget On Hit") ? "true" : "false"))));
         }
     }
 
