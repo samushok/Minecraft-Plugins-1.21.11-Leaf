@@ -396,6 +396,23 @@ public final class GiddykVisualsClient implements ClientModInitializer {
         int textY = 5;
         String fullText = "GIDDYK · " + fps + " FPS · " + ping + " ms";
 
+        int barWidth = textWidth + 24;
+        int barX = center - barWidth / 2;
+        int barY = textY + client.font.lineHeight + 3;
+        int segmentWidth = Math.max(1, (barWidth - 22) / 12);
+        int meterWidth = segmentWidth * 12 + 22;
+        int meterX = center - meterWidth / 2;
+        int meterY = barY + 2 + 5;
+        if (VisualFeatureSettings.enabled("Watermark Background")) {
+            int panelLeft = barX - 7;
+            int panelTop = textY - 3;
+            int panelRight = barX + barWidth + 7;
+            int panelBottom = meterY + 5;
+            graphics.fill(panelLeft - 1, panelTop - 1, panelRight + 1, panelBottom + 1, 0x805B21A8);
+            graphics.fill(panelLeft, panelTop, panelRight, panelBottom, 0xB30D0918);
+            graphics.fill(panelLeft + 3, panelTop, panelRight - 3, panelTop + 1, 0xA8555ACF);
+        }
+
         int glowColor = 0x40A855F7;
         graphics.drawString(client.font, fullText, textX - 1, textY, glowColor, false);
         graphics.drawString(client.font, fullText, textX + 1, textY, glowColor, false);
@@ -413,9 +430,6 @@ public final class GiddykVisualsClient implements ClientModInitializer {
         x += client.font.width(separator);
         graphics.drawString(client.font, suffix, x, textY, 0xFFF5F3FF, true);
 
-        int barWidth = textWidth + 24;
-        int barX = center - barWidth / 2;
-        int barY = textY + client.font.lineHeight + 3;
         graphics.fill(barX - 2, barY - 2, barX + barWidth + 2, barY + 4, 0x18A855F7);
         graphics.fill(barX - 1, barY - 1, barX + barWidth + 1, barY + 3, 0x30A855F7);
 
@@ -428,10 +442,6 @@ public final class GiddykVisualsClient implements ClientModInitializer {
             graphics.fill(barX + offset, barY, barX + fillRight, barY + 2, color);
         }
 
-        int segmentWidth = Math.max(1, (barWidth - 22) / 12);
-        int meterWidth = segmentWidth * 12 + 22;
-        int meterX = center - meterWidth / 2;
-        int meterY = barY + 2 + 5;
         int litSegments = Math.round(Math.min(fps, 160) / 160.0f * 12.0f);
         for (int i = 0; i < 12; i++) {
             int left = meterX + i * (segmentWidth + 2);
