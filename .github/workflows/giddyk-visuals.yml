@@ -57,11 +57,25 @@ jobs:
 
           print(f"Validated {checked} particle texture references.")
           PY
+      - name: Generate Gradle wrapper
+        run: gradle wrapper
       - name: Build mod
-        run: gradle build --no-daemon
+        run: ./gradlew build --no-daemon
+      - name: Package complete project source
+        run: |
+          mkdir -p build/distributions
+          zip -r build/distributions/GiddykVisuals-1.0.14-source.zip . \\
+            -x './.gradle/*' './build/*' './.git/*'
       - name: Upload JAR
         uses: actions/upload-artifact@v4
         with:
           name: Giddyk-Visuals-Fabric-1.21.11
           path: GiddykVisuals/build/libs/*.jar
+          if-no-files-found: error
+
+      - name: Upload complete project source
+        uses: actions/upload-artifact@v4
+        with:
+          name: Giddyk-Visuals-1.0.14-Source
+          path: GiddykVisuals/build/distributions/GiddykVisuals-1.0.14-source.zip
           if-no-files-found: error
