@@ -219,6 +219,24 @@ public final class GiddykVisualsClient implements ClientModInitializer {
                 new net.minecraft.world.phys.AABB(minX, minY, minZ, maxX, maxY, maxZ), hit.getDirection());
     }
 
+    public static void onLocalPlayerHurtBy(Entity attacker) {
+        Minecraft client = Minecraft.getInstance();
+        if (!VisualFeatureSettings.enabled("Retarget On Hit")
+                || client.player == null || client.level == null
+                || !(attacker instanceof net.minecraft.world.entity.LivingEntity living)
+                || !living.isAlive() || attacker == client.player
+                || attacker.level() != client.level) {
+            return;
+        }
+
+        // Keep the same target lifetime values used by the normal attack callback.
+        recentTarget = attacker;
+        recentTargetTicks = VisualFeatureSettings.targetEspDurationSeconds * 20;
+        targetEspTarget = attacker;
+        combatTarget = attacker;
+        combatTargetTicks = 120;
+    }
+
     private static boolean isCriticalAttack(Player attacker, Entity target) {
         return target instanceof net.minecraft.world.entity.LivingEntity
                 && attacker.fallDistance > 0.0F
