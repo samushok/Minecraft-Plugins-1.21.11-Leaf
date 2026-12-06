@@ -28,6 +28,9 @@ import org.slf4j.LoggerFactory;
 public final class GiddykVisualsClient implements ClientModInitializer {
     public static final String MOD_ID = "giddyk_visuals";
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
+    private static final int[] WATERMARK_GRADIENT_STOPS = {
+            0xFF6366F1, 0xFFA855F7, 0xFFF0ABFC, 0xFFA855F7, 0xFF6366F1
+    };
 
     private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(
             Identifier.fromNamespaceAndPath(MOD_ID, "main"));
@@ -411,12 +414,11 @@ public final class GiddykVisualsClient implements ClientModInitializer {
     }
 
     private static int watermarkGradientColor(double position) {
-        final int[] stops = {0xFF6366F1, 0xFFA855F7, 0xFFF0ABFC, 0xFFA855F7, 0xFF6366F1};
         double scaled = position * 4.0;
         int index = Math.min(3, (int) scaled);
         double amount = scaled - index;
-        int a = stops[index];
-        int b = stops[index + 1];
+        int a = WATERMARK_GRADIENT_STOPS[index];
+        int b = WATERMARK_GRADIENT_STOPS[index + 1];
         int red = (int) (((a >> 16) & 255) + (((b >> 16) & 255) - ((a >> 16) & 255)) * amount);
         int green = (int) (((a >> 8) & 255) + (((b >> 8) & 255) - ((a >> 8) & 255)) * amount);
         int blue = (int) ((a & 255) + ((b & 255) - (a & 255)) * amount);
