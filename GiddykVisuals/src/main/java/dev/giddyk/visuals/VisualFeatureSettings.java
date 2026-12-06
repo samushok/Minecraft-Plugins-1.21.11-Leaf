@@ -15,7 +15,7 @@ public final class VisualFeatureSettings {
             .resolve("giddyk-visuals.properties");
     private static final String[] EXTRA_FEATURES = {
             "Entity ESP", "Block Highlight", "Hit Sound", "World Fog",
-            "Magic Circle", "Orbs", "Helix", "Kill Effect", "Retarget On Hit"
+            "Magic Circle", "Orbs", "Helix", "Kill Effect", "Retarget On Hit", "Watermark Background"
     };
     private static final Map<String, Boolean> EXTRA = new LinkedHashMap<>();
 
