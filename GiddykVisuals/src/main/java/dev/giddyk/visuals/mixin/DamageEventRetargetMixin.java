@@ -1,10 +1,13 @@
 package dev.giddyk.visuals.mixin;
 
 import dev.giddyk.visuals.GiddykVisualsClient;
+import dev.giddyk.visuals.VisualFeatureSettings;
+import dev.giddyk.visuals.hud.HitRetarget;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.network.protocol.game.ClientboundDamageEventPacket;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -16,18 +19,19 @@ public abstract class DamageEventRetargetMixin {
     private void giddyk$retargetOnLocalPlayerDamage(
             ClientboundDamageEventPacket packet, CallbackInfo ci) {
         Minecraft client = Minecraft.getInstance();
-        if (client.player == null || client.level == null
-                || packet.entityId() != client.player.getId()) {
-            return;
-        }
+        if (client.player == null || client.level == null) return;
 
-        // The protocol encodes optional entity IDs as entityId + 1; zero means absent.
-        int encodedCauseId = packet.sourceCauseId();
-        if (encodedCauseId <= 0) return;
-        int attackerId = encodedCauseId - 1;
+        int attackerId = HitRetarget.pickAttacker(
+                VisualFeatureSettings.enabled("Retarget On Hit"),
+                packet.entityId(),
+                client.player.getId(),
+                packet.sourceCauseId(),
+                packet.sourceDirectId());
+        if (attackerId < 0) return;
+
         Entity attacker = client.level.getEntity(attackerId);
-        if (attacker == null) return;
-
-        GiddykVisualsClient.onLocalPlayerHurtBy(attacker);
+        if (attacker instanceof LivingEntity living && living.isAlive() && living != client.player) {
+            GiddykVisualsClient.onLocalPlayerHurtBy(living);
+        }
     }
 }
