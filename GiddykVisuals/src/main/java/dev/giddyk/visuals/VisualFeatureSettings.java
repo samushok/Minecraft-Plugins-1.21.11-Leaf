@@ -22,6 +22,9 @@ public final class VisualFeatureSettings {
     private VisualFeatureSettings() {}
 
     public static boolean particles, trails, ambience, jumpCircles, chinHat, cape, targeting, watermark = true;
+    // HUD anchors are stored in scaled GUI pixels; -1 keeps the default layout.
+    public static int watermarkPositionX = -1, watermarkPositionY = -1;
+    public static int targetPanelPositionX = -1, targetPanelPositionY = -1;
     public static int particlesStyle, trailsStyle, ambienceStyle, jumpCirclesStyle, chinHatStyle, targetingStyle;
     public static int ambienceOpacity = 35;
     public static int worldFogStyle = 4;
@@ -96,6 +99,10 @@ public final class VisualFeatureSettings {
         cape = false;
         targeting = bool(p, "targeting");
         watermark = bool(p, "watermark", true);
+        watermarkPositionX = position(p, "watermarkPositionX");
+        watermarkPositionY = position(p, "watermarkPositionY");
+        targetPanelPositionX = position(p, "targetPanelPositionX");
+        targetPanelPositionY = position(p, "targetPanelPositionY");
         particlesStyle = style(p, "particlesStyle", 10);
         trailsStyle = style(p, "trailsStyle", 6);
         ambienceStyle = style(p, "ambienceStyle", 4);
@@ -212,6 +219,10 @@ public final class VisualFeatureSettings {
     private static boolean bool(Properties p, String key, boolean fallback) {
         return Boolean.parseBoolean(p.getProperty(key, Boolean.toString(fallback)));
     }
+    private static int position(Properties p, String key) {
+        try { return Math.max(-1, Math.min(10000, Integer.parseInt(p.getProperty(key, "-1")))); }
+        catch (NumberFormatException ignored) { return -1; }
+    }
     private static int style(Properties p, String key, int variants) {
         try {
             return Math.floorMod(Integer.parseInt(p.getProperty(key, "0")), variants);
@@ -272,6 +283,10 @@ public final class VisualFeatureSettings {
         p.setProperty("cape", Boolean.toString(cape));
         p.setProperty("targeting", Boolean.toString(targeting));
         p.setProperty("watermark", Boolean.toString(watermark));
+        p.setProperty("watermarkPositionX", Integer.toString(watermarkPositionX));
+        p.setProperty("watermarkPositionY", Integer.toString(watermarkPositionY));
+        p.setProperty("targetPanelPositionX", Integer.toString(targetPanelPositionX));
+        p.setProperty("targetPanelPositionY", Integer.toString(targetPanelPositionY));
         p.setProperty("particlesStyle", Integer.toString(particlesStyle));
         p.setProperty("trailsStyle", Integer.toString(trailsStyle));
         p.setProperty("ambienceStyle", Integer.toString(ambienceStyle));
