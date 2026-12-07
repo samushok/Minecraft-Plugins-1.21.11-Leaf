@@ -88,7 +88,7 @@ public final class NeonTargetPanel {
 
         // row 3: armor and distance
         String info = "ARM " + t.armor;
-        if (t.showDistance) info += " \\u00B7 " + String.format(Locale.ROOT, "%.1f", t.distance) + " M";
+        if (t.showDistance) info += " \u00B7 " + String.format(Locale.ROOT, "%.1f", t.distance) + " M";
         c.text(info, x0, by + 7, NeonMath.mulAlpha(0xFFA78BFA, alpha), false);
     }
 }
