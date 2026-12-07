@@ -32,6 +32,9 @@ public final class GiddykVisualsScreen extends Screen {
         rowHeight = Math.max(13, Math.min(19, (this.height - 104) / maxRows));
         int panelHeight = 25 + rowHeight * maxRows + 5;
         panelTop = Math.max(22, (this.height - panelHeight) / 2);
+        addRenderableWidget(Button.builder(Component.literal("HUD POSITION EDITOR"),
+                b -> this.minecraft.setScreen(new HudPositionScreen(this)))
+                .bounds(this.width / 2 - 86, this.height - 27, 172, 20).build());
     }
 
     private int totalWidth() {
