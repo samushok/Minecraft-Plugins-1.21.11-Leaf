@@ -187,10 +187,10 @@ public final class HudPositionScreen extends Screen {
     }
 
     @Override
-    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
-        if (dragging == Panel.NONE || button != 0) return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
-        int x = clampX((int) Math.round(mouseX) - dragOffsetX);
-        int y = clampY((int) Math.round(mouseY) - dragOffsetY);
+    public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
+        if (dragging == Panel.NONE || event.button() != 0) return super.mouseDragged(event, dragX, dragY);
+        int x = clampX((int) Math.round(event.x()) - dragOffsetX);
+        int y = clampY((int) Math.round(event.y()) - dragOffsetY);
         if (dragging == Panel.WATERMARK) {
             VisualFeatureSettings.watermarkPositionX = x;
             VisualFeatureSettings.watermarkPositionY = y;
