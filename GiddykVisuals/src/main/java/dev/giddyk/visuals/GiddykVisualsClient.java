@@ -345,8 +345,8 @@ private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register
         info.showDistance = VisualFeatureSettings.targetEspShowDistance;
 
         TARGET_PANEL.render(new dev.giddyk.visuals.hud.GuiGraphicsCanvas(graphics, client.font), info,
-                client.getWindow().getGuiScaledWidth() / 2,
-                client.getWindow().getGuiScaledHeight() - 74,
+                hudPosition(VisualFeatureSettings.targetPanelPositionX, client.getWindow().getGuiScaledWidth() / 2, client.getWindow().getGuiScaledWidth()),
+                hudPosition(VisualFeatureSettings.targetPanelPositionY, client.getWindow().getGuiScaledHeight() - 74, client.getWindow().getGuiScaledHeight()),
                 System.nanoTime(), 1.0f);
     }
 
@@ -367,10 +367,12 @@ private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register
             int textWidth = client.font.width("GIDDYK") + client.font.width(" · ")
                     + client.font.width(fpsText) + client.font.width(" · ") + client.font.width(pingText);
             int barWidth = textWidth + 24;
-            int left = client.getWindow().getGuiScaledWidth() / 2 - barWidth / 2 - 7;
-            int top = 6;
+            int centerX = hudPosition(VisualFeatureSettings.watermarkPositionX, client.getWindow().getGuiScaledWidth() / 2, client.getWindow().getGuiScaledWidth());
+            int watermarkY = hudPosition(VisualFeatureSettings.watermarkPositionY, 9, client.getWindow().getGuiScaledHeight());
+            int left = centerX - barWidth / 2 - 7;
+            int top = watermarkY - 3;
             int right = left + barWidth + 14;
-            int bottom = 34;
+            int bottom = watermarkY + 25;
             graphics.fill(left - 1, top - 1, right + 1, bottom + 1, 0x805B21A8);
             graphics.fill(left, top, right, bottom, 0xB30D0918);
             graphics.fill(left + 3, top, right - 3, top + 1, 0xA8555ACF);
@@ -378,7 +380,9 @@ private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register
 
         dev.giddyk.visuals.hud.NeonWatermark.render(
                 new dev.giddyk.visuals.hud.GuiGraphicsCanvas(graphics, client.font),
-                fps, ping.equals("--") ? -1 : Integer.parseInt(ping), System.nanoTime());
+                fps, ping.equals("--") ? -1 : Integer.parseInt(ping), System.nanoTime(),
+                hudPosition(VisualFeatureSettings.watermarkPositionX, client.getWindow().getGuiScaledWidth() / 2, client.getWindow().getGuiScaledWidth()),
+                hudPosition(VisualFeatureSettings.watermarkPositionY, 9, client.getWindow().getGuiScaledHeight()));
     }
 
     private static void renderAmbience(net.minecraft.client.gui.GuiGraphics graphics) {
@@ -395,6 +399,11 @@ private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register
         Minecraft client = Minecraft.getInstance();
         graphics.fill(0, 0, client.getWindow().getGuiScaledWidth(),
                 client.getWindow().getGuiScaledHeight(), tint);
+    }
+
+    private static int hudPosition(int configured, int fallback, int screenSize) {
+        if (configured < 0) return fallback;
+        return Math.max(0, Math.min(Math.max(0, screenSize - 1), configured));
     }
 
     public static int chinHatColor() {
