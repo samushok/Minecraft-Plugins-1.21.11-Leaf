@@ -28,15 +28,12 @@ import org.slf4j.LoggerFactory;
 public final class GiddykVisualsClient implements ClientModInitializer {
     public static final String MOD_ID = "giddyk_visuals";
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
-    private static final int[] WATERMARK_GRADIENT_STOPS = {
-            0xFF6366F1, 0xFFA855F7, 0xFFF0ABFC, 0xFFA855F7, 0xFF6366F1
-    };
-
-    private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(
+private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(
             Identifier.fromNamespaceAndPath(MOD_ID, "main"));
     private static final KeyMapping OPEN_MENU = KeyBindingHelper.registerKeyBinding(
             new KeyMapping("key.giddyk_visuals.open_menu", InputConstants.Type.KEYSYM,
                     GLFW.GLFW_KEY_RIGHT_CONTROL, CATEGORY));
+    private static final dev.giddyk.visuals.hud.NeonTargetPanel TARGET_PANEL = new dev.giddyk.visuals.hud.NeonTargetPanel();
     private static Entity recentTarget;
     private static Entity targetEspTarget;
     private static int recentTargetTicks;
@@ -320,58 +317,33 @@ public final class GiddykVisualsClient implements ClientModInitializer {
 
     private static void renderTargetHud(net.minecraft.client.gui.GuiGraphics graphics) {
         if (!VisualFeatureSettings.targeting || targetEspTarget == null
-                || Minecraft.getInstance().player == null) return;
+                || Minecraft.getInstance().player == null) {
+            TARGET_PANEL.reset();
+            return;
+        }
 
         Minecraft client = Minecraft.getInstance();
-        boolean invisiblePlayer = targetEspTarget instanceof Player player && player.isInvisible();
-        String name = invisiblePlayer ? "Target" : targetEspTarget.getDisplayName().getString();
-        if (VisualFeatureSettings.targetEspShowDistance) {
-            name += String.format(java.util.Locale.ROOT, "  •  %.1fm",
-                    client.player.distanceTo(targetEspTarget));
+        if (!(targetEspTarget instanceof net.minecraft.world.entity.LivingEntity living)) {
+            TARGET_PANEL.reset();
+            return;
         }
 
-        boolean livingTarget = targetEspTarget instanceof net.minecraft.world.entity.LivingEntity;
-        net.minecraft.world.entity.LivingEntity living = livingTarget
-                ? (net.minecraft.world.entity.LivingEntity) targetEspTarget : null;
-        float hp = living == null ? 0.0f : Math.max(0.0f, living.getHealth());
-        float maxHp = living == null ? 1.0f : Math.max(1.0f, living.getMaxHealth());
-        float healthRatio = Math.max(0.0f, Math.min(1.0f, hp / maxHp));
-        String healthText = living == null ? "TARGET LOCKED"
-                : String.format(java.util.Locale.ROOT, "HP  %.1f / %.1f", hp, maxHp);
+        dev.giddyk.visuals.hud.NeonTargetPanel.Info info =
+                new dev.giddyk.visuals.hud.NeonTargetPanel.Info();
+        info.id = living.getId();
+        info.name = living instanceof Player player && player.isInvisible()
+                ? "Target" : living.getDisplayName().getString();
+        info.health = living.getHealth();
+        info.maxHealth = living.getMaxHealth();
+        info.absorption = living.getAbsorptionAmount();
+        info.armor = living.getArmorValue();
+        info.distance = client.player.distanceTo(living);
+        info.showDistance = VisualFeatureSettings.targetEspShowDistance;
 
-        int themeColor = 0xFF000000 | GiddykWorldEffects.themeColor(System.nanoTime());
-        int panelWidth = Math.max(168, Math.min(246, client.font.width(name) + 72));
-        int panelHeight = 42;
-        int left = (client.getWindow().getGuiScaledWidth() - panelWidth) / 2;
-        int top = client.getWindow().getGuiScaledHeight() - 66;
-        int right = left + panelWidth;
-        int bottom = top + panelHeight;
-
-        // Rounded-panel silhouette built from layered fills; the thin violet/cyan rail
-        // mirrors the target_plate_bg and target_hp_bar parts in the supplied OBJ pack.
-        graphics.fill(left + 3, top, right - 3, bottom, 0xD90A0D18);
-        graphics.fill(left, top + 4, left + 3, bottom - 4, 0xD90A0D18);
-        graphics.fill(right - 3, top + 4, right, bottom - 4, 0xD90A0D18);
-        graphics.fill(left + 3, top + 1, right - 3, top + 2, themeColor);
-        graphics.fill(left + 3, bottom - 2, right - 3, bottom - 1, (0xFF000000 | GiddykWorldEffects.themeColor(System.nanoTime() + 2_000_000_000L)));
-
-        graphics.fill(left + 7, top + 8, left + 29, top + 30, 0xFF25243C);
-        graphics.fill(left + 8, top + 9, left + 28, top + 10, 0xFF7764D9);
-        graphics.drawCenteredString(client.font, "◆", left + 18, top + 14, 0xFFE8DFFF);
-
-        graphics.drawString(client.font, name, left + 36, top + 6, 0xFFF5F2FF, false);
-        graphics.drawString(client.font, healthText, left + 36, top + 19, 0xFFB9B5D5, false);
-
-        int barLeft = left + 36;
-        int barRight = right - 9;
-        int barY = top + 31;
-        graphics.fill(barLeft, barY, barRight, barY + 5, 0xFF343247);
-        int filled = Math.round((barRight - barLeft) * healthRatio);
-        if (filled > 0) {
-            graphics.fill(barLeft, barY, barLeft + filled, barY + 5,
-                    healthRatio > 0.5f ? themeColor : 0xFFE36A9B);
-            if (filled > 2) graphics.fill(barLeft, barY, barLeft + filled, barY + 1, 0xFFDED0FF);
-        }
+        TARGET_PANEL.render(new dev.giddyk.visuals.hud.GuiGraphicsCanvas(graphics, client.font), info,
+                client.getWindow().getGuiScaledWidth() / 2,
+                client.getWindow().getGuiScaledHeight() - 66,
+                System.nanoTime(), 1.0f);
     }
 
     private static void renderWatermark(net.minecraft.client.gui.GuiGraphics graphics) {
@@ -384,86 +356,25 @@ public final class GiddykVisualsClient implements ClientModInitializer {
             if (info != null && info.getLatency() >= 0) ping = Integer.toString(info.getLatency());
         }
 
-        String prefix = "GIDDYK ";
-        String separator = "·";
-        String middle = " " + fps + " FPS ";
-        String suffix = " " + ping + " ms";
-        int textWidth = client.font.width(prefix) + client.font.width(separator)
-                + client.font.width(middle) + client.font.width(separator)
-                + client.font.width(suffix);
-        int center = client.getWindow().getGuiScaledWidth() / 2;
-        int textX = center - textWidth / 2;
-        int textY = 5;
-        String fullText = "GIDDYK · " + fps + " FPS · " + ping + " ms";
-
-        int barWidth = textWidth + 24;
-        int barX = center - barWidth / 2;
-        int barY = textY + client.font.lineHeight + 3;
-        int segmentWidth = Math.max(1, (barWidth - 22) / 12);
-        int meterWidth = segmentWidth * 12 + 22;
-        int meterX = center - meterWidth / 2;
-        int meterY = barY + 2 + 5;
+        // Preserve the existing optional background setting; the core renderer itself stays transparent.
         if (VisualFeatureSettings.enabled("Watermark Background")) {
-            int panelLeft = barX - 7;
-            int panelTop = textY - 3;
-            int panelRight = barX + barWidth + 7;
-            int panelBottom = meterY + 5;
-            graphics.fill(panelLeft - 1, panelTop - 1, panelRight + 1, panelBottom + 1, 0x805B21A8);
-            graphics.fill(panelLeft, panelTop, panelRight, panelBottom, 0xB30D0918);
-            graphics.fill(panelLeft + 3, panelTop, panelRight - 3, panelTop + 1, 0xA8555ACF);
+            String fpsText = fps + " FPS";
+            String pingText = ping + " ms";
+            int textWidth = client.font.width("GIDDYK") + client.font.width(" · ")
+                    + client.font.width(fpsText) + client.font.width(" · ") + client.font.width(pingText);
+            int barWidth = textWidth + 24;
+            int left = client.getWindow().getGuiScaledWidth() / 2 - barWidth / 2 - 7;
+            int top = 2;
+            int right = left + barWidth + 14;
+            int bottom = 30;
+            graphics.fill(left - 1, top - 1, right + 1, bottom + 1, 0x805B21A8);
+            graphics.fill(left, top, right, bottom, 0xB30D0918);
+            graphics.fill(left + 3, top, right - 3, top + 1, 0xA8555ACF);
         }
 
-        int glowColor = 0x40A855F7;
-        graphics.drawString(client.font, fullText, textX - 1, textY, glowColor, false);
-        graphics.drawString(client.font, fullText, textX + 1, textY, glowColor, false);
-        graphics.drawString(client.font, fullText, textX, textY - 1, glowColor, false);
-        graphics.drawString(client.font, fullText, textX, textY + 1, glowColor, false);
-
-        int x = textX;
-        graphics.drawString(client.font, prefix, x, textY, 0xFFF5F3FF, true);
-        x += client.font.width(prefix);
-        graphics.drawString(client.font, separator, x, textY, 0xFFA78BFA, true);
-        x += client.font.width(separator);
-        graphics.drawString(client.font, middle, x, textY, 0xFFF5F3FF, true);
-        x += client.font.width(middle);
-        graphics.drawString(client.font, separator, x, textY, 0xFFA78BFA, true);
-        x += client.font.width(separator);
-        graphics.drawString(client.font, suffix, x, textY, 0xFFF5F3FF, true);
-
-        graphics.fill(barX - 2, barY - 2, barX + barWidth + 2, barY + 4, 0x18A855F7);
-        graphics.fill(barX - 1, barY - 1, barX + barWidth + 1, barY + 3, 0x30A855F7);
-
-        long cycleNanos = 2_500_000_000L;
-        double phase = (System.nanoTime() % cycleNanos) / (double) cycleNanos;
-        for (int offset = 0; offset < barWidth; offset += 4) {
-            int fillRight = Math.min(barWidth, offset + 4);
-            double position = (offset / (double) barWidth + phase) % 1.0;
-            int color = watermarkGradientColor(position);
-            graphics.fill(barX + offset, barY, barX + fillRight, barY + 2, color);
-        }
-
-        int litSegments = Math.round(Math.min(fps, 160) / 160.0f * 12.0f);
-        for (int i = 0; i < 12; i++) {
-            int left = meterX + i * (segmentWidth + 2);
-            if (i < litSegments) {
-                graphics.fill(left - 1, meterY - 1, left + segmentWidth + 1, meterY + 3, 0x30C4B5FD);
-                graphics.fill(left, meterY, left + segmentWidth, meterY + 2, 0xFFC4B5FD);
-            } else {
-                graphics.fill(left, meterY, left + segmentWidth, meterY + 2, 0x38C4B5FD);
-            }
-        }
-    }
-
-    private static int watermarkGradientColor(double position) {
-        double scaled = position * 4.0;
-        int index = Math.min(3, (int) scaled);
-        double amount = scaled - index;
-        int a = WATERMARK_GRADIENT_STOPS[index];
-        int b = WATERMARK_GRADIENT_STOPS[index + 1];
-        int red = (int) (((a >> 16) & 255) + (((b >> 16) & 255) - ((a >> 16) & 255)) * amount);
-        int green = (int) (((a >> 8) & 255) + (((b >> 8) & 255) - ((a >> 8) & 255)) * amount);
-        int blue = (int) ((a & 255) + ((b & 255) - (a & 255)) * amount);
-        return 0xFF000000 | (red << 16) | (green << 8) | blue;
+        dev.giddyk.visuals.hud.NeonWatermark.render(
+                new dev.giddyk.visuals.hud.GuiGraphicsCanvas(graphics, client.font),
+                fps, ping.equals("--") ? -1 : Integer.parseInt(ping), System.nanoTime());
     }
 
     private static void renderAmbience(net.minecraft.client.gui.GuiGraphics graphics) {
