@@ -330,9 +330,13 @@ private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register
 
         dev.giddyk.visuals.hud.NeonTargetPanel.Info info =
                 new dev.giddyk.visuals.hud.NeonTargetPanel.Info();
+        if (living instanceof Player player && player.isInvisible()) {
+            TARGET_PANEL.reset();
+            return;
+        }
+
         info.id = living.getId();
-        info.name = living instanceof Player player && player.isInvisible()
-                ? "Target" : living.getDisplayName().getString();
+        info.name = living.getDisplayName().getString();
         info.health = living.getHealth();
         info.maxHealth = living.getMaxHealth();
         info.absorption = living.getAbsorptionAmount();
