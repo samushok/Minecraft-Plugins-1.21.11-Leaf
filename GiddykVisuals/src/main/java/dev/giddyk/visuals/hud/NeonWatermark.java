@@ -20,7 +20,7 @@ public final class NeonWatermark {
     public static void render(HudCanvas c, int fps, int ping, long nanos) {
         String a = "GIDDYK", s = " \u00B7 ", b = fps + " FPS", d = ping + " ms";
         int textW = c.textWidth(a) + c.textWidth(s) + c.textWidth(b) + c.textWidth(s) + c.textWidth(d);
-        int cx = c.guiWidth() / 2, x0 = cx - textW / 2, y = 5;
+        int cx = c.guiWidth() / 2, x0 = cx - textW / 2, y = 9;
 
         // 1) glow, then the real text
         int glow = 0x40A855F7;
