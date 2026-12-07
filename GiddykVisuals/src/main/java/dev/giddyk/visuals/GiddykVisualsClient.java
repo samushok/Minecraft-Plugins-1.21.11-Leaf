@@ -346,7 +346,7 @@ private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register
 
         TARGET_PANEL.render(new dev.giddyk.visuals.hud.GuiGraphicsCanvas(graphics, client.font), info,
                 client.getWindow().getGuiScaledWidth() / 2,
-                client.getWindow().getGuiScaledHeight() - 66,
+                client.getWindow().getGuiScaledHeight() - 74,
                 System.nanoTime(), 1.0f);
     }
 
@@ -368,9 +368,9 @@ private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register
                     + client.font.width(fpsText) + client.font.width(" · ") + client.font.width(pingText);
             int barWidth = textWidth + 24;
             int left = client.getWindow().getGuiScaledWidth() / 2 - barWidth / 2 - 7;
-            int top = 2;
+            int top = 6;
             int right = left + barWidth + 14;
-            int bottom = 30;
+            int bottom = 34;
             graphics.fill(left - 1, top - 1, right + 1, bottom + 1, 0x805B21A8);
             graphics.fill(left, top, right, bottom, 0xB30D0918);
             graphics.fill(left + 3, top, right - 3, top + 1, 0xA8555ACF);
