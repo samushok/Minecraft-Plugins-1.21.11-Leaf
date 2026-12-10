@@ -88,8 +88,7 @@ private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register
         HudElementRegistry.addFirst(Identifier.fromNamespaceAndPath(MOD_ID, "visual_overlays"),
                 (graphics, deltaTracker) -> {
                     renderAmbience(graphics);
-                    renderWatermark(graphics);
-                    renderTargetHud(graphics);
+                    HudV4Renderer.render(graphics, false);
                 });
         LOGGER.info("Giddyk Visuals initialized. Local cosmetics, reconstructed visuals and custom render layers registered.");
     }
@@ -415,6 +414,8 @@ private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register
             default -> 0xD9C17CFF; // lavender
         };
     }
+
+    public static Entity currentHudTarget() { return targetEspTarget; }
 
     public static void notifyToggle(String feature, boolean enabled) {
         Minecraft client = Minecraft.getInstance();
