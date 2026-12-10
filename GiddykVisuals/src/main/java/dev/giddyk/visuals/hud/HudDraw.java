@@ -1,0 +1,11 @@
+package dev.giddyk.visuals.hud;
+public final class HudDraw {
+ private HudDraw(){}public static boolean blinkOn(long n){return(n/400_000_000L)%2==0;}
+ public static void glowText(HudCanvas c,String s,int x,int y,int a,float alpha){if(s.isEmpty())return;int g=NeonMath.mulAlpha(0x40A855F7,alpha);int[][]o={{-1,0},{1,0},{0,-1},{0,1}};for(int[]p:o)c.text(s,x+p[0],y+p[1],g,false);c.text(s,x,y,NeonMath.mulAlpha(a,alpha),true);}
+ private static int inset(int r,int h){int d=Math.min(r,h-1-r);return d==0?2:(d==1?1:0);}
+ public static void glassCard(HudCanvas c,int x,int y,int w,int h,float a){c.fill(x-2,y-2,x+w+2,y+h+2,NeonMath.mulAlpha(0x0C8B5CF6,a));c.fill(x-1,y-1,x+w+1,y+h+1,NeonMath.mulAlpha(0x188B5CF6,a));int b=NeonMath.mulAlpha(0x6BA78BFA,a),bg=NeonMath.mulAlpha(0xBD14092C,a);for(int r=0;r<h;r++){int ins=inset(r,h),x0=x+ins,x1=x+w-ins,yy=y+r;if(r==0||r==h-1){c.fill(x0,yy,x1,yy+1,b);continue;}int ii=inset(r-1,h-2),i0=x+1+ii,i1=x+w-1-ii;if(i0>x0)c.fill(x0,yy,i0,yy+1,b);if(x1>i1)c.fill(i1,yy,x1,yy+1,b);c.fill(i0,yy,i1,yy+1,bg);}}
+ public static void mask(HudCanvas c,int x,int y,String[]m,int a){for(int r=0;r<m.length;r++){String s=m[r];int run=-1;for(int i=0;i<=s.length();i++){boolean on=i<s.length()&&s.charAt(i)=='#';if(on&&run<0)run=i;if(!on&&run>=0){c.fill(x+run,y+r,x+i,y+r+1,a);run=-1;}}}}
+ public static void diamond(HudCanvas c,int x,int y,int a){int[]w={1,3,5,7,5,3,1};for(int r=0;r<7;r++)c.fill(x+3-w[r]/2,y+r,x+3-w[r]/2+w[r],y+r+1,a);}
+ public static void bar(HudCanvas c,int x,int y,int w,float f,boolean low,long n,float a){c.fill(x,y,x+w,y+2,NeonMath.mulAlpha(0x33C4B5FD,a));int fw=Math.round(w*Math.max(0f,Math.min(1f,f)));if(fw<=0)return;c.fill(x-1,y-1,x+fw+1,y+3,NeonMath.mulAlpha(0x20A855F7,a));if(low){c.fill(x,y,x+fw,y+2,NeonMath.mulAlpha(0xFFF0ABFC,a));return;}float p=NeonMath.phase(n);for(int i=0;i<fw;i++){float u=(i/(float)Math.max(1,fw)+p)%1f;c.fill(x+i,y,x+i+1,y+2,NeonMath.mulAlpha(NeonMath.neon(u),a));}}
+ public static void dashRect(HudCanvas c,int x,int y,int w,int h,int a){for(int i=0;i<w;i+=5){int e=Math.min(i+3,w);c.fill(x+i,y,x+e,y+1,a);c.fill(x+i,y+h-1,x+e,y+h,a);}for(int j=0;j<h;j+=5){int e=Math.min(j+3,h);c.fill(x,y+j,x+1,y+e,a);c.fill(x+w-1,y+j,x+w,y+e,a);}}
+}
