@@ -6,7 +6,9 @@
     "FogRendererMixin",
     "FullbrightLightTextureMixin",
     "CustomHandRendererMixin",
-    "DamageEventRetargetMixin"
+    "DamageEventRetargetMixin",
+    "EntityFreeLookMixin",
+    "CameraFreeLookMixin"
   ],
   "injectors": {
     "defaultRequire": 1
