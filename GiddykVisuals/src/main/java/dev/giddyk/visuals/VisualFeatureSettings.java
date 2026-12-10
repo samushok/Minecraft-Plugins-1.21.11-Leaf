@@ -15,7 +15,8 @@ public final class VisualFeatureSettings {
             .resolve("giddyk-visuals.properties");
     private static final String[] EXTRA_FEATURES = {
             "Entity ESP", "Block Highlight", "Hit Sound", "World Fog",
-            "Magic Circle", "Orbs", "Helix", "Kill Effect", "Retarget On Hit", "Watermark Background"
+            "Magic Circle", "Orbs", "Helix", "Kill Effect", "Retarget On Hit", "Watermark Background",
+            "Effects HUD", "Armor HUD", "Inventory HUD", "Inventory Hotbar Row"
     };
     private static final Map<String, Boolean> EXTRA = new LinkedHashMap<>();
 
@@ -177,8 +178,9 @@ public final class VisualFeatureSettings {
             };
             EXTRA.put(feature, Boolean.parseBoolean(
                     p.getProperty(featureKey(feature), p.getProperty(legacyKey,
-                            feature.equals("Retarget On Hit") ? "true" : "false"))));
+                            (feature.equals("Retarget On Hit") || feature.equals("Effects HUD") || feature.equals("Armor HUD") || feature.equals("Inventory HUD")) ? "true" : "false"))));
         }
+        HudV4Renderer.HUD_POS.load(p::getProperty);
     }
 
     public static boolean enabled(String name) {
@@ -351,7 +353,8 @@ public final class VisualFeatureSettings {
         }
         try {
             Files.createDirectories(CONFIG_PATH.getParent());
-            try (OutputStream out = Files.newOutputStream(CONFIG_PATH)) {
+            HudV4Renderer.HUD_POS.save(p::setProperty);
+        try (OutputStream out = Files.newOutputStream(CONFIG_PATH)) {
                 p.store(out, "Giddyk Visuals settings");
             }
         } catch (IOException e) {
