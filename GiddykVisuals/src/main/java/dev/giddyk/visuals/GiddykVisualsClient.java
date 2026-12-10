@@ -9,6 +9,8 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.CameraType;
+import dev.giddyk.visuals.camera.FreeLookController;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -33,6 +35,10 @@ private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register
     private static final KeyMapping OPEN_MENU = KeyBindingHelper.registerKeyBinding(
             new KeyMapping("key.giddyk_visuals.open_menu", InputConstants.Type.KEYSYM,
                     GLFW.GLFW_KEY_RIGHT_CONTROL, CATEGORY));
+    private static final KeyMapping FREELOOK_KEY = KeyBindingHelper.registerKeyBinding(
+            new KeyMapping("key.giddyk_visuals.toggle_freelook", InputConstants.Type.KEYSYM,
+                    GLFW.GLFW_KEY_LEFT_ALT, CATEGORY));
+    public static final FreeLookController FREELOOK = new FreeLookController();
     private static final KeyMapping TOGGLE_INVENTORY = KeyBindingHelper.registerKeyBinding(
             new KeyMapping("key.giddyk_visuals.toggle_inventory", InputConstants.Type.KEYSYM,
                     InputConstants.UNKNOWN.getValue(), CATEGORY));
@@ -93,6 +99,7 @@ private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register
                 if (client.player != null) client.player.displayClientMessage(
                         Component.literal("Inventory HUD: " + (enabled ? "ON" : "OFF")), true);
             }
+            tickFreeLook(client);
             tickVisuals(client);
         });
         HudElementRegistry.addFirst(Identifier.fromNamespaceAndPath(MOD_ID, "visual_overlays"),
@@ -101,6 +108,34 @@ private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register
                     HudV4Renderer.render(graphics, false);
                 });
         LOGGER.info("Giddyk Visuals initialized. Local cosmetics, reconstructed visuals and custom render layers registered.");
+    }
+
+    private static void tickFreeLook(Minecraft mc) {
+        var player = mc.player;
+        boolean allowed = player != null && mc.level != null && mc.screen == null && player.isAlive();
+        float playerYaw = player != null ? player.getYRot() : 0.0f;
+        float playerPitch = player != null ? player.getXRot() : 0.0f;
+
+        FREELOOK.setSmoothReturn(VisualFeatureSettings.enabled("FreeLook Smooth Return"));
+        FreeLookController.Event event = FREELOOK.update(
+                VisualFeatureSettings.enabled("FreeLook"),
+                FreeLookController.Mode.TOGGLE,
+                FREELOOK_KEY.isDown(),
+                allowed,
+                playerYaw,
+                playerPitch,
+                mc.options.getCameraType().ordinal(),
+                FreeLookController.THIRD_BACK);
+
+        if (event == FreeLookController.Event.BEGIN) {
+            mc.options.setCameraType(CameraType.values()[FREELOOK.perspectiveToApply()]);
+            if (player != null) player.displayClientMessage(Component.literal("FreeLook: ON"), true);
+        } else if (event == FreeLookController.Event.END) {
+            mc.options.setCameraType(CameraType.values()[FREELOOK.perspectiveToRestore()]);
+            if (player != null && allowed) player.displayClientMessage(Component.literal("FreeLook: OFF"), true);
+        }
+
+        FREELOOK.look().tick(0.05f, playerYaw, playerPitch);
     }
 
     private static void tickVisuals(Minecraft client) {
