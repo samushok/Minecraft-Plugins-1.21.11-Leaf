@@ -1,5 +1,6 @@
 {
   "key.category.giddyk_visuals.main": "Giddyk Visuals",
   "key.giddyk_visuals.open_menu": "Открыть меню Giddyk Visuals",
-  "key.giddyk_visuals.toggle_inventory": "Переключить HUD инвентаря"
+  "key.giddyk_visuals.toggle_inventory": "Переключить HUD инвентаря",
+  "key.giddyk_visuals.toggle_freelook": "Включить / выключить свободный обзор"
 }
