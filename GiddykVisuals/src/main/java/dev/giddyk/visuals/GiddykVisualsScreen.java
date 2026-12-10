@@ -13,7 +13,7 @@ public final class GiddykVisualsScreen extends Screen {
             {"Fullbright", "Jump Circles", "Trails", "Block Highlight", "World Fog"},
             {"Hit Effects", "Hit Sound", "Kill Effect", "Retarget On Hit"},
             {"Target ESP", "Entity ESP", "Magic Circle", "Orbs", "Helix"},
-            {"Screen Tint", "Watermark", "Watermark Background"}
+            {"Screen Tint", "Watermark", "Watermark Background", "Effects HUD", "Armor HUD", "Inventory HUD", "Inventory Hotbar Row"}
     };
     private static final String[] HEADERS = {"Visual", "World", "Combat", "Targeting", "HUD"};
     private static final int GAP = 7;
@@ -32,8 +32,8 @@ public final class GiddykVisualsScreen extends Screen {
         rowHeight = Math.max(13, Math.min(19, (this.height - 104) / maxRows));
         int panelHeight = 25 + rowHeight * maxRows + 5;
         panelTop = Math.max(22, (this.height - panelHeight) / 2);
-        addRenderableWidget(Button.builder(Component.literal("HUD POSITION EDITOR"),
-                b -> this.minecraft.setScreen(new HudPositionScreen(this)))
+        addRenderableWidget(Button.builder(Component.literal("EDIT HUD POSITIONS"),
+                b -> this.minecraft.setScreen(new HudEditorScreen(this)))
                 .bounds(this.width / 2 - 86, this.height - 27, 172, 20).build());
     }
 
