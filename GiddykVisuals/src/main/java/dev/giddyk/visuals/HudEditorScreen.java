@@ -2,8 +2,6 @@ package dev.giddyk.visuals;
 
 import dev.giddyk.visuals.hud.HudEditorModel;
 import dev.giddyk.visuals.hud.HudElement;
-import dev.giddyk.visuals.hud.HudEditorOverlay;
-import dev.giddyk.visuals.hud.GuiGraphicsCanvas;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
@@ -25,7 +23,6 @@ public final class HudEditorScreen extends Screen {
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
         graphics.fill(0, 0, width, height, 0xB9081018);
         HudV4Renderer.render(graphics, true);
-        HudEditorOverlay.render(new GuiGraphicsCanvas(graphics, font), HudV4Renderer.HUD_MODEL);
         super.render(graphics, mouseX, mouseY, delta);
     }
 
