@@ -9,7 +9,7 @@ import net.minecraft.network.chat.Component;
 public final class GiddykVisualsScreen extends Screen {
     // Only features with working render/event handlers are exposed as toggles.
     private static final String[][] COLUMNS = {
-            {"China Hat", "Custom Hand", "Cape"},
+            {"China Hat", "Custom Hand", "Cape", "FreeLook", "FreeLook Smooth Return"},
             {"Fullbright", "Jump Circles", "Trails", "Block Highlight", "World Fog"},
             {"Hit Effects", "Hit Sound", "Kill Effect", "Retarget On Hit"},
             {"Target ESP", "Entity ESP", "Magic Circle", "Orbs", "Helix"},
