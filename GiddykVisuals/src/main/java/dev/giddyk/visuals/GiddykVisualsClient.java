@@ -33,6 +33,9 @@ private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register
     private static final KeyMapping OPEN_MENU = KeyBindingHelper.registerKeyBinding(
             new KeyMapping("key.giddyk_visuals.open_menu", InputConstants.Type.KEYSYM,
                     GLFW.GLFW_KEY_RIGHT_CONTROL, CATEGORY));
+    private static final KeyMapping TOGGLE_INVENTORY = KeyBindingHelper.registerKeyBinding(
+            new KeyMapping("key.giddyk_visuals.toggle_inventory", InputConstants.Type.KEYSYM,
+                    InputConstants.UNKNOWN.getValue(), CATEGORY));
     private static final dev.giddyk.visuals.hud.NeonTargetPanel TARGET_PANEL = new dev.giddyk.visuals.hud.NeonTargetPanel();
     private static Entity recentTarget;
     private static Entity targetEspTarget;
@@ -83,6 +86,13 @@ private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register
         });
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (OPEN_MENU.consumeClick()) client.setScreen(new GiddykVisualsScreen());
+            while (TOGGLE_INVENTORY.consumeClick()) {
+                boolean enabled = !VisualFeatureSettings.enabled("Inventory HUD");
+                VisualFeatureSettings.setEnabled("Inventory HUD", enabled);
+                VisualFeatureSettings.save();
+                if (client.player != null) client.player.displayClientMessage(
+                        Component.literal("Inventory HUD: " + (enabled ? "ON" : "OFF")), true);
+            }
             tickVisuals(client);
         });
         HudElementRegistry.addFirst(Identifier.fromNamespaceAndPath(MOD_ID, "visual_overlays"),
