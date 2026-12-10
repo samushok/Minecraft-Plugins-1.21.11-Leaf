@@ -1,5 +1,6 @@
 {
   "key.category.giddyk_visuals.main": "Giddyk Visuals",
   "key.giddyk_visuals.open_menu": "Open Giddyk Visuals menu",
-  "key.giddyk_visuals.toggle_inventory": "Toggle Inventory HUD"
+  "key.giddyk_visuals.toggle_inventory": "Toggle Inventory HUD",
+  "key.giddyk_visuals.toggle_freelook": "Toggle FreeLook"
 }
