@@ -16,7 +16,7 @@ public final class VisualFeatureSettings {
     private static final String[] EXTRA_FEATURES = {
             "Entity ESP", "Block Highlight", "Hit Sound", "World Fog",
             "Magic Circle", "Orbs", "Helix", "Kill Effect", "Retarget On Hit", "Watermark Background",
-            "Effects HUD", "Armor HUD", "Inventory HUD", "Inventory Hotbar Row"
+            "Effects HUD", "Armor HUD", "Inventory HUD", "Inventory Hotbar Row", "FreeLook", "FreeLook Smooth Return"
     };
     private static final Map<String, Boolean> EXTRA = new LinkedHashMap<>();
 
@@ -178,7 +178,7 @@ public final class VisualFeatureSettings {
             };
             EXTRA.put(feature, Boolean.parseBoolean(
                     p.getProperty(featureKey(feature), p.getProperty(legacyKey,
-                            (feature.equals("Retarget On Hit") || feature.equals("Effects HUD") || feature.equals("Armor HUD") || feature.equals("Inventory HUD")) ? "true" : "false"))));
+                            (feature.equals("Retarget On Hit") || feature.equals("Effects HUD") || feature.equals("Armor HUD") || feature.equals("Inventory HUD") || feature.equals("FreeLook Smooth Return")) ? "true" : "false"))));
         }
         HudV4Renderer.HUD_POS.load(p::getProperty);
     }
