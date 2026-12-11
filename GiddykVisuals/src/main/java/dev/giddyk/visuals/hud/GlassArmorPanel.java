@@ -2,24 +2,19 @@ package dev.giddyk.visuals.hud;
 
 import java.util.List;
 
-/** Compact armor HUD showing the actual equipped item icons and durability bars. */
+/** Original glass armor card layout, using real equipped item icons instead of pixel masks. */
 public final class GlassArmorPanel {
     private GlassArmorPanel() {}
-    public static final int PAD = 4, SLOT = 20, LOW_PERCENT = 20;
+
+    public static final int ROW_PITCH = 17, PAD = 6, LOW_PERCENT = 20;
+    public static final String[] NAMES = {"Helmet", "Chestplate", "Leggings", "Boots"};
 
     public static final class Row {
         public final int slot;
         public final int percent;
         public final boolean unbreakable;
-        public final boolean equipped;
         public Row(int slot, int percent, boolean unbreakable) {
-            this(slot, percent, unbreakable, true);
-        }
-        public Row(int slot, int percent, boolean unbreakable, boolean equipped) {
-            this.slot = slot;
-            this.percent = percent;
-            this.unbreakable = unbreakable;
-            this.equipped = equipped;
+            this.slot = slot; this.percent = percent; this.unbreakable = unbreakable;
         }
     }
 
@@ -28,34 +23,33 @@ public final class GlassArmorPanel {
         return Math.max(0, Math.min(100, Math.round(100f * (maxDamage - damage) / maxDamage)));
     }
 
+    private static String text(Row r) { return r.unbreakable ? "--" : r.percent + "%"; }
+
     public static HudBox measure(HudCanvas c, List<Row> rows) {
-        return rows.isEmpty() ? new HudBox(0, 0) : new HudBox(4 * SLOT + 2 * PAD, 30);
+        if (rows.isEmpty()) return new HudBox(0, 0);
+        int cw = 0;
+        for (Row r : rows) {
+            int rw = 16 + 4 + c.textWidth(NAMES[r.slot]) + 10 + c.textWidth(text(r));
+            cw = Math.max(cw, rw);
+        }
+        return new HudBox(Math.max(96, cw) + 2 * PAD, rows.size() * ROW_PITCH + 6);
     }
 
     public static void render(HudItemCanvas c, List<Row> rows, int x, int y, long nanos, float alpha) {
         if (rows.isEmpty()) return;
         HudBox b = measure(c, rows);
         HudDraw.glassCard(c, x, y, b.w, b.h, alpha);
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < rows.size(); i++) {
             Row r = rows.get(i);
-            int sx = x + PAD + i * SLOT, sy = y + 3;
-            int border = NeonMath.mulAlpha(r.equipped ? 0x66A78BFA : 0x248B78B8, alpha);
-            c.fill(sx, sy, sx + 18, sy + 1, border);
-            c.fill(sx, sy + 17, sx + 18, sy + 18, border);
-            c.fill(sx, sy + 1, sx + 1, sy + 17, border);
-            c.fill(sx + 17, sy + 1, sx + 18, sy + 17, border);
-            if (r.equipped) {
-                c.armorItem(r.slot, sx + 1, sy + 1);
-                if (!r.unbreakable) {
-                    boolean low = r.percent < LOW_PERCENT;
-                    int fill = Math.round(16 * r.percent / 100f);
-                    int color = NeonMath.mulAlpha(low ? 0xFFF0ABFC : 0xFFB9A1FF, alpha);
-                    c.fill(sx + 1, sy + 21, sx + 17, sy + 23, NeonMath.mulAlpha(0x553B3158, alpha));
-                    if (fill > 0) c.fill(sx + 1, sy + 21, sx + 1 + fill, sy + 23, color);
-                } else {
-                    c.fill(sx + 1, sy + 21, sx + 17, sy + 23, NeonMath.mulAlpha(0xFFB9A1FF, alpha));
-                }
-            }
+            int ry = y + 5 + i * ROW_PITCH, ix = x + PAD;
+            boolean low = !r.unbreakable && r.percent < LOW_PERCENT;
+            c.armorItem(r.slot, ix, ry - 1);
+            HudDraw.glowText(c, NAMES[r.slot], ix + 20, ry, 0xFFF5F3FF, alpha);
+            String t = text(r);
+            int tx = x + b.w - PAD - c.textWidth(t);
+            float ta = (low && !HudDraw.blinkOn(nanos)) ? 0.35f : 1f;
+            HudDraw.glowText(c, t, tx, ry, low ? 0xFFF0ABFC : 0xFFE9D5FF, alpha * ta);
+            HudDraw.bar(c, ix, ry + 11, b.w - 2 * PAD, r.unbreakable ? 1f : r.percent / 100f, low, nanos, alpha);
         }
     }
 }
