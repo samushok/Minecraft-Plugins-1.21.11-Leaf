@@ -115,8 +115,13 @@ public final class HudV4Renderer {
     private static List<GlassArmorPanel.Row> currentArmor(LocalPlayer p) {
         EquipmentSlot[] slots={EquipmentSlot.HEAD,EquipmentSlot.CHEST,EquipmentSlot.LEGS,EquipmentSlot.FEET};
         List<GlassArmorPanel.Row> rows=new ArrayList<>();
-        for(int i=0;i<4;i++){ItemStack s=p.getItemBySlot(slots[i]);if(s.isEmpty())continue;
-            rows.add(new GlassArmorPanel.Row(i,GlassArmorPanel.percent(s.getMaxDamage(),s.getDamageValue()),!s.isDamageableItem()));}
+        for(int i=0;i<4;i++){
+            ItemStack stack=p.getItemBySlot(slots[i]);
+            boolean equipped=!stack.isEmpty();
+            rows.add(new GlassArmorPanel.Row(i,
+                    equipped ? GlassArmorPanel.percent(stack.getMaxDamage(),stack.getDamageValue()) : 0,
+                    equipped && !stack.isDamageableItem(), equipped));
+        }
         return rows;
     }
 
@@ -158,6 +163,10 @@ public final class HudV4Renderer {
         public int guiHeight(){return g.guiHeight();}
         public void item(int slot,int x,int y){LocalPlayer p=Minecraft.getInstance().player;if(p==null)return;
             ItemStack stack=p.getInventory().getItem(slot);if(stack.isEmpty())return;
+            g.renderItem(stack,x,y);g.renderItemDecorations(font,stack,x,y);}
+        public void armorItem(int armorSlot,int x,int y){LocalPlayer p=Minecraft.getInstance().player;if(p==null)return;
+            EquipmentSlot slot=switch(armorSlot){case 0->EquipmentSlot.HEAD;case 1->EquipmentSlot.CHEST;case 2->EquipmentSlot.LEGS;default->EquipmentSlot.FEET;};
+            ItemStack stack=p.getItemBySlot(slot);if(stack.isEmpty())return;
             g.renderItem(stack,x,y);g.renderItemDecorations(font,stack,x,y);}
     }
 }
