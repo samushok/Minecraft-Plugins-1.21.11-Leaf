@@ -1,11 +1,11 @@
 package dev.giddyk.visuals.hud;
 
-/** Glass card with a 9x3 inventory grid and optional hotbar row. */
+/** Compact inventory grid without a title, count, or progress header. */
 public final class InventoryPanel {
     private InventoryPanel() {}
-    public static final int SLOT = 18, PAD = 6;
+    public static final int SLOT = 18, PAD = 3;
     public static HudBox measure(boolean includeHotbar) {
-        int h = 22 + 3 * SLOT + 6 + (includeHotbar ? SLOT + 4 : 0);
+        int h = 3 * SLOT + 2 * PAD + (includeHotbar ? SLOT + 4 : 0);
         return new HudBox(9 * SLOT + 2 * PAD, h);
     }
     public static int slotIndex(int row, int col) { return 9 + row * 9 + col; }
@@ -13,15 +13,7 @@ public final class InventoryPanel {
                               int x, int y, long nanos, float alpha) {
         HudBox b = measure(includeHotbar);
         HudDraw.glassCard(c, x, y, b.w, b.h, alpha);
-        int total = includeHotbar ? 36 : 27, used = 0;
-        for (int i = includeHotbar ? 0 : 9; i < 36; i++) if (occupied[i]) used++;
-        boolean nearFull = used * 10 >= total * 9, full = used == total;
-        HudDraw.glowText(c, "INVENTORY", x + PAD, y + 5, 0xFFF5F3FF, alpha);
-        String cnt = used + "/" + total;
-        float ta = (full && !HudDraw.blinkOn(nanos)) ? 0.35f : 1f;
-        HudDraw.glowText(c, cnt, x + b.w - PAD - c.textWidth(cnt), y + 5, nearFull ? 0xFFF0ABFC : 0xFFE9D5FF, alpha * ta);
-        HudDraw.bar(c, x + PAD, y + 16, b.w - 2 * PAD, used / (float) total, nearFull, nanos, alpha);
-        int gx = x + PAD, gy = y + 22;
+        int gx = x + PAD, gy = y + PAD;
         for (int r = 0; r < 3; r++) for (int col = 0; col < 9; col++) {
             int inv = slotIndex(r, col);
             slot(c, occupied[inv], inv, gx + col * SLOT, gy + r * SLOT, alpha);
