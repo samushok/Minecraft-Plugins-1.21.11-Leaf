@@ -117,10 +117,10 @@ public final class HudV4Renderer {
         List<GlassArmorPanel.Row> rows=new ArrayList<>();
         for(int i=0;i<4;i++){
             ItemStack stack=p.getItemBySlot(slots[i]);
-            boolean equipped=!stack.isEmpty();
+            if(stack.isEmpty()) continue;
             rows.add(new GlassArmorPanel.Row(i,
-                    equipped ? GlassArmorPanel.percent(stack.getMaxDamage(),stack.getDamageValue()) : 0,
-                    equipped && !stack.isDamageableItem(), equipped));
+                    GlassArmorPanel.percent(stack.getMaxDamage(),stack.getDamageValue()),
+                    !stack.isDamageableItem()));
         }
         return rows;
     }
