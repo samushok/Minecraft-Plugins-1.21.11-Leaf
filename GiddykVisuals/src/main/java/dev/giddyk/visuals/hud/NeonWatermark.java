@@ -22,7 +22,7 @@ public final class NeonWatermark {
     }
 
     public static void render(HudCanvas c, int fps, int ping, long nanos, int cx, int y) {
-        String a = "GIDDYK", s = " \\u00B7 ", b = fps + " FPS", d = ping + " ms";
+        String a = "GIDDYK", s = " · ", b = fps + " FPS", d = (ping < 0 ? "--" : ping) + " ms";
         int textW = c.textWidth(a) + c.textWidth(s) + c.textWidth(b) + c.textWidth(s) + c.textWidth(d);
         int x0 = cx - textW / 2;
 
