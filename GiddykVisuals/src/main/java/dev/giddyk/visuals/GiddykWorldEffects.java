@@ -9,9 +9,14 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.core.Direction;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4fc;
+import dev.giddyk.visuals.overlay.BlockOverlayState;
+import dev.giddyk.visuals.overlay.GlassOverlay;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -32,6 +37,9 @@ public final class GiddykWorldEffects {
     private static final long[] TIME = new long[MAX_TRAIL_POINTS];
     private static final Deque<LandingRing> LANDING_RINGS = new ArrayDeque<>();
     private static final Deque<KillBurst> KILL_BURSTS = new ArrayDeque<>();
+    // Reused Glass Fill mesh/state. Core overlay classes are copied unchanged from kit v6.
+    private static final GlassOverlay.Mesh GLASS_OVERLAY_MESH = new GlassOverlay.Mesh();
+    private static final BlockOverlayState GLASS_OVERLAY_STATE = new BlockOverlayState();
 
     private static int start;
     private static int count;
@@ -200,7 +208,7 @@ public final class GiddykWorldEffects {
         pruneKillBursts(now);
 
         boolean entityEsp = VisualFeatureSettings.enabled("Entity ESP");
-        boolean blockGlow = VisualFeatureSettings.enabled("Block Highlight") && blockHighlight != null && blockHighlightFace != null;
+        boolean blockGlow = updateGlassOverlayTarget(client, now);
         boolean hasTrail = VisualFeatureSettings.trails && count >= 2;
         boolean hasRings = VisualFeatureSettings.jumpCircles && !LANDING_RINGS.isEmpty();
         boolean hasMagicCircle = VisualFeatureSettings.enabled("Magic Circle");
@@ -244,11 +252,79 @@ public final class GiddykWorldEffects {
                 Math.max(0, meshStarBudget - killStarCount));
         if (entityEsp) renderUniversalEsp(client, quads, matrix, now);
         if (hasSelected) renderSelectedTarget(quads, matrix, client, selected, entityEsp, now);
-        if (blockGlow) renderBlockHighlight(quads, blockFillQuads, matrix, now);
+        if (blockGlow) renderGlassFill(quads, matrix, client, camera, now);
 
         matrices.popPose();
     }
 
+
+
+    /**
+     * Updates the Glass Fill target every frame so looking away or disabling the feature
+     * resets the fade. Uses the actual outline/collision voxel shape for slabs and stairs.
+     */
+    private static boolean updateGlassOverlayTarget(Minecraft client, long now) {
+        if (!VisualFeatureSettings.enabled("Block Highlight")
+                || client.level == null
+                || !(client.hitResult instanceof BlockHitResult hit)) {
+            GLASS_OVERLAY_STATE.update(false, 0, 0, 0, now);
+            return false;
+        }
+
+        BlockPos pos = hit.getBlockPos();
+        var state = client.level.getBlockState(pos);
+        VoxelShape shape = state.getShape(client.level, pos);
+        if (shape.isEmpty()) shape = state.getCollisionShape(client.level, pos);
+        if (shape.isEmpty()) {
+            GLASS_OVERLAY_STATE.update(false, 0, 0, 0, now);
+            return false;
+        }
+
+        GLASS_OVERLAY_STATE.update(true, pos.getX(), pos.getY(), pos.getZ(), now);
+        return true;
+    }
+
+    /**
+     * Draws the animated, per-vertex translucent glass mesh. RenderTypes.debugQuads()
+     * uses POSITION_COLOR, translucent blending, depth testing, depth-write OFF and culling OFF.
+     * The outer world matrix has already been translated by -camera, so world-space vertices
+     * become camera-relative exactly once.
+     */
+    private static void renderGlassFill(VertexConsumer out, Matrix4fc matrix, Minecraft client,
+                                        Vec3 camera, long now) {
+        if (!(client.hitResult instanceof BlockHitResult hit) || client.level == null) return;
+
+        BlockPos pos = hit.getBlockPos();
+        var state = client.level.getBlockState(pos);
+        VoxelShape shape = state.getShape(client.level, pos);
+        if (shape.isEmpty()) shape = state.getCollisionShape(client.level, pos);
+        if (shape.isEmpty()) return;
+
+        float alpha = GLASS_OVERLAY_STATE.alpha(now);
+        if (alpha <= 0.001f) return;
+
+        // Camera position must be relative to the BLOCK CENTRE for back-face selection.
+        GlassOverlay.build(GLASS_OVERLAY_MESH, now / 1_000_000_000.0f, alpha,
+                (float) (camera.x - (pos.getX() + 0.5)),
+                (float) (camera.y - (pos.getY() + 0.5)),
+                (float) (camera.z - (pos.getZ() + 0.5)));
+
+        // Fit the glass volume to the real voxel-shape bounds (slabs, stairs, etc.).
+        AABB bounds = shape.bounds();
+        GlassOverlay.fitToBounds(GLASS_OVERLAY_MESH,
+                (float) bounds.minX, (float) bounds.minY, (float) bounds.minZ,
+                (float) bounds.maxX, (float) bounds.maxY, (float) bounds.maxZ);
+
+        for (int i = 0; i < GLASS_OVERLAY_MESH.vertices; i++) {
+            int argb = GLASS_OVERLAY_MESH.argb[i];
+            out.addVertex(matrix,
+                            (float) (pos.getX() + GLASS_OVERLAY_MESH.pos[i * 3]),
+                            (float) (pos.getY() + GLASS_OVERLAY_MESH.pos[i * 3 + 1]),
+                            (float) (pos.getZ() + GLASS_OVERLAY_MESH.pos[i * 3 + 2]))
+                    .setColor((argb >>> 16) & 255, (argb >>> 8) & 255,
+                            argb & 255, (argb >>> 24) & 255);
+        }
+    }
 
     private static void renderHelix(VertexConsumer out, Matrix4fc matrix, Entity target,
                                     Vec3 camera, long now, int starBudget) {
