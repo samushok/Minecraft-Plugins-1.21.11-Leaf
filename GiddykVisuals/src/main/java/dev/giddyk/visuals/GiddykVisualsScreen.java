@@ -1,6 +1,8 @@
 package dev.giddyk.visuals;
 
 import net.minecraft.client.gui.GuiGraphics;
+import dev.giddyk.visuals.hud.HudDraw;
+import dev.giddyk.visuals.perf.QualityGovernor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.gui.screens.Screen;
@@ -38,7 +40,7 @@ public final class GiddykVisualsScreen extends Screen {
         addRenderableWidget(Button.builder(performanceModeText(), b -> {
             VisualFeatureSettings.performancePreset = (VisualFeatureSettings.performancePreset + 1) % 5;
             GiddykVisualsClient.PERF_GOV.setPreset(
-                    GiddykVisualsClient.QualityGovernor.Preset.values()[VisualFeatureSettings.performancePreset]);
+                    QualityGovernor.Preset.values()[VisualFeatureSettings.performancePreset]);
             GiddykVisualsClient.Q = GiddykVisualsClient.PERF_GOV.quality();
             HudDraw.gradientStep = GiddykVisualsClient.Q.gradientStep;
             VisualFeatureSettings.save();
@@ -67,7 +69,7 @@ public final class GiddykVisualsScreen extends Screen {
     private static Component performanceModeText() {
         var preset = GiddykVisualsClient.PERF_GOV.preset();
         return Component.literal("Performance: " + preset.name() +
-                (preset == GiddykVisualsClient.QualityGovernor.Preset.AUTO
+                (preset == QualityGovernor.Preset.AUTO
                         ? " (" + GiddykVisualsClient.PERF_GOV.level().name() + ")" : ""));
     }
 
@@ -213,6 +215,24 @@ public final class GiddykVisualsScreen extends Screen {
     public void onClose() {
         VisualFeatureSettings.save();
         if (this.minecraft != null) this.minecraft.setScreen(null);
+    }
+
+    /** Opens one of the existing detailed feature settings pages from the custom menu. */
+    public static Screen createSettingsScreen(Screen parent, String feature) {
+        return switch (feature) {
+            case "China Hat" -> new ChinaHatSettingsScreen(parent);
+            case "Custom Hand" -> new CustomHandSettingsScreen(parent);
+            case "Target ESP" -> new TargetEspSettingsScreen(parent);
+            case "Entity ESP" -> new EntityEspSettingsScreen(parent);
+            case "Hit Effects" -> new HitParticlesSettingsScreen(parent);
+            case "Trails" -> new TrailsSettingsScreen(parent);
+            case "Jump Circles" -> new JumpCircleSettingsScreen(parent);
+            case "Block Highlight" -> new BlockHighlightSettingsScreen(parent);
+            case "Screen Tint" -> new ColorOverlaySettingsScreen(parent);
+            case "Fullbright" -> new FullbrightSettingsScreen(parent);
+            case "World Fog" -> new WorldFogSettingsScreen(parent);
+            default -> null;
+        };
     }
 
     private static final class ChinaHatSettingsScreen extends Screen {

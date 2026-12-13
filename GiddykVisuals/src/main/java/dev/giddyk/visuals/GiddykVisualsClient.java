@@ -110,7 +110,7 @@ private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register
             return InteractionResult.PASS;
         });
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            while (OPEN_MENU.consumeClick()) client.setScreen(new GiddykVisualsScreen());
+            while (OPEN_MENU.consumeClick()) client.setScreen(new GiddykMenuScreen(null));
             while (CYCLE_PERF.consumeClick()) {
                 VisualFeatureSettings.performancePreset = (VisualFeatureSettings.performancePreset + 1) % 5;
                 PERF_GOV.setPreset(QualityGovernor.Preset.values()[VisualFeatureSettings.performancePreset]);
