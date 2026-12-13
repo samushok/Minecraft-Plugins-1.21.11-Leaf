@@ -20,7 +20,7 @@ public final class NeonTargetPanel {
     private int lastId = Integer.MIN_VALUE;
 
     /** Size of the panel (without the 2 px glow). Same width rule as render(). */
-    public static HudBox measure(HudCanvas c, info t) {
+    public static HudBox measure(HudCanvas c, Info t) {
         String name = t.name.toUpperCase(Locale.ROOT);
         int absorb = Math.round(t.absorption);
         String hpNum = Integer.toString(Math.round(Math.max(0f, t.health)));
