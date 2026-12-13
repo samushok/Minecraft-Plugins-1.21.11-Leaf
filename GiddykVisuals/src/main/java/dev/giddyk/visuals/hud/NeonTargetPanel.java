@@ -19,6 +19,16 @@ public final class NeonTargetPanel {
     private long holdUntil = 0L, lastNanos = 0L;
     private int lastId = Integer.MIN_VALUE;
 
+    /** Size of the panel (without the 2 px glow). Same width rule as render(). */
+    public static HudBox measure(HudCanvas c, info t) {
+        String name = t.name.toUpperCase(Locale.ROOT);
+        int absorb = Math.round(t.absorption);
+        String hpNum = Integer.toString(Math.round(Math.max(0f, t.health)));
+        String absStr = absorb > 0 ? "+" + absorb : "";
+        int hpW = c.textWidth(hpNum) + c.textWidth(absStr) + c.textWidth(" HP");
+        return new HudBox(Math.max(130, Math.min(200, c.textWidth(name) + hpW + 20)), 28);
+    }
+
     /** Call when the panel is hidden (no target) so the next target snaps without animation. */
     public void reset() {
         fill = -1f;
@@ -81,9 +91,11 @@ public final class NeonTargetPanel {
         c.fill(x0, by, x0 + Math.round(w * trail), by + 3, NeonMath.mulAlpha(0x73F0ABFC, alpha));
         int fw = Math.round(w * fill);
         float phase = NeonMath.phase(nanos);
-        for (int x = 0; x < fw; x++) {
-            float u = (x / (float) Math.max(1, fw) + phase) % 1f;
-            c.fill(x0 + x, by, x0 + x + 1, by + 3, NeonMath.mulAlpha(NeonMath.neon(u), alpha));
+        int st = Math.max(1, HudDraw.gradientStep);
+        for (int x = 0; x < fw; x += st) {
+            int e = Math.min(fw, x + st);
+            float u = ((x + (st - 1) / 2f) / (float) Math.max(1, fw) + phase) % 1f;
+            c.fill(x0 + x, by, x0 + e, by + 3, NeonMath.mulAlpha(NeonMath.neon(u), alpha));
         }
 
         // row 3: armor and distance

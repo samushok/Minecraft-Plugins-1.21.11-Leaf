@@ -17,12 +17,21 @@ public final class NeonWatermark {
         c.text(d, x, y, cb, shadow);
     }
 
-    public static void render(HudCanvas c, int fps, int ping, long nanos) {
-        render(c, fps, ping, nanos, c.guiWidth() / 2, 9);
+    /** Size of the element (without the 2 px glow): the neon bar is the widest part. */
+    public static HudBox measure(HudCanvas c, int fps, int ping) {
+        String a = "GIDDYK", s = " \u00B7 ", b = fps + " FPS", d = ping + " ms";
+        int textW = c.textWidth(a) + c.textWidth(s) + c.textWidth(b) + c.textWidth(s) + c.textWidth(d);
+        return new HudBox(textW + 24, 21);
     }
 
+    /** Default position: top centre. */
+    public static void render(HudCanvas c, int fps, int ping, long nanos) {
+        render(c, fps, ping, nanos, c.guiWidth() / 2, 5);
+    }
+
+    /** @param cx horizontal centre of the element, @param y top of the text row */
     public static void render(HudCanvas c, int fps, int ping, long nanos, int cx, int y) {
-        String a = "GIDDYK", s = " · ", b = fps + " FPS", d = (ping < 0 ? "--" : ping) + " ms";
+        String a = "GIDDYK", s = " \u00B7 ", b = fps + " FPS", d = ping + " ms";
         int textW = c.textWidth(a) + c.textWidth(s) + c.textWidth(b) + c.textWidth(s) + c.textWidth(d);
         int x0 = cx - textW / 2;
 
@@ -37,9 +46,11 @@ public final class NeonWatermark {
         float phase = NeonMath.phase(nanos);
         c.fill(bx - 2, by - 2, bx + barW + 2, by + 4, 0x18A855F7);
         c.fill(bx - 1, by - 1, bx + barW + 1, by + 3, 0x30A855F7);
-        for (int x = 0; x < barW; x++) {
-            float u = (x / (float) barW + phase) % 1f;
-            c.fill(bx + x, by, bx + x + 1, by + 2, NeonMath.neon(u));
+        int st = Math.max(1, HudDraw.gradientStep);
+        for (int x = 0; x < barW; x += st) {
+            int e = Math.min(barW, x + st);
+            float u = ((x + (st - 1) / 2f) / (float) barW + phase) % 1f;
+            c.fill(bx + x, by, bx + e, by + 2, NeonMath.neon(u));
         }
 
         // 3) FPS meter: 12 segments, 2 px high, 2 px gap, 5 px below the bar
