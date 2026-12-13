@@ -26,6 +26,8 @@ import net.minecraft.world.phys.Vec3;
 import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import dev.giddyk.visuals.perf.*;
+import dev.giddyk.visuals.hud.HudDraw;
 
 public final class GiddykVisualsClient implements ClientModInitializer {
     public static final String MOD_ID = "giddyk_visuals";
@@ -39,6 +41,10 @@ private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register
             new KeyMapping("key.giddyk_visuals.toggle_freelook", InputConstants.Type.KEYSYM,
                     GLFW.GLFW_KEY_LEFT_ALT, CATEGORY));
     public static final FreeLookController FREELOOK = new FreeLookController();
+    private static final KeyMapping CYCLE_PERF = KeyBindingHelper.registerKeyBinding(
+            new KeyMapping("key.giddyk_visuals.performance_preset", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_F8, CATEGORY));
+    private static final KeyMapping CYCLE_TARGET_FPS = KeyBindingHelper.registerKeyBinding(
+            new KeyMapping("key.giddyk_visuals.performance_target", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_F9, CATEGORY));
     private static final KeyMapping TOGGLE_INVENTORY = KeyBindingHelper.registerKeyBinding(
             new KeyMapping("key.giddyk_visuals.toggle_inventory", InputConstants.Type.KEYSYM,
                     InputConstants.UNKNOWN.getValue(), CATEGORY));
@@ -53,13 +59,26 @@ private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register
     private static boolean damageRetargetPending;
     private static boolean wasOnGround = true;
     private static int tick;
+    public static final QualityGovernor PERF_GOV = new QualityGovernor();
+    public static final FrameStats PERF_STATS = new FrameStats();
+    public static final ModTimer MOD_TIMER = new ModTimer();
+    public static volatile Quality Q = Quality.of(Quality.Level.HIGH);
+    private static long lastPerfFrameNanos;
 
     @Override
     public void onInitializeClient() {
         VisualFeatureSettings.load();
+        PERF_GOV.setPreset(QualityGovernor.Preset.values()[Math.max(0, Math.min(4, VisualFeatureSettings.performancePreset))]);
+        PERF_GOV.setTargetFps(VisualFeatureSettings.performanceTargetFps);
+        Q = PERF_GOV.quality();
+        HudDraw.gradientStep = Q.gradientStep;
         ReferenceModelPack.initialize();
         GiddykParticleEffects.registerFactories();
-        WorldRenderEvents.AFTER_ENTITIES.register(GiddykWorldEffects::render);
+        WorldRenderEvents.AFTER_ENTITIES.register(context -> {
+            MOD_TIMER.begin(System.nanoTime());
+            try { GiddykWorldEffects.render(context); }
+            finally { MOD_TIMER.end(System.nanoTime()); }
+        });
         LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {
             if (renderer instanceof net.minecraft.client.renderer.entity.player.AvatarRenderer<?> avatarRenderer) {
                 helper.register(new ChinHatLayer(avatarRenderer));
@@ -92,6 +111,19 @@ private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register
         });
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (OPEN_MENU.consumeClick()) client.setScreen(new GiddykVisualsScreen());
+            while (CYCLE_PERF.consumeClick()) {
+                VisualFeatureSettings.performancePreset = (VisualFeatureSettings.performancePreset + 1) % 5;
+                PERF_GOV.setPreset(QualityGovernor.Preset.values()[VisualFeatureSettings.performancePreset]);
+                Q = PERF_GOV.quality(); HudDraw.gradientStep = Q.gradientStep; VisualFeatureSettings.save();
+                if (client.player != null) client.player.displayClientMessage(Component.literal("Performance: " + PERF_GOV.preset()), true);
+            }
+            while (CYCLE_TARGET_FPS.consumeClick()) {
+                int[] rates = {60, 90, 120, 144};
+                int at = 0; for (int i=0;i<rates.length;i++) if (rates[i] == VisualFeatureSettings.performanceTargetFps) at = i;
+                VisualFeatureSettings.performanceTargetFps = rates[(at + 1) % rates.length];
+                PERF_GOV.setTargetFps(VisualFeatureSettings.performanceTargetFps); VisualFeatureSettings.save();
+                if (client.player != null) client.player.displayClientMessage(Component.literal("Perf target: " + VisualFeatureSettings.performanceTargetFps + " FPS"), true);
+            }
             while (TOGGLE_INVENTORY.consumeClick()) {
                 boolean enabled = !VisualFeatureSettings.enabled("Inventory HUD");
                 VisualFeatureSettings.setEnabled("Inventory HUD", enabled);
@@ -104,10 +136,26 @@ private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register
         });
         HudElementRegistry.addFirst(Identifier.fromNamespaceAndPath(MOD_ID, "visual_overlays"),
                 (graphics, deltaTracker) -> {
-                    renderAmbience(graphics);
-                    HudV4Renderer.render(graphics, false);
+                    perfFrame();
+                    MOD_TIMER.begin(System.nanoTime());
+                    try {
+                        renderAmbience(graphics);
+                        HudV4Renderer.render(graphics, false);
+                    } finally { MOD_TIMER.end(System.nanoTime()); }
                 });
         LOGGER.info("Giddyk Visuals initialized. Local cosmetics, reconstructed visuals and custom render layers registered.");
+    }
+
+    public static void perfFrame() {
+        long now = System.nanoTime();
+        if (lastPerfFrameNanos != 0L) {
+            double frameMs = (now - lastPerfFrameNanos) / 1e6;
+            PERF_STATS.add(frameMs);
+            PERF_GOV.frame(frameMs, MOD_TIMER.takeMs(), now);
+        }
+        lastPerfFrameNanos = now;
+        Q = PERF_GOV.quality();
+        HudDraw.gradientStep = Q.gradientStep;
     }
 
     private static void tickFreeLook(Minecraft mc) {

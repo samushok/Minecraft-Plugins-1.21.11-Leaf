@@ -16,7 +16,7 @@ public final class VisualFeatureSettings {
     private static final String[] EXTRA_FEATURES = {
             "Entity ESP", "Block Highlight", "Hit Sound", "World Fog",
             "Magic Circle", "Orbs", "Helix", "Kill Effect", "Retarget On Hit", "Watermark Background",
-            "Effects HUD", "Armor HUD", "Inventory HUD", "Inventory Hotbar Row", "FreeLook", "FreeLook Smooth Return"
+            "Effects HUD", "Armor HUD", "Inventory HUD", "Inventory Hotbar Row", "FreeLook", "FreeLook Smooth Return", "Perf Debug"
     };
     private static final Map<String, Boolean> EXTRA = new LinkedHashMap<>();
 
@@ -82,6 +82,8 @@ public final class VisualFeatureSettings {
     public static int entityEspColor = 0;
     public static int entityEspOpacity = 4;
     public static int entityEspOutlineWidth = 2;
+    public static int performancePreset = 0;
+    public static int performanceTargetFps = 60;
 
     public static void load() {
         Properties p = new Properties();
@@ -166,6 +168,9 @@ public final class VisualFeatureSettings {
         entityEspColor = style(p, "entityEspColor", 4);
         entityEspOpacity = integer(p, "entityEspOpacity", 4, 0, 20);
         entityEspOutlineWidth = integer(p, "entityEspOutlineWidth", 2, 1, 4);
+        performancePreset = integer(p, "performancePreset", 0, 0, 4);
+        int target = integer(p, "performanceTargetFps", 60, 60, 144);
+        performanceTargetFps = target == 60 || target == 90 || target == 120 || target == 144 ? target : 60;
 
         EXTRA.clear();
         for (String feature : EXTRA_FEATURES) {
@@ -348,6 +353,8 @@ public final class VisualFeatureSettings {
         p.setProperty("entityEspColor", Integer.toString(entityEspColor));
         p.setProperty("entityEspOpacity", Integer.toString(entityEspOpacity));
         p.setProperty("entityEspOutlineWidth", Integer.toString(entityEspOutlineWidth));
+        p.setProperty("performancePreset", Integer.toString(performancePreset));
+        p.setProperty("performanceTargetFps", Integer.toString(performanceTargetFps));
         for (Map.Entry<String, Boolean> entry : EXTRA.entrySet()) {
             p.setProperty(featureKey(entry.getKey()), Boolean.toString(entry.getValue()));
         }

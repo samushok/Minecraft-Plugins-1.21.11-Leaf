@@ -17,6 +17,9 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4fc;
 import dev.giddyk.visuals.overlay.BlockOverlayState;
 import dev.giddyk.visuals.overlay.GlassOverlay;
+import dev.giddyk.visuals.perf.*;
+import java.util.List;
+import java.util.function.Predicate;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -40,6 +43,14 @@ public final class GiddykWorldEffects {
     // Reused Glass Fill mesh/state. Core overlay classes are copied unchanged from kit v6.
     private static final GlassOverlay.Mesh GLASS_OVERLAY_MESH = new GlassOverlay.Mesh();
     private static final BlockOverlayState GLASS_OVERLAY_STATE = new BlockOverlayState();
+    private static final ScanCache<Entity> ESP_SCAN = new ScanCache<>();
+    private static final LosCache ESP_LOS = new LosCache();
+    private static final Predicate<Entity> ESP_FILTER = entity -> !entity.isRemoved();
+    private static long lastEspScanTick = Long.MIN_VALUE / 2;
+    private static long lastEspLosTick = Long.MIN_VALUE / 2;
+    private static final double[] BOX_X = new double[8], BOX_Y = new double[8], BOX_Z = new double[8];
+    private static final int[] EDGE_A = {0,0,1,2,4,4,5,6,0,1,2,3};
+    private static final int[] EDGE_B = {1,2,3,3,5,6,7,7,4,5,6,7};
 
     private static int start;
     private static int count;
@@ -55,6 +66,7 @@ public final class GiddykWorldEffects {
             return false;
         }
 
+        tickEspCache(client);
         boolean worldChanged = trackedWorld != client.level;
         if (worldChanged) {
             clearTrail();
@@ -62,6 +74,9 @@ public final class GiddykWorldEffects {
             KILL_BURSTS.clear();
             blockHighlight = null;
             blockHighlightFace = null;
+            ESP_SCAN.invalidate();
+            ESP_LOS.clear();
+            lastEspScanTick = lastEspLosTick = Long.MIN_VALUE / 2;
             trackedWorld = client.level;
         }
 
@@ -739,21 +754,51 @@ public final class GiddykWorldEffects {
         }
     }
 
+    private static void tickEspCache(Minecraft client) {
+        if (!VisualFeatureSettings.enabled("Entity ESP") || client.player == null || client.level == null) {
+            ESP_SCAN.invalidate(); ESP_LOS.clear();
+            lastEspScanTick = lastEspLosTick = Long.MIN_VALUE / 2;
+            return;
+        }
+        long tick = client.level.getGameTime();
+        int interval = Math.max(1, GiddykVisualsClient.Q.espIntervalTicks);
+        if (tick - lastEspScanTick >= interval) {
+            double range = Math.min(VisualFeatureSettings.entityEspRange, GiddykVisualsClient.Q.effectDistance);
+            ESP_SCAN.get(tick, interval, () -> client.level.getEntities(
+                    client.player, client.player.getBoundingBox().inflate(range), ESP_FILTER));
+            lastEspScanTick = tick;
+        }
+        if (tick - lastEspLosTick >= interval) {
+            List<Entity> entities = ESP_SCAN.peek();
+            for (int i = 0; i < entities.size(); i++) {
+                Entity entity = entities.get(i);
+                if (entity != client.player && !entity.isRemoved()) {
+                    ESP_LOS.put(entity.getId(), tick, client.player.hasLineOfSight(entity));
+                }
+            }
+            lastEspLosTick = tick;
+        }
+        if (tick % 200L == 0L) {
+            ESP_LOS.clear();
+            lastEspLosTick = Long.MIN_VALUE / 2;
+        }
+    }
+
     private static void renderUniversalEsp(Minecraft client, VertexConsumer out, Matrix4fc matrix, long now) {
         if (client.player == null || client.level == null) return;
         Entity selected = GiddykVisualsClient.currentTarget();
-        var box = client.player.getBoundingBox().inflate(VisualFeatureSettings.entityEspRange);
-        var nearby = client.level.getEntities(client.player, box, entity -> !entity.isRemoved());
         int palette = Math.floorMod(VisualFeatureSettings.entityEspColor, 4);
-
-        for (Entity entity : nearby) {
-            if (entity == client.player) continue;
-            // No wall ESP: render only entities the local player can currently see.
-            if (!client.player.hasLineOfSight(entity)) continue;
-            // Invisible players are never discovered by scanning. The only exception is
-            // the entity explicitly attacked by the local player; its name remains hidden.
+        long tick = client.level.getGameTime();
+        double maxDistanceSquared = (double) Math.min(VisualFeatureSettings.entityEspRange,
+                GiddykVisualsClient.Q.effectDistance);
+        maxDistanceSquared *= maxDistanceSquared;
+        List<Entity> nearby = ESP_SCAN.peek();
+        for (int i = 0; i < nearby.size(); i++) {
+            Entity entity = nearby.get(i);
+            if (entity == client.player || entity.isRemoved()) continue;
+            if (entity.distanceToSqr(client.player) > maxDistanceSquared) continue;
+            if (ESP_LOS.state(entity.getId(), tick, GiddykVisualsClient.Q.espIntervalTicks) != 1) continue;
             if (entity instanceof Player player && player.isInvisible() && entity != selected) continue;
-
             int color = espColor(palette, entity.getId(), now);
             drawEntityBox(out, matrix, entity.getBoundingBox(), color);
         }
@@ -778,16 +823,15 @@ public final class GiddykWorldEffects {
             drawBoxFill(out, matrix, x0,y0,z0,x1,y1,z1,color,fillAlpha);
         }
 
-        double[][] p = {
-                {x0,y0,z0},{x1,y0,z0},{x0,y0,z1},{x1,y0,z1},
-                {x0,y1,z0},{x1,y1,z0},{x0,y1,z1},{x1,y1,z1}
-        };
-        int[][] edges = {{0,1},{0,2},{1,3},{2,3},{4,5},{4,6},{5,7},{6,7},{0,4},{1,5},{2,6},{3,7}};
+        BOX_X[0]=x0;BOX_Y[0]=y0;BOX_Z[0]=z0; BOX_X[1]=x1;BOX_Y[1]=y0;BOX_Z[1]=z0;
+        BOX_X[2]=x0;BOX_Y[2]=y0;BOX_Z[2]=z1; BOX_X[3]=x1;BOX_Y[3]=y0;BOX_Z[3]=z1;
+        BOX_X[4]=x0;BOX_Y[4]=y1;BOX_Z[4]=z0; BOX_X[5]=x1;BOX_Y[5]=y1;BOX_Z[5]=z0;
+        BOX_X[6]=x0;BOX_Y[6]=y1;BOX_Z[6]=z1; BOX_X[7]=x1;BOX_Y[7]=y1;BOX_Z[7]=z1;
         double width = 0.0035 + VisualFeatureSettings.entityEspOutlineWidth * 0.0025;
-        for (int[] edge : edges) {
-            double[] a=p[edge[0]], c=p[edge[1]];
-            drawBeam(out,matrix,a[0],a[1],a[2],c[0],c[1],c[2],width*2.7,color,0.14f);
-            drawBeam(out,matrix,a[0],a[1],a[2],c[0],c[1],c[2],width,color,0.92f);
+        for (int i=0;i<EDGE_A.length;i++) {
+            int a=EDGE_A[i], c=EDGE_B[i];
+            drawBeam(out,matrix,BOX_X[a],BOX_Y[a],BOX_Z[a],BOX_X[c],BOX_Y[c],BOX_Z[c],width*2.7,color,0.14f);
+            drawBeam(out,matrix,BOX_X[a],BOX_Y[a],BOX_Z[a],BOX_X[c],BOX_Y[c],BOX_Z[c],width,color,0.92f);
         }
     }
 

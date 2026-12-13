@@ -1,6 +1,7 @@
 package dev.giddyk.visuals;
 
 import dev.giddyk.visuals.hud.*;
+import dev.giddyk.visuals.perf.PerfOverlay;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -85,6 +86,7 @@ public final class HudV4Renderer {
             TARGET_PANEL.render(c, target, p[0] + tb.w / 2, p[1], now, 1f);
         } else TARGET_PANEL.reset();
 
+        if (VisualFeatureSettings.enabled("Perf Debug")) PerfOverlay.render(c, GiddykVisualsClient.PERF_STATS, GiddykVisualsClient.PERF_GOV, 4, 4);
         if (editor) HudEditorOverlay.render(c, HUD_MODEL);
     }
 

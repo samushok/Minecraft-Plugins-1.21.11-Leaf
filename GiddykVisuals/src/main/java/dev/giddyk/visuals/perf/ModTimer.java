@@ -1,0 +1,1 @@
+package dev.giddyk.visuals.perf; public final class ModTimer {private long start,acc;public void begin(long n){start=n;}public void end(long n){acc+=n-start;}public double takeMs(){double v=acc/1e6;acc=0;return v;}}
