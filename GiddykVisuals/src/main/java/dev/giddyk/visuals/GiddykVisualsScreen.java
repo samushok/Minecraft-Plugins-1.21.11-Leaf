@@ -13,7 +13,7 @@ public final class GiddykVisualsScreen extends Screen {
             {"Fullbright", "Jump Circles", "Trails", "Block Highlight", "World Fog"},
             {"Hit Effects", "Hit Sound", "Kill Effect", "Retarget On Hit"},
             {"Target ESP", "Entity ESP", "Magic Circle", "Orbs", "Helix"},
-            {"Screen Tint", "Watermark", "Watermark Background", "Effects HUD", "Armor HUD", "Inventory HUD", "Inventory Hotbar Row", "Perf Debug"}
+            {"Screen Tint", "Watermark", "Watermark Background", "Effects HUD", "Armor HUD", "Inventory HUD", "Inventory Hotbar Row"}
     };
     private static final String[] HEADERS = {"Visual", "World", "Combat", "Targeting", "HUD"};
     private static final int GAP = 7;
@@ -32,9 +32,52 @@ public final class GiddykVisualsScreen extends Screen {
         rowHeight = Math.max(13, Math.min(19, (this.height - 104) / maxRows));
         int panelHeight = 25 + rowHeight * maxRows + 5;
         panelTop = Math.max(22, (this.height - panelHeight) / 2);
+        int perfWidth = 142;
+        int perfGap = 8;
+        int perfLeft = this.width / 2 - (perfWidth * 3 + perfGap * 2) / 2;
+        addRenderableWidget(Button.builder(performanceModeText(), b -> {
+            VisualFeatureSettings.performancePreset = (VisualFeatureSettings.performancePreset + 1) % 5;
+            GiddykVisualsClient.PERF_GOV.setPreset(
+                    GiddykVisualsClient.QualityGovernor.Preset.values()[VisualFeatureSettings.performancePreset]);
+            GiddykVisualsClient.Q = GiddykVisualsClient.PERF_GOV.quality();
+            HudDraw.gradientStep = GiddykVisualsClient.Q.gradientStep;
+            VisualFeatureSettings.save();
+            b.setMessage(performanceModeText());
+        }).bounds(perfLeft, this.height - 54, perfWidth, 20).build());
+        addRenderableWidget(Button.builder(performanceTargetText(), b -> {
+            int[] rates = {60, 90, 120, 144};
+            int at = 0;
+            for (int i = 0; i < rates.length; i++) if (rates[i] == VisualFeatureSettings.performanceTargetFps) at = i;
+            VisualFeatureSettings.performanceTargetFps = rates[(at + 1) % rates.length];
+            GiddykVisualsClient.PERF_GOV.setTargetFps(VisualFeatureSettings.performanceTargetFps);
+            VisualFeatureSettings.save();
+            b.setMessage(performanceTargetText());
+        }).bounds(perfLeft + perfWidth + perfGap, this.height - 54, perfWidth, 20).build());
+        addRenderableWidget(Button.builder(performanceDebugText(), b -> {
+            boolean enabled = !VisualFeatureSettings.enabled("Perf Debug");
+            VisualFeatureSettings.setEnabled("Perf Debug", enabled);
+            VisualFeatureSettings.save();
+            b.setMessage(performanceDebugText());
+        }).bounds(perfLeft + (perfWidth + perfGap) * 2, this.height - 54, perfWidth, 20).build());
         addRenderableWidget(Button.builder(Component.literal("EDIT HUD POSITIONS"),
                 b -> this.minecraft.setScreen(new HudEditorScreen(this)))
                 .bounds(this.width / 2 - 86, this.height - 27, 172, 20).build());
+    }
+
+    private static Component performanceModeText() {
+        var preset = GiddykVisualsClient.PERF_GOV.preset();
+        return Component.literal("Performance: " + preset.name() +
+                (preset == GiddykVisualsClient.QualityGovernor.Preset.AUTO
+                        ? " (" + GiddykVisualsClient.PERF_GOV.level().name() + ")" : ""));
+    }
+
+    private static Component performanceTargetText() {
+        return Component.literal("Target: " + VisualFeatureSettings.performanceTargetFps + " FPS");
+    }
+
+    private static Component performanceDebugText() {
+        return Component.literal("Debug HUD: " +
+                (VisualFeatureSettings.enabled("Perf Debug") ? "ON" : "OFF"));
     }
 
     private int totalWidth() {

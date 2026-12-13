@@ -141,6 +141,11 @@ private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register
                     try {
                         renderAmbience(graphics);
                         HudV4Renderer.render(graphics, false);
+                        if (VisualFeatureSettings.enabled("Perf Debug")) {
+                            dev.giddyk.visuals.perf.PerfOverlay.render(
+                                    new dev.giddyk.visuals.hud.GuiGraphicsCanvas(graphics, Minecraft.getInstance().font),
+                                    PERF_STATS, PERF_GOV, 8, 34);
+                        }
                     } finally { MOD_TIMER.end(System.nanoTime()); }
                 });
         LOGGER.info("Giddyk Visuals initialized. Local cosmetics, reconstructed visuals and custom render layers registered.");
