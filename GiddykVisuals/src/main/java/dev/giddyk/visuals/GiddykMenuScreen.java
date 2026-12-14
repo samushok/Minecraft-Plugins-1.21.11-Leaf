@@ -49,6 +49,14 @@ public final class GiddykMenuScreen extends Screen {
         {
             new Entry("Performance Mode", "Performance Mode", "AUTO / HIGH / MEDIUM / LOW / MINIMAL", true),
             new Entry("Target FPS", "Target FPS", "Цель FPS для адаптивного AUTO", true),
+            new Entry("Particle Budget", "Particle Budget", "Максимум активных частиц: 20 / 40 / 60", true),
+            new Entry("Reduce Hit Particles", "Reduce Hit Particles", "Уменьшает частицы попаданий вдвое", false),
+            new Entry("Orbs", "Orbs", "Отключи сферы для меньшей нагрузки", false),
+            new Entry("Helix", "Helix", "Отключи спираль для меньшей нагрузки", false),
+            new Entry("Magic Circle", "Magic Circle", "Отключи круги для меньшей нагрузки", false),
+            new Entry("Trails", "Trails", "Отключи следы для меньшей нагрузки", false),
+            new Entry("Jump Circles", "Jump Circles", "Отключи круги прыжка для меньшей нагрузки", false),
+            new Entry("Entity ESP", "Entity ESP", "ESP реже обновляется на низком качестве", false),
             new Entry("Perf Debug", "Performance Debug", "Показатели производительности", false),
             new Entry("Current Quality", "Current Quality", "Фактический уровень детализации", true)
         },
@@ -122,6 +130,7 @@ public final class GiddykMenuScreen extends Screen {
         String value = e.feature.equals("Performance Mode")
                 ? QualityGovernor.Preset.values()[Math.max(0, Math.min(4, VisualFeatureSettings.performancePreset))].name()
                 : e.feature.equals("Target FPS") ? VisualFeatureSettings.performanceTargetFps + " FPS"
+                : e.feature.equals("Particle Budget") ? VisualFeatureSettings.optimizationParticleBudget + " MAX"
                 : e.feature.equals("Current Quality") ? GiddykVisualsClient.Q.level.name() : "OPEN";
         g.drawString(font, value, x - font.width(value) / 2 + 24, y, 0xFFDCC7FF, true);
     }
@@ -174,6 +183,11 @@ public final class GiddykMenuScreen extends Screen {
                         for (int i = 0; i < rates.length; i++) if (rates[i] == VisualFeatureSettings.performanceTargetFps) at = i;
                         VisualFeatureSettings.performanceTargetFps = rates[(at + 1) % rates.length];
                         GiddykVisualsClient.PERF_GOV.setTargetFps(VisualFeatureSettings.performanceTargetFps);
+                        VisualFeatureSettings.save();
+                    } else if (e.feature.equals("Particle Budget")) {
+                        int[] budgets = {20, 40, 60}; int at = 0;
+                        for (int i = 0; i < budgets.length; i++) if (budgets[i] == VisualFeatureSettings.optimizationParticleBudget) at = i;
+                        VisualFeatureSettings.optimizationParticleBudget = budgets[(at + 1) % budgets.length];
                         VisualFeatureSettings.save();
                     }
                     return true;

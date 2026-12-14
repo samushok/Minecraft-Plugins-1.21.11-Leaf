@@ -84,6 +84,8 @@ public final class VisualFeatureSettings {
     public static int entityEspOutlineWidth = 2;
     public static int performancePreset = 0;
     public static int performanceTargetFps = 60;
+    public static int optimizationParticleBudget = 60;
+    public static boolean optimizationReduceHitParticles = false;
 
     public static void load() {
         Properties p = new Properties();
@@ -171,6 +173,9 @@ public final class VisualFeatureSettings {
         performancePreset = integer(p, "performancePreset", 0, 0, 4);
         int target = integer(p, "performanceTargetFps", 60, 60, 144);
         performanceTargetFps = target == 60 || target == 90 || target == 120 || target == 144 ? target : 60;
+        optimizationParticleBudget = integer(p, "optimizationParticleBudget", 60, 20, 60);
+        if (optimizationParticleBudget != 20 && optimizationParticleBudget != 40 && optimizationParticleBudget != 60) optimizationParticleBudget = 60;
+        optimizationReduceHitParticles = bool(p, "optimizationReduceHitParticles", false);
 
         EXTRA.clear();
         for (String feature : EXTRA_FEATURES) {
@@ -189,6 +194,7 @@ public final class VisualFeatureSettings {
     }
 
     public static boolean enabled(String name) {
+        if ("Reduce Hit Particles".equals(name)) return optimizationReduceHitParticles;
         return switch (name) {
             case "China Hat" -> chinHat;
             case "Jump Circles" -> jumpCircles;
@@ -205,6 +211,7 @@ public final class VisualFeatureSettings {
     }
 
     public static void setEnabled(String name, boolean value) {
+        if ("Reduce Hit Particles".equals(name)) { optimizationReduceHitParticles = value; return; }
         switch (name) {
             case "China Hat" -> chinHat = value;
             case "Jump Circles" -> jumpCircles = value;
@@ -355,6 +362,8 @@ public final class VisualFeatureSettings {
         p.setProperty("entityEspOutlineWidth", Integer.toString(entityEspOutlineWidth));
         p.setProperty("performancePreset", Integer.toString(performancePreset));
         p.setProperty("performanceTargetFps", Integer.toString(performanceTargetFps));
+        p.setProperty("optimizationParticleBudget", Integer.toString(optimizationParticleBudget));
+        p.setProperty("optimizationReduceHitParticles", Boolean.toString(optimizationReduceHitParticles));
         for (Map.Entry<String, Boolean> entry : EXTRA.entrySet()) {
             p.setProperty(featureKey(entry.getKey()), Boolean.toString(entry.getValue()));
         }

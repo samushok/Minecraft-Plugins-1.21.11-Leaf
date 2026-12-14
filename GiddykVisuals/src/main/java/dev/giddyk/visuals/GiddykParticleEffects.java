@@ -19,7 +19,7 @@ public final class GiddykParticleEffects {
     private static final ThreadLocal<SpawnData> SPAWN_CONTEXT = new ThreadLocal<>();
     private static final AtomicInteger ACTIVE_PARTICLES = new AtomicInteger();
     private static final AtomicInteger PARTICLE_GENERATION = new AtomicInteger();
-    private static final int MAX_ACTIVE_SOFT_STARS = 60;
+    private static final int DEFAULT_MAX_ACTIVE_SOFT_STARS = 60;
     private static SimpleParticleType HIT_EFFECT;
 
     private GiddykParticleEffects() {}
@@ -135,6 +135,7 @@ public final class GiddykParticleEffects {
         int amount = burstShape == Shape.RING
                 ? Math.max(1, Math.min(3, requestedAmount / 16))
                 : requestedAmount;
+        if (VisualFeatureSettings.optimizationReduceHitParticles) amount = Math.max(1, amount / 2);
         double centerX = target.getX();
         double centerY = target.getY() + target.getBbHeight() * 0.52;
         double centerZ = target.getZ();
@@ -252,7 +253,7 @@ public final class GiddykParticleEffects {
             SpawnData spawnData = SPAWN_CONTEXT.get();
             float profileSizeScale = spawnData == null ? 1.0f : spawnData.sizeScale();
             float profileLifetimeScale = spawnData == null ? 1.0f : spawnData.lifetimeScale();
-            if (ACTIVE_PARTICLES.incrementAndGet() > MAX_ACTIVE_SOFT_STARS) {
+            if (ACTIVE_PARTICLES.incrementAndGet() > Math.min(DEFAULT_MAX_ACTIVE_SOFT_STARS, VisualFeatureSettings.optimizationParticleBudget)) {
                 ACTIVE_PARTICLES.decrementAndGet();
                 this.remove();
             } else {
