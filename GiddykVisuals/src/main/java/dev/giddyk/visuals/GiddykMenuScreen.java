@@ -10,7 +10,7 @@ import org.lwjgl.glfw.GLFW;
 
 /** Custom compact neon settings menu. All switches write to the existing VisualFeatureSettings. */
 public final class GiddykMenuScreen extends Screen {
-    private enum Tab { COMBAT("БОЙ"), VISUAL("ВИЗУАЛ"), HUD("HUD"), CAMERA("КАМЕРА");
+    private enum Tab { COMBAT("БОЙ"), VISUAL("ВИЗУАЛ"), HUD("HUD"), OPTIMIZATION("OPT"), CAMERA("КАМЕРА");
         final String label; Tab(String label) { this.label = label; }
     }
     private record Entry(String feature, String title, String subtitle, boolean special) {}
@@ -44,10 +44,13 @@ public final class GiddykMenuScreen extends Screen {
             new Entry("Armor HUD", "Armor HUD", "Прочность надетой брони", false),
             new Entry("Inventory HUD", "Inventory HUD", "Инвентарь на экране", false),
             new Entry("Inventory Hotbar Row", "Inventory Hotbar Row", "Дополнительная строка хотбара", false),
+            new Entry("Edit HUD Positions", "Edit HUD Positions", "Перемещение HUD-элементов", true)
+        },
+        {
+            new Entry("Performance Mode", "Performance Mode", "AUTO / HIGH / MEDIUM / LOW / MINIMAL", true),
+            new Entry("Target FPS", "Target FPS", "Цель FPS для адаптивного AUTO", true),
             new Entry("Perf Debug", "Performance Debug", "Показатели производительности", false),
-            new Entry("Edit HUD Positions", "Edit HUD Positions", "Перемещение HUD-элементов", true),
-            new Entry("Performance Mode", "Performance Mode", "Авто-качество или ручной пресет", true),
-            new Entry("Target FPS", "Target FPS", "Целевая частота для AUTO", true)
+            new Entry("Current Quality", "Current Quality", "Фактический уровень детализации", true)
         },
         {
             new Entry("FreeLook", "FreeLook", "Свободный обзор камеры", false),
@@ -118,7 +121,8 @@ public final class GiddykMenuScreen extends Screen {
     private void drawSpecialValue(GuiGraphics g, Entry e, int x, int y) {
         String value = e.feature.equals("Performance Mode")
                 ? QualityGovernor.Preset.values()[Math.max(0, Math.min(4, VisualFeatureSettings.performancePreset))].name()
-                : e.feature.equals("Target FPS") ? VisualFeatureSettings.performanceTargetFps + " FPS" : "OPEN";
+                : e.feature.equals("Target FPS") ? VisualFeatureSettings.performanceTargetFps + " FPS"
+                : e.feature.equals("Current Quality") ? GiddykVisualsClient.Q.level.name() : "OPEN";
         g.drawString(font, value, x - font.width(value) / 2 + 24, y, 0xFFDCC7FF, true);
     }
 
