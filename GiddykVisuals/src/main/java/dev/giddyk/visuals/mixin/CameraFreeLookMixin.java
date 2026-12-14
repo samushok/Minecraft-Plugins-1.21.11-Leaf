@@ -8,6 +8,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
+/** Replaces the local player's camera yaw and pitch with the active free-look angles. */
 @Mixin(Camera.class)
 public abstract class CameraFreeLookMixin {
     @Redirect(method = "setup",
