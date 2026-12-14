@@ -1,18 +1,19 @@
 # Giddyk Visuals — security review
 
 Review date: 2026-12-14
-Scope: project build configuration, Fabric metadata, the two entrypoints, all six registered mixin classes, settings persistence, HUD position persistence, and source-level searches for risky API families.
+Scope: all Java source under `src/main/java/dev/giddyk/visuals/**`, the complete project Gradle configuration, Fabric metadata, registered mixin configuration, and packaged resources. Static searches were run across the complete Java source tree.
 
 ## Findings
 
-- **Network access:** no outgoing networking API was found in the reviewed entrypoints, settings code, or six registered mixins. Minecraft/Fabric's own connection APIs are used only to interact with the active game connection. Auto Chat sends only messages/commands explicitly configured by the local user; it does not turn received server/chat text into commands.
-- **Process / OS access:** no process execution, environment-variable access, desktop integration, or home-directory probing was found in the reviewed code.
-- **Dynamic code loading:** no reflective class loading, URLClassLoader, or runtime JAR/class loading was found in the reviewed code.
-- **Configuration parsing:** integer/style/position parsing already falls back on malformed numbers. Decimal parsing now rejects NaN and infinities. Properties loading now also catches malformed escape sequences instead of allowing a corrupted config to crash initialization. HUD position parsing already catches malformed floats and falls back to each element's defaults.
-- **Chat/command handling:** Auto Chat's command support is driven by the local user's saved message fields. No reviewed path executes strings received from server chat, resource packs, or world NBT.
-- **Mixins:** each registered mixin now has a one-line comment naming the vanilla/client behavior it changes.
-- **Dependencies:** runtime dependencies declared by the project are Minecraft, Fabric Loader, and Fabric API; mappings are a build-time Loom input. ProGuard Gradle (Guardsquare 7.10.0) is an additional build-time tool only and is not packaged into the mod.
+- **Outgoing network calls:** no mod-owned `Socket`, `URL`, `URLConnection`, `HttpClient`, `HttpURLConnection`, or datagram socket APIs were found. The mod uses the active Minecraft connection only for normal game interaction and the locally configured Auto Chat feature.
+- **Process / OS access:** no `ProcessBuilder`, `Runtime.exec`, `Desktop.getDesktop`, `System.getenv`, or `user.home` access was found.
+- **Dynamic code loading:** no `Class.forName`, `URLClassLoader`, `defineClass`, or runtime JAR/class loading was found.
+- **Configuration parsing:** integer, style, position, and decimal config helpers fall back on malformed values; decimal parsing now also rejects NaN and infinities. `Properties.load` now catches malformed escape sequences as well as I/O errors. `HudPositions.load` uses guarded float parsing and per-element defaults. Auto Chat's editable interval parser catches invalid user input.
+- **Other bundled-resource parsing:** OBJ/MTL numeric parsing is performed only on the mod's packaged resources and is enclosed by exception handling that logs the issue and falls back to empty/default model data.
+- **Chat/command handling:** the only `sendCommand` / `sendChat` calls are in Auto Chat. They send strings saved in the user's own local configuration. No path was found that executes strings received from server chat, resource packs, or world NBT.
+- **Mixins:** all six mixins named by `giddyk_visuals.client.mixins.json` now have a one-line comment identifying the client behavior they modify.
+- **Dependencies:** runtime dependencies are Minecraft, Fabric Loader, and Fabric API. Official Mojang mappings are a build-time Loom input. Guardsquare ProGuard Gradle 7.10.0 is an additional build-time tool and is not packaged into the mod. No other external library is declared by this project.
 
-## Scope limitation
+## Conclusion and limits
 
-This is a static source review, not a formal security proof. It does not establish that the mod can "never" contain a vulnerability. No in-game behavior or penetration test is implied by a successful build. Review future changes to networking, file access, process execution, reflection, and command dispatch before release.
+No indicators of a mod-owned network backdoor, process execution, dynamic code loading, or remote-chat-to-command execution were found in this static source review. This is not a formal security proof and cannot guarantee that software can never contain a vulnerability. The obfuscated JAR passed CI build and structural checks; a real interactive Minecraft play-test has not been performed in this environment. Review future changes to networking, file access, process execution, reflection, and command dispatch before release.
