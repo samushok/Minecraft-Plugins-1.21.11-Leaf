@@ -13,6 +13,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/** Retargets the local visual target after the client receives a damage event for the player. */
 @Mixin(ClientPacketListener.class)
 public abstract class DamageEventRetargetMixin {
     @Inject(method = "handleDamageEvent", at = @At("TAIL"))
