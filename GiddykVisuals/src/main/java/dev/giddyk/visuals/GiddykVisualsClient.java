@@ -162,11 +162,7 @@ private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register
             autoChatTicks = 0;
             return;
         }
-        // Avoid sending while any screen (including chat or settings) is open.
-        if (client.screen != null) {
-            autoChatTicks = 0;
-            return;
-        }
+        // Auto Chat intentionally continues while GUIs are open (chests, inventory, etc.).
         if (++autoChatTicks < autoChatDelayTicks) return;
         autoChatTicks = 0;
 
