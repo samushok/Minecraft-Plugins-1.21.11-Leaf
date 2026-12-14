@@ -86,6 +86,9 @@ public final class VisualFeatureSettings {
     public static int performanceTargetFps = 60;
     public static int optimizationParticleBudget = 60;
     public static boolean optimizationReduceHitParticles = false;
+    public static boolean autoChatEnabled = false;
+    public static int autoChatMinSeconds = 30, autoChatMaxSeconds = 40;
+    public static String[] autoChatMessages = {"", "", "", "", ""};
 
     public static void load() {
         Properties p = new Properties();
@@ -176,6 +179,11 @@ public final class VisualFeatureSettings {
         optimizationParticleBudget = integer(p, "optimizationParticleBudget", 60, 20, 60);
         if (optimizationParticleBudget != 20 && optimizationParticleBudget != 40 && optimizationParticleBudget != 60) optimizationParticleBudget = 60;
         optimizationReduceHitParticles = bool(p, "optimizationReduceHitParticles", false);
+        autoChatEnabled = bool(p, "autoChatEnabled", false);
+        autoChatMinSeconds = integer(p, "autoChatMinSeconds", 30, 10, 300);
+        autoChatMaxSeconds = integer(p, "autoChatMaxSeconds", 40, 10, 300);
+        if (autoChatMaxSeconds < autoChatMinSeconds) autoChatMaxSeconds = autoChatMinSeconds;
+        for (int i = 0; i < autoChatMessages.length; i++) autoChatMessages[i] = p.getProperty("autoChatMessage" + (i + 1), "");
 
         EXTRA.clear();
         for (String feature : EXTRA_FEATURES) {
@@ -364,6 +372,10 @@ public final class VisualFeatureSettings {
         p.setProperty("performanceTargetFps", Integer.toString(performanceTargetFps));
         p.setProperty("optimizationParticleBudget", Integer.toString(optimizationParticleBudget));
         p.setProperty("optimizationReduceHitParticles", Boolean.toString(optimizationReduceHitParticles));
+        p.setProperty("autoChatEnabled", Boolean.toString(autoChatEnabled));
+        p.setProperty("autoChatMinSeconds", Integer.toString(autoChatMinSeconds));
+        p.setProperty("autoChatMaxSeconds", Integer.toString(autoChatMaxSeconds));
+        for (int i = 0; i < autoChatMessages.length; i++) p.setProperty("autoChatMessage" + (i + 1), autoChatMessages[i]);
         for (Map.Entry<String, Boolean> entry : EXTRA.entrySet()) {
             p.setProperty(featureKey(entry.getKey()), Boolean.toString(entry.getValue()));
         }
