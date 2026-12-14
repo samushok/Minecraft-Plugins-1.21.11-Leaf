@@ -42,7 +42,7 @@ tasks.withType(JavaCompile).configureEach { it.options.release = 21 }
 tasks.register('obfuscateJar', ProGuardTask) {
     dependsOn tasks.named('remapJar')
     injars(tasks.named('remapJar').flatMap { it.archiveFile })
-    outjars(layout.buildDirectory.file("libs/${project.name}-${project.version}-obf.jar"))
+    outjars(layout.buildDirectory.file("libs/${project.archives_base_name}-${project.version}-obf.jar"))
     libraryjars(configurations.compileClasspath)
     libraryjars "${System.getProperty('java.home')}/jmods"
     configuration file('proguard-rules.pro')
