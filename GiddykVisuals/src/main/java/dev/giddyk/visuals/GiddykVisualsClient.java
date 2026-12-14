@@ -64,6 +64,10 @@ private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register
     public static final ModTimer MOD_TIMER = new ModTimer();
     public static volatile Quality Q = Quality.of(Quality.Level.HIGH);
     private static long lastPerfFrameNanos;
+    private static int autoChatTicks;
+    private static int autoChatDelayTicks = 700;
+    private static int autoChatMessageIndex;
+    private static final java.util.Random AUTO_CHAT_RANDOM = new java.util.Random();
 
     @Override
     public void onInitializeClient() {
@@ -131,6 +135,7 @@ private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register
                 if (client.player != null) client.player.displayClientMessage(
                         Component.literal("Inventory HUD: " + (enabled ? "ON" : "OFF")), true);
             }
+            tickAutoChat(client);
             tickFreeLook(client);
             tickVisuals(client);
         });
@@ -149,6 +154,37 @@ private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register
                     } finally { MOD_TIMER.end(System.nanoTime()); }
                 });
         LOGGER.info("Giddyk Visuals initialized. Local cosmetics, reconstructed visuals and custom render layers registered.");
+    }
+
+    private static void tickAutoChat(Minecraft client) {
+        if (!VisualFeatureSettings.autoChatEnabled || client.player == null || client.level == null
+                || client.getConnection() == null) {
+            autoChatTicks = 0;
+            return;
+        }
+        // Avoid sending while any screen (including chat or settings) is open.
+        if (client.screen != null) {
+            autoChatTicks = 0;
+            return;
+        }
+        if (++autoChatTicks < autoChatDelayTicks) return;
+        autoChatTicks = 0;
+
+        String[] configured = VisualFeatureSettings.autoChatMessages;
+        int checked = 0;
+        while (checked < configured.length) {
+            String message = configured[Math.floorMod(autoChatMessageIndex++, configured.length)].trim();
+            checked++;
+            if (message.isEmpty()) continue;
+            if (message.startsWith("/")) client.getConnection().sendCommand(message.substring(1));
+            else client.getConnection().sendChat(message);
+            int min = Math.max(10, VisualFeatureSettings.autoChatMinSeconds);
+            int max = Math.max(min, VisualFeatureSettings.autoChatMaxSeconds);
+            autoChatDelayTicks = (min + AUTO_CHAT_RANDOM.nextInt(max - min + 1)) * 20;
+            return;
+        }
+        // No non-empty messages configured: stay idle without repeatedly checking.
+        autoChatDelayTicks = 20 * 10;
     }
 
     public static void perfFrame() {
