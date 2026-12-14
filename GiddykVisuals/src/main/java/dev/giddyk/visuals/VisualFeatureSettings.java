@@ -95,8 +95,10 @@ public final class VisualFeatureSettings {
         if (Files.exists(CONFIG_PATH)) {
             try (InputStream in = Files.newInputStream(CONFIG_PATH)) {
                 p.load(in);
-            } catch (IOException e) {
-                GiddykVisualsClient.LOGGER.warn("Could not load Giddyk Visuals config.", e);
+            } catch (IOException | IllegalArgumentException e) {
+                // Malformed Properties escapes (for example, a broken Unicode escape) must not prevent startup.
+                p.clear();
+                GiddykVisualsClient.LOGGER.warn("Could not load Giddyk Visuals config; using defaults.", e);
             }
         }
         particles = bool(p, "particles");
@@ -261,7 +263,9 @@ public final class VisualFeatureSettings {
     }
     private static double decimal(Properties p, String key, double fallback, double min, double max) {
         try {
-            return Math.max(min, Math.min(max, Double.parseDouble(p.getProperty(key, Double.toString(fallback)))));
+            double parsed = Double.parseDouble(p.getProperty(key, Double.toString(fallback)));
+            if (!Double.isFinite(parsed)) return fallback;
+            return Math.max(min, Math.min(max, parsed));
         } catch (NumberFormatException ignored) {
             return fallback;
         }
