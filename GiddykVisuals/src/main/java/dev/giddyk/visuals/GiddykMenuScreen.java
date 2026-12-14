@@ -47,6 +47,7 @@ public final class GiddykMenuScreen extends Screen {
             new Entry("Edit HUD Positions", "Edit HUD Positions", "Перемещение HUD-элементов", true)
         },
         {
+            new Entry("Auto Chat", "Auto Chat", "Настрой сообщения и интервал отправки", true),
             new Entry("Performance Mode", "Performance Mode", "AUTO / HIGH / MEDIUM / LOW / MINIMAL", true),
             new Entry("Target FPS", "Target FPS", "Цель FPS для адаптивного AUTO", true),
             new Entry("Particle Budget", "Particle Budget", "Максимум активных частиц: 20 / 40 / 60", true),
@@ -127,7 +128,8 @@ public final class GiddykMenuScreen extends Screen {
     }
 
     private void drawSpecialValue(GuiGraphics g, Entry e, int x, int y) {
-        String value = e.feature.equals("Performance Mode")
+        String value = e.feature.equals("Auto Chat") ? (VisualFeatureSettings.autoChatEnabled ? "ON" : "OFF")
+                : e.feature.equals("Performance Mode")
                 ? QualityGovernor.Preset.values()[Math.max(0, Math.min(4, VisualFeatureSettings.performancePreset))].name()
                 : e.feature.equals("Target FPS") ? VisualFeatureSettings.performanceTargetFps + " FPS"
                 : e.feature.equals("Particle Budget") ? VisualFeatureSettings.optimizationParticleBudget + " MAX"
@@ -172,6 +174,7 @@ public final class GiddykMenuScreen extends Screen {
                 Entry e = entries[row];
                 if (e.special) {
                     if (e.feature.equals("Edit HUD Positions")) minecraft.setScreen(new HudEditorScreen(this));
+                    else if (e.feature.equals("Auto Chat")) minecraft.setScreen(new AutoChatScreen(this));
                     else if (e.feature.equals("Performance Mode")) {
                         VisualFeatureSettings.performancePreset = (VisualFeatureSettings.performancePreset + 1) % QualityGovernor.Preset.values().length;
                         GiddykVisualsClient.PERF_GOV.setPreset(QualityGovernor.Preset.values()[VisualFeatureSettings.performancePreset]);
