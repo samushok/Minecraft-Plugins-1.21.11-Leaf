@@ -13,6 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /**
  * Client-only lightmap adjustment. It never changes world or server state.
  */
+// Changes the client lightmap values used for local fullbright rendering.
 @Mixin(LightTexture.class)
 public abstract class FullbrightLightTextureMixin {
     private static final String PUT_FLOAT =

@@ -95,7 +95,7 @@ public final class VisualFeatureSettings {
         if (Files.exists(CONFIG_PATH)) {
             try (InputStream in = Files.newInputStream(CONFIG_PATH)) {
                 p.load(in);
-            } catch (IOException e) {
+            } catch (IOException | IllegalArgumentException e) {
                 GiddykVisualsClient.LOGGER.warn("Could not load Giddyk Visuals config.", e);
             }
         }
@@ -261,7 +261,8 @@ public final class VisualFeatureSettings {
     }
     private static double decimal(Properties p, String key, double fallback, double min, double max) {
         try {
-            return Math.max(min, Math.min(max, Double.parseDouble(p.getProperty(key, Double.toString(fallback)))));
+            double value = Double.parseDouble(p.getProperty(key, Double.toString(fallback)));
+            return Double.isFinite(value) ? Math.max(min, Math.min(max, value)) : fallback;
         } catch (NumberFormatException ignored) {
             return fallback;
         }

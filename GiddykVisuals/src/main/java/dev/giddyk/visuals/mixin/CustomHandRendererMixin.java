@@ -14,6 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * Applies local-only shape adjustments to the first-person player arm.
  * The pose stack is isolated so the transform cannot leak into later rendering.
  */
+// Changes the local first-person arm pose while rendering the player's hand.
 @Mixin(ItemInHandRenderer.class)
 public abstract class CustomHandRendererMixin {
     @Inject(method = "renderPlayerArm", at = @At("HEAD"))

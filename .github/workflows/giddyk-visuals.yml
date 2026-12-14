@@ -52,27 +52,32 @@ jobs:
                       errors.append(f"{descriptor}: {texture!r} -> missing {texture_file}")
 
           if errors:
-              print("\\n".join(errors))
+              print("\n".join(errors))
               raise SystemExit(1)
 
           print(f"Validated {checked} particle texture references.")
           PY
       - name: Generate Gradle wrapper
         run: gradle wrapper
-      - name: Build mod
-        run: ./gradlew build --no-daemon
+      - name: Build mod and obfuscated jar
+        run: ./gradlew clean build --no-daemon
+      - name: Verify obfuscated jar exists
+        run: |
+          OBF="build/libs/GiddykVisuals-$(sed -n 's/^mod_version=//p' gradle.properties)-obf.jar"
+          test -s "$OBF"
+          jar tf "$OBF" | grep -q '^fabric.mod.json$'
+          jar tf "$OBF" | grep -q '^giddyk_visuals.client.mixins.json$'
       - name: Package complete project source
         run: |
           mkdir -p build/distributions
           VERSION="$(sed -n 's/^mod_version=//p' gradle.properties)"
           zip -r "build/distributions/GiddykVisuals-${VERSION}-source.zip" . -x './.gradle/*' './build/*' './.git/*'
-      - name: Upload JAR
+      - name: Upload obfuscated JAR only
         uses: actions/upload-artifact@v4
         with:
-          name: Giddyk-Visuals-Fabric-1.21.11
-          path: GiddykVisuals/build/libs/*.jar
+          name: Giddyk-Visuals-Obfuscated-1.21.11
+          path: GiddykVisuals/build/libs/*-obf.jar
           if-no-files-found: error
-
       - name: Upload complete project source
         uses: actions/upload-artifact@v4
         with:

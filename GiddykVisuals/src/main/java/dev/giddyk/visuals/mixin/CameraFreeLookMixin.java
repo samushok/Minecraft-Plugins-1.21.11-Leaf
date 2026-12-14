@@ -8,6 +8,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
+// Overrides local-player camera yaw and pitch while the client-side FreeLook mode is active.
 @Mixin(Camera.class)
 public abstract class CameraFreeLookMixin {
     @Redirect(method = "setup",

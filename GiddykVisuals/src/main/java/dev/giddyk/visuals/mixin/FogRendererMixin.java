@@ -11,6 +11,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+// Changes the client fog color calculation when the user's World Fog option is enabled.
 @Mixin(FogRenderer.class)
 public abstract class FogRendererMixin {
     @Inject(method = "computeFogColor", at = @At("RETURN"))

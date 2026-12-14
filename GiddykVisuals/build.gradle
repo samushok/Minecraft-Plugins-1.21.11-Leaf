@@ -1,23 +1,54 @@
+import proguard.gradle.ProGuardTask
+
+buildscript {
+    repositories {
+        mavenCentral()
+    }
+    dependencies {
+        classpath 'com.guardsquare:proguard-gradle:7.10.0'
+    }
+}
+
 plugins {
     id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
     id 'maven-publish'
 }
+
 version = project.mod_version
 group = project.maven_group
 base { archivesName = project.archives_base_name }
+
 repositories { mavenCentral() }
+
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     mappings loom.officialMojangMappings()
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 }
+
 processResources {
     inputs.property "version", project.version
     filesMatching("fabric.mod.json") { expand "version": project.version }
 }
+
 java {
     toolchain { languageVersion = JavaLanguageVersion.of(21) }
     withSourcesJar()
 }
+
 tasks.withType(JavaCompile).configureEach { it.options.release = 21 }
+
+// Obfuscate Loom's final intermediary/remapped artifact, never the development jar.
+tasks.register('obfuscateJar', ProGuardTask) {
+    dependsOn tasks.named('remapJar')
+    injars(tasks.named('remapJar').flatMap { it.archiveFile })
+    outjars(layout.buildDirectory.file("libs/${project.name}-${project.version}-obf.jar"))
+    libraryjars(configurations.minecraftLibraries)
+    libraryjars("${System.getProperty('java.home')}/jmods/*.jmod(!**.jar;!module-info.class)")
+    configuration file('proguard-rules.pro')
+}
+
+tasks.named('build') {
+    dependsOn tasks.named('obfuscateJar')
+}
