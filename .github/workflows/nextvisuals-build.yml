@@ -33,6 +33,8 @@ jobs:
           distribution: temurin
           java-version: "21"
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.14"
       - name: Validate particle texture references
         working-directory: NextVisuals
         run: |
@@ -56,12 +58,9 @@ jobs:
               raise SystemExit(1)
           print("Particle texture references validated.")
           PY
-      - name: Generate Gradle wrapper
-        working-directory: NextVisuals
-        run: gradle wrapper
       - name: Build stable NextVisuals jar
         working-directory: NextVisuals
-        run: ./gradlew clean build --no-daemon
+        run: gradle clean build --no-daemon
       - name: Verify final NextVisuals jar
         working-directory: NextVisuals
         run: |
