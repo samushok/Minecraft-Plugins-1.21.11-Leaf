@@ -208,7 +208,7 @@ jobs:
         working-directory: NextVisuals
         run: |
           VERSION="$(sed -n 's/^mod_version=//p' gradle.properties)"
-          OBF="build/libs/nextvisuals-${VERSION}-obf.jar"
+          OBF="build/libs/NextVisuals-${VERSION}-obf.jar"
           test -s "$OBF"
           jar tf "$OBF" | grep -q '^fabric.mod.json$'
           jar tf "$OBF" | grep -q '^next_visuals.client.mixins.json$'
