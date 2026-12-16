@@ -81,6 +81,15 @@ jobs:
                   if path.is_file() and path.name in asset_names:
                       path.rename(path.with_name(asset_names[path.name]))
 
+          if new_assets.exists():
+              for descriptor in new_assets.rglob("*.json"):
+                  try:
+                      content = descriptor.read_text(encoding="utf-8")
+                  except (UnicodeDecodeError, OSError):
+                      continue
+                  content = content.replace("nextvisuals_star", "next_visuals_star")
+                  descriptor.write_text(content, encoding="utf-8")
+
           replacements = [
               ("dev.giddyk.visuals", "dev.nextvisuals"),
               ("dev/giddyk/visuals", "dev/nextvisuals"),
