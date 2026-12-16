@@ -103,8 +103,6 @@ jobs:
           text_files = list(project.rglob("*"))
           root_readme = repo / "README.md"
           if root_readme.exists(): text_files.append(root_readme)
-          workflow = repo / ".github/workflows/giddyk-visuals.yml"
-          if workflow.exists(): text_files.append(workflow)
           for path in text_files:
               if not path.is_file() or path.suffix.lower() in {".png", ".gz", ".jar", ".class"}:
                   continue
@@ -148,16 +146,6 @@ jobs:
           readme = project / "README.md"
           text = readme.read_text(encoding="utf-8").replace("next-visuals.properties", "nextvisuals.properties")
           readme.write_text(text, encoding="utf-8")
-
-          if workflow.exists():
-              new_workflow = workflow.with_name("nextvisuals.yml")
-              workflow.rename(new_workflow)
-              text = new_workflow.read_text(encoding="utf-8")
-              text = text.replace("Giddyk Visuals", "NextVisuals").replace("Giddyk-Visuals", "NextVisuals").replace("GiddykVisuals", "NextVisuals").replace("giddyk-visuals", "nextvisuals").replace("giddyk_visuals", "next_visuals").replace("Giddyk", "NextVisuals")
-              new_workflow.write_text(text, encoding="utf-8")
-
-          self_file = repo / ".github/workflows/nextvisuals-build.yml"
-          if self_file.exists(): self_file.unlink()
 
           metadata = (project / "src/main/resources/fabric.mod.json").read_text(encoding="utf-8")
           mixin_config = project / "src/main/resources/next_visuals.client.mixins.json"
