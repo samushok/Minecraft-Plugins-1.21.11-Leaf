@@ -54,7 +54,7 @@ public final class AutoChatScreen extends Screen {
         graphics.fill(0, 0, width, height, 0xE6050410);
         int left = Math.max(12, (width - 330) / 2);
         int top = Math.max(12, (height - 230) / 2);
-        graphics.drawCenteredString(font, "G I D D Y K  /  AUTO CHAT", width / 2, top, 0xFFF0ABFC);
+        graphics.drawCenteredString(font, "N E X T  V I S U A L S  /  AUTO CHAT", width / 2, top, 0xFFF0ABFC);
         graphics.drawString(font, "Interval (seconds)", left, top + 53, 0xFFDCC7FF, false);
         graphics.drawString(font, "to", left + 190, top + 53, 0xFFBDA4FF, false);
         graphics.drawString(font, "Up to 5 messages. Lines rotate in order; /command sends a command.", left, top + 75, 0xFF9D8BC8, false);
