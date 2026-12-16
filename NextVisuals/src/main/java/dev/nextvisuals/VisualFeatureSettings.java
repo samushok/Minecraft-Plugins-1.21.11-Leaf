@@ -390,7 +390,7 @@ public final class VisualFeatureSettings {
         try (OutputStream out = Files.newOutputStream(CONFIG_PATH)) {
                 p.store(out, "NextVisuals settings");
             }
-        } catch (IOException e) {
+        } catch (IOException | SecurityException e) {
             NextVisualsClient.LOGGER.warn("Could not save NextVisuals config.", e);
         }
     }
