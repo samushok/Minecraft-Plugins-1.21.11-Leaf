@@ -13,7 +13,7 @@ import java.util.Properties;
 public final class VisualFeatureSettings {
     private static final Path CONFIG_DIR = FabricLoader.getInstance().getConfigDir();
     private static final Path CONFIG_PATH = CONFIG_DIR.resolve("nextvisuals.properties");
-    private static final Path LEGACY_CONFIG_PATH = CONFIG_DIR.resolve("giddyk-visuals.properties");
+    private static final Path LEGACY_CONFIG_PATH = CONFIG_DIR.resolve("nextvisuals.properties");
     private static final String[] EXTRA_FEATURES = {
             "Entity ESP", "Block Highlight", "Hit Sound", "World Fog",
             "Magic Circle", "Orbs", "Helix", "Kill Effect", "Retarget On Hit", "Watermark Background",
