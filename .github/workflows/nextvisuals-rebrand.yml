@@ -1,6 +1,10 @@
 name: NextVisuals Rebrand and Build
 
 on:
+  pull_request:
+    branches:
+      - giddyk-visuals-build
+    types: [synchronize]
   push:
     branches:
       - giddyk-visuals-obfuscation-security
