@@ -58,9 +58,100 @@ jobs:
               raise SystemExit(1)
           print("Particle texture references validated.")
           PY
-      - name: Build stable NextVisuals jar
+      - name: Validate bundled resources, model indices and mixin wiring
         working-directory: NextVisuals
-        run: gradle clean build --no-daemon
+        run: |
+          python3 - <<'PY'
+          import gzip
+          import json
+          import math
+          import struct
+          from pathlib import Path
+
+          root = Path("src/main/resources")
+          assets = root / "assets"
+          errors = []
+
+          def fail(message):
+              errors.append(message)
+
+          try:
+              mod = json.loads((root / "fabric.mod.json").read_text(encoding="utf-8"))
+              mixin_path = root / mod["mixins"][0]["config"]
+              mixins = json.loads(mixin_path.read_text(encoding="utf-8"))
+              for name in mixins.get("client", []):
+                  source = Path("src/main/java") / Path(*mixins["package"].split(".")) / (name + ".java")
+                  if not source.is_file():
+                      fail(f"Missing mixin source: {source}")
+          except Exception as exc:
+              fail(f"Invalid mod/mixin metadata: {exc}")
+
+          for descriptor in assets.glob("*/particles/*.json"):
+              try:
+                  data = json.loads(descriptor.read_text(encoding="utf-8"))
+                  namespace = descriptor.parent.parent.name
+                  textures = data.get("textures", [])
+                  if not textures:
+                      fail(f"{descriptor}: no particle textures")
+                  for texture in textures:
+                      ns, sep, value = texture.partition(":")
+                      if not sep:
+                          ns, value = namespace, texture
+                      image = assets / ns / "textures" / "particle" / (value + ".png")
+                      if not image.is_file():
+                          fail(f"{descriptor}: missing texture {image}")
+              except Exception as exc:
+                  fail(f"Invalid particle JSON {descriptor}: {exc}")
+
+          for image in assets.glob("*/textures/**/*.png"):
+              try:
+                  data = image.read_bytes()
+                  if len(data) < 24 or data[:8] != b"\x89PNG\r\n\x1a\n":
+                      fail(f"Invalid PNG header: {image}")
+                  else:
+                      width, height = struct.unpack(">II", data[16:24])
+                      if width < 1 or height < 1 or width > 8192 or height > 8192:
+                          fail(f"Invalid PNG dimensions {width}x{height}: {image}")
+              except Exception as exc:
+                  fail(f"Could not inspect texture {image}: {exc}")
+
+          mesh = assets / "next_visuals" / "models" / "china_hat.mesh.gz"
+          try:
+              with gzip.open(mesh, "rb") as stream:
+                  header = stream.read(8)
+              if len(header) != 8 or header[:4] != b"GVM2":
+                  fail(f"Invalid compressed China Hat mesh header: {mesh}")
+          except Exception as exc:
+              fail(f"Invalid compressed China Hat mesh: {exc}")
+
+          obj = assets / "next_visuals" / "models" / "reference_pack.obj"
+          vertices = []
+          try:
+              for number, raw in enumerate(obj.read_text(encoding="utf-8").splitlines(), 1):
+                  line = raw.strip()
+                  if line.startswith("v "):
+                      values = [float(part) for part in line.split()[1:4]]
+                      if len(values) != 3 or not all(math.isfinite(value) for value in values):
+                          fail(f"{obj}:{number}: invalid vertex")
+                      else:
+                          vertices.append(values)
+                  elif line.startswith(("f ", "l ")):
+                      for token in line.split()[1:]:
+                          index = int(token.split("/", 1)[0])
+                          resolved = index - 1 if index > 0 else len(vertices) + index
+                          if index == 0 or resolved < 0 or resolved >= len(vertices):
+                              fail(f"{obj}:{number}: vertex index {index} is out of range")
+          except Exception as exc:
+              fail(f"Could not validate OBJ mesh {obj}: {exc}")
+
+          if errors:
+              print("\n".join(errors))
+              raise SystemExit(1)
+          print("All bundled JSON, texture files, mixin paths and model indices validated.")
+          PY
+      - name: Build and run Gradle verification
+        working-directory: NextVisuals
+        run: gradle clean check build --no-daemon
       - name: Verify final NextVisuals jar
         working-directory: NextVisuals
         run: |

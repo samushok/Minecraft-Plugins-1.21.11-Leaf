@@ -13,13 +13,16 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import java.util.Random;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 public final class NextVisualsParticleEffects {
     private static final String[] PALETTES = {"cyan", "pink", "blue", "rainbow", "orange", "red", "violet", "white"};
     private static final ThreadLocal<SpawnData> SPAWN_CONTEXT = new ThreadLocal<>();
     private static final AtomicInteger ACTIVE_PARTICLES = new AtomicInteger();
     private static final AtomicInteger PARTICLE_GENERATION = new AtomicInteger();
+    private static final AtomicBoolean FAILURE_LOGGED = new AtomicBoolean();
     private static final int DEFAULT_MAX_ACTIVE_SOFT_STARS = 60;
+    private static volatile boolean particleFactoryFailed;
     private static SimpleParticleType HIT_EFFECT;
 
     private NextVisualsParticleEffects() {}
@@ -60,26 +63,52 @@ public final class NextVisualsParticleEffects {
         ACTIVE_PARTICLES.set(0);
     }
 
+    private static void disableAfterFailure(Throwable failure) {
+        particleFactoryFailed = true;
+        if (FAILURE_LOGGED.compareAndSet(false, true)) {
+            NextVisualsClient.LOGGER.error(
+                    "NextVisuals hit particles were disabled for this client session after an internal particle error. Gameplay will continue without this visual effect.",
+                    failure);
+        }
+    }
+
     /** Runs from the main entrypoint, before registry freeze. */
     public static void registerTypes() {
-        if (HIT_EFFECT == null) {
+        if (HIT_EFFECT != null || particleFactoryFailed) return;
+        try {
             HIT_EFFECT = Registry.register(BuiltInRegistries.PARTICLE_TYPE,
                     Identifier.fromNamespaceAndPath(NextVisualsClient.MOD_ID, "nextvisuals_hit_effect"),
                     FabricParticleTypes.simple());
+            if (HIT_EFFECT == null) throw new IllegalStateException("Particle type registration returned null");
+        } catch (RuntimeException | LinkageError failure) {
+            disableAfterFailure(failure);
         }
     }
 
     /** One atlas-backed factory; each spawn supplies its own motion preset and RGB palette. */
     public static void registerFactories() {
-        ParticleFactoryRegistry.getInstance().register(HIT_EFFECT, sprites ->
-                (options, level, x, y, z, vx, vy, vz, random) -> {
-                    SpawnData data = SPAWN_CONTEXT.get();
-                    Shape shape = data == null ? Shape.STAR : data.shape();
-                    int palette = data == null ? PALETTES.length - 1 : data.palette();
-                    return new NextVisualsParticle(level, x, y, z, vx, vy, vz,
-                            sprites.get(shape.ordinal(), Shape.values().length), shape, palette, random);
-                });
-        NextVisualsClient.LOGGER.info("Registered NextVisuals hit-effect atlas: ten distinct sprite variants.");
+        if (particleFactoryFailed) return;
+        if (HIT_EFFECT == null) {
+            disableAfterFailure(new IllegalStateException("Hit particle type was not registered before its factory"));
+            return;
+        }
+        try {
+            ParticleFactoryRegistry.getInstance().register(HIT_EFFECT, sprites ->
+                    (options, level, x, y, z, vx, vy, vz, random) -> {
+                        SpawnData data = SPAWN_CONTEXT.get();
+                        Shape shape = data == null || data.shape() == null ? Shape.STAR : data.shape();
+                        int palette = data == null ? PALETTES.length - 1 : data.palette();
+                        // Sprite providers may be temporarily uninitialized during a resource reload.
+                        // The caller catches any provider failure and disables this visual effect for the session.
+                        TextureAtlasSprite sprite = sprites.get(shape.ordinal(), Shape.values().length);
+                        if (sprite == null) throw new IllegalStateException("Hit particle sprite provider returned null");
+                        return new NextVisualsParticle(level, x, y, z, vx, vy, vz,
+                                sprite, shape, palette, random);
+                    });
+            NextVisualsClient.LOGGER.info("Registered NextVisuals hit-effect atlas: ten distinct sprite variants.");
+        } catch (RuntimeException | LinkageError failure) {
+            disableAfterFailure(failure);
+        }
     }
 
     public static void spawn(ClientLevel level, Shape shape, int palette,
@@ -93,14 +122,18 @@ public final class NextVisualsParticleEffects {
                                         double x, double y, double z,
                                         double vx, double vy, double vz,
                                         float sizeScale, float lifetimeScale) {
-        if (level == null || HIT_EFFECT == null) return;
+        if (level == null || HIT_EFFECT == null || particleFactoryFailed) return;
+        Shape safeShape = shape == null ? Shape.STAR : shape;
         SpawnData previous = SPAWN_CONTEXT.get();
-        SPAWN_CONTEXT.set(new SpawnData(shape, Math.floorMod(palette, PALETTES.length),
-                sizeScale, lifetimeScale));
         try {
+            SPAWN_CONTEXT.set(new SpawnData(safeShape, Math.floorMod(palette, PALETTES.length),
+                    sizeScale, lifetimeScale));
             // ClientLevel creates the particle synchronously, so its factory reads this
-            // per-spawn context before it is restored.
+            // per-spawn context before it is restored. Never let a broken visual particle
+            // factory propagate into Minecraft's input/render thread.
             level.addParticle(HIT_EFFECT, x, y, z, vx, vy, vz);
+        } catch (RuntimeException | LinkageError failure) {
+            disableAfterFailure(failure);
         } finally {
             if (previous == null) SPAWN_CONTEXT.remove();
             else SPAWN_CONTEXT.set(previous);
@@ -109,7 +142,7 @@ public final class NextVisualsParticleEffects {
 
     /** Independent new-particle profiles for normal hits and critical hits. */
     public static void spawnHitBurst(ClientLevel level, Entity target, boolean critical) {
-        if (level == null || target == null) return;
+        if (level == null || target == null || particleFactoryFailed) return;
         int requestedAmount = critical
                 ? VisualFeatureSettings.criticalParticleCount
                 : VisualFeatureSettings.hitParticleCount;
@@ -152,7 +185,7 @@ public final class NextVisualsParticleEffects {
                 ? VisualFeatureSettings.criticalParticleLifetimeScale
                 : VisualFeatureSettings.particleLifetimeScale);
         Random random = new Random(System.nanoTime() ^ ((long) target.getId() << 32));
-        for (int i = 0; i < amount; i++) {
+        for (int i = 0; i < amount && !particleFactoryFailed; i++) {
             double angle = (Math.PI * 2.0 * i / Math.max(1, amount))
                     + random.nextDouble() * 0.22;
             double vertical = random.nextDouble() * 2.0 - 1.0;

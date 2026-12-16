@@ -28,6 +28,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import dev.nextvisuals.perf.*;
 import dev.nextvisuals.hud.HudDraw;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 public final class NextVisualsClient implements ClientModInitializer {
     public static final String MOD_ID = "next_visuals";
@@ -68,27 +70,41 @@ private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register
     private static int autoChatDelayTicks = 700;
     private static int autoChatMessageIndex;
     private static final java.util.Random AUTO_CHAT_RANDOM = new java.util.Random();
+    private static final Set<String> FAILED_FEATURES = ConcurrentHashMap.newKeySet();
+
+    /** Isolates a failing visual subsystem so it cannot repeatedly crash the client loop. */
+    private static void runSafely(String feature, Runnable action) {
+        if (FAILED_FEATURES.contains(feature)) return;
+        try {
+            action.run();
+        } catch (RuntimeException | LinkageError failure) {
+            if (FAILED_FEATURES.add(feature)) {
+                LOGGER.error("NextVisuals disabled '" + feature + "' for this client session after an internal error.", failure);
+            }
+        }
+    }
 
     @Override
     public void onInitializeClient() {
-        VisualFeatureSettings.load();
+        runSafely("settings load", VisualFeatureSettings::load);
         PERF_GOV.setPreset(QualityGovernor.Preset.values()[Math.max(0, Math.min(4, VisualFeatureSettings.performancePreset))]);
         PERF_GOV.setTargetFps(VisualFeatureSettings.performanceTargetFps);
         Q = PERF_GOV.quality();
         HudDraw.gradientStep = Q.gradientStep;
-        ReferenceModelPack.initialize();
-        NextVisualsParticleEffects.registerFactories();
+        runSafely("reference model initialization", ReferenceModelPack::initialize);
+        runSafely("hit particle factory registration", NextVisualsParticleEffects::registerFactories);
         WorldRenderEvents.AFTER_ENTITIES.register(context -> {
             MOD_TIMER.begin(System.nanoTime());
-            try { NextVisualsWorldEffects.render(context); }
+            try { runSafely("world rendering", () -> NextVisualsWorldEffects.render(context)); }
             finally { MOD_TIMER.end(System.nanoTime()); }
         });
-        LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {
-            if (renderer instanceof net.minecraft.client.renderer.entity.player.AvatarRenderer<?> avatarRenderer) {
-                helper.register(new ChinHatLayer(avatarRenderer));
-                helper.register(new NextVisualsCapeLayer(avatarRenderer, context.bakeLayer(ModelLayers.PLAYER_CAPE)));
-            }
-        });
+        LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, context) ->
+                runSafely("cosmetic layer registration", () -> {
+                    if (renderer instanceof net.minecraft.client.renderer.entity.player.AvatarRenderer<?> avatarRenderer) {
+                        helper.register(new ChinHatLayer(avatarRenderer));
+                        helper.register(new NextVisualsCapeLayer(avatarRenderer, context.bakeLayer(ModelLayers.PLAYER_CAPE)));
+                    }
+                }));
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
             Minecraft client = Minecraft.getInstance();
             if (player == client.player && world.isClientSide() && world instanceof ClientLevel level) {
@@ -107,49 +123,49 @@ private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register
                     killBurstTargetTicks = Math.max(20, VisualFeatureSettings.targetEspDurationSeconds * 20);
                 }
                 if (VisualFeatureSettings.particles) {
-                    NextVisualsParticleEffects.spawnHitBurst(level, entity, critical);
+                    runSafely("hit particle burst", () -> NextVisualsParticleEffects.spawnHitBurst(level, entity, critical));
                 }
-                if (VisualFeatureSettings.enabled("Hit Sound")) playHitSound(client);
+                if (VisualFeatureSettings.enabled("Hit Sound")) runSafely("hit sound", () -> playHitSound(client));
             }
             return InteractionResult.PASS;
         });
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            while (OPEN_MENU.consumeClick()) client.setScreen(new NextVisualsMenuScreen(null));
-            while (CYCLE_PERF.consumeClick()) {
+            while (OPEN_MENU.consumeClick()) runSafely("menu open", () -> client.setScreen(new NextVisualsMenuScreen(null)));
+            while (CYCLE_PERF.consumeClick()) runSafely("performance preset hotkey", () -> {
                 VisualFeatureSettings.performancePreset = (VisualFeatureSettings.performancePreset + 1) % 5;
                 PERF_GOV.setPreset(QualityGovernor.Preset.values()[VisualFeatureSettings.performancePreset]);
                 Q = PERF_GOV.quality(); HudDraw.gradientStep = Q.gradientStep; VisualFeatureSettings.save();
                 if (client.player != null) client.player.displayClientMessage(Component.literal("Performance: " + PERF_GOV.preset()), true);
-            }
-            while (CYCLE_TARGET_FPS.consumeClick()) {
+            });
+            while (CYCLE_TARGET_FPS.consumeClick()) runSafely("target FPS hotkey", () -> {
                 int[] rates = {60, 90, 120, 144};
                 int at = 0; for (int i=0;i<rates.length;i++) if (rates[i] == VisualFeatureSettings.performanceTargetFps) at = i;
                 VisualFeatureSettings.performanceTargetFps = rates[(at + 1) % rates.length];
                 PERF_GOV.setTargetFps(VisualFeatureSettings.performanceTargetFps); VisualFeatureSettings.save();
                 if (client.player != null) client.player.displayClientMessage(Component.literal("Perf target: " + VisualFeatureSettings.performanceTargetFps + " FPS"), true);
-            }
-            while (TOGGLE_INVENTORY.consumeClick()) {
+            });
+            while (TOGGLE_INVENTORY.consumeClick()) runSafely("inventory HUD hotkey", () -> {
                 boolean enabled = !VisualFeatureSettings.enabled("Inventory HUD");
                 VisualFeatureSettings.setEnabled("Inventory HUD", enabled);
                 VisualFeatureSettings.save();
                 if (client.player != null) client.player.displayClientMessage(
                         Component.literal("Inventory HUD: " + (enabled ? "ON" : "OFF")), true);
-            }
-            tickAutoChat(client);
-            tickFreeLook(client);
-            tickVisuals(client);
+            });
+            runSafely("auto chat tick", () -> tickAutoChat(client));
+            runSafely("free look tick", () -> tickFreeLook(client));
+            runSafely("visual state tick", () -> tickVisuals(client));
         });
         HudElementRegistry.addFirst(Identifier.fromNamespaceAndPath(MOD_ID, "visual_overlays"),
                 (graphics, deltaTracker) -> {
-                    perfFrame();
+                    runSafely("performance frame tracking", NextVisualsClient::perfFrame);
                     MOD_TIMER.begin(System.nanoTime());
                     try {
-                        renderAmbience(graphics);
-                        HudV4Renderer.render(graphics, false);
+                        runSafely("screen ambience", () -> renderAmbience(graphics));
+                        runSafely("HUD rendering", () -> HudV4Renderer.render(graphics, false));
                         if (VisualFeatureSettings.enabled("Perf Debug")) {
-                            dev.nextvisuals.perf.PerfOverlay.render(
+                            runSafely("performance HUD", () -> dev.nextvisuals.perf.PerfOverlay.render(
                                     new dev.nextvisuals.hud.GuiGraphicsCanvas(graphics, Minecraft.getInstance().font),
-                                    PERF_STATS, PERF_GOV, 8, 34);
+                                    PERF_STATS, PERF_GOV, 8, 34));
                         }
                     } finally { MOD_TIMER.end(System.nanoTime()); }
                 });

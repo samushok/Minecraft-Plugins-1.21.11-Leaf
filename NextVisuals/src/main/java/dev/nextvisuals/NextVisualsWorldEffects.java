@@ -214,8 +214,14 @@ public final class NextVisualsWorldEffects {
     }
 
     public static void render(WorldRenderContext context) {
+        if (context == null) return;
         Minecraft client = Minecraft.getInstance();
-        if (client.player == null || client.level == null || context.consumers() == null) return;
+        var consumers = context.consumers();
+        var worldState = context.worldState();
+        PoseStack matrices = context.matrices();
+        if (client.player == null || client.level == null || consumers == null
+                || worldState == null || worldState.cameraRenderState == null
+                || worldState.cameraRenderState.pos == null || matrices == null) return;
 
         long now = System.nanoTime();
         pruneTrail(now);
@@ -242,15 +248,15 @@ public final class NextVisualsWorldEffects {
                 || (VisualFeatureSettings.targeting && VisualFeatureSettings.targetEspShowBox));
         if (!entityEsp && !blockGlow && !hasTrail && !hasRings && !hasCombatEffects && !hasSelected && !hasKillBursts) return;
 
-        Vec3 camera = context.worldState().cameraRenderState.pos;
-        PoseStack matrices = context.matrices();
+        Vec3 camera = worldState.cameraRenderState.pos;
         matrices.pushPose();
-        matrices.translate(-camera.x, -camera.y, -camera.z);
+        try {
+            matrices.translate(-camera.x, -camera.y, -camera.z);
         Matrix4fc matrix = matrices.last().pose();
         // Request the filled-box layer first so it is flushed before the outline quads.
         VertexConsumer blockFillQuads = blockGlow
-                ? context.consumers().getBuffer(RenderTypes.debugFilledBox()) : null;
-        VertexConsumer quads = context.consumers().getBuffer(RenderTypes.debugQuads());
+                ? consumers.getBuffer(RenderTypes.debugFilledBox()) : null;
+        VertexConsumer quads = consumers.getBuffer(RenderTypes.debugQuads());
         if (blockFillQuads == null) blockFillQuads = quads;
 
         renderTrail(quads, matrix, now);
@@ -269,7 +275,9 @@ public final class NextVisualsWorldEffects {
         if (hasSelected) renderSelectedTarget(quads, matrix, client, selected, entityEsp, now);
         if (blockGlow) renderGlassFill(quads, matrix, client, camera, now);
 
-        matrices.popPose();
+        } finally {
+            matrices.popPose();
+        }
     }
 
 

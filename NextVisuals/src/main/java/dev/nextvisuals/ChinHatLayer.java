@@ -28,13 +28,16 @@ public final class ChinHatLayer extends RenderLayer<AvatarRenderState, PlayerMod
                 || state.isInvisibleToPlayer || state.isSpectator) return;
 
         poseStack.pushPose();
-        getParentModel().head.translateAndRotate(poseStack);
-        float scale = (float) VisualFeatureSettings.chinHatScale;
-        poseStack.scale(scale, scale, scale);
+        try {
+            getParentModel().head.translateAndRotate(poseStack);
+            float scale = (float) VisualFeatureSettings.chinHatScale;
+            poseStack.scale(scale, scale, scale);
 
-        int color = NextVisualsClient.chinHatColor();
-        collector.submitCustomGeometry(poseStack, RenderTypes.entityTranslucent(TEXTURE),
-                (pose, buffer) -> ChinHatObjMesh.render(pose, buffer, color));
-        poseStack.popPose();
+            int color = NextVisualsClient.chinHatColor();
+            collector.submitCustomGeometry(poseStack, RenderTypes.entityTranslucent(TEXTURE),
+                    (pose, buffer) -> ChinHatObjMesh.render(pose, buffer, color));
+        } finally {
+            poseStack.popPose();
+        }
     }
 }
