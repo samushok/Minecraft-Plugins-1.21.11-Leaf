@@ -1,4 +1,4 @@
-name: NextVisuals Rebrand and Build
+name: NextVisuals Build
 
 on:
   pull_request:
@@ -11,165 +11,22 @@ on:
     paths:
       - ".github/workflows/nextvisuals-build.yml"
       - "NextVisuals/proguard-rules.pro"
+      - "NextVisuals/build.gradle"
+      - "NextVisuals/src/main/java/**"
+      - "NextVisuals/src/main/resources/**"
   workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
-  rebrand-and-build:
+  build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           ref: giddyk-visuals-obfuscation-security
           token: ${{ secrets.GITHUB_TOKEN }}
-      - name: Rename the complete mod identity
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-
-          repo = Path(".")
-          old_project = repo / "GiddykVisuals"
-          project = repo / "NextVisuals"
-          if old_project.exists():
-              old_project.rename(project)
-          if not project.exists():
-              raise SystemExit("Neither GiddykVisuals nor NextVisuals project directory exists.")
-
-          old_package = project / "src/main/java/dev/giddyk/visuals"
-          new_package = project / "src/main/java/dev/nextvisuals"
-          if old_package.exists():
-              new_package.parent.mkdir(parents=True, exist_ok=True)
-              old_package.rename(new_package)
-              old_parent = project / "src/main/java/dev/giddyk"
-              if old_parent.exists():
-                  try: old_parent.rmdir()
-                  except OSError: pass
-
-          old_assets = project / "src/main/resources/assets/giddyk_visuals"
-          new_assets = project / "src/main/resources/assets/next_visuals"
-          if old_assets.exists():
-              old_assets.rename(new_assets)
-
-          java_dir = project / "src/main/java/dev/nextvisuals"
-          file_names = {
-              "GiddykVisuals.java": "NextVisuals.java",
-              "GiddykVisualsClient.java": "NextVisualsClient.java",
-              "GiddykVisualsScreen.java": "NextVisualsScreen.java",
-              "GiddykMenuScreen.java": "NextVisualsMenuScreen.java",
-              "GiddykParticleEffects.java": "NextVisualsParticleEffects.java",
-              "GiddykWorldEffects.java": "NextVisualsWorldEffects.java",
-              "GiddykCapeLayer.java": "NextVisualsCapeLayer.java",
-          }
-          if java_dir.exists():
-              for old, new in file_names.items():
-                  src = java_dir / old
-                  if src.exists(): src.rename(java_dir / new)
-
-          mixin_old = project / "src/main/resources/giddyk_visuals.client.mixins.json"
-          if mixin_old.exists():
-              mixin_old.rename(mixin_old.with_name("next_visuals.client.mixins.json"))
-          if new_assets.exists():
-              asset_names = {
-                  "giddyk_visuals_pack.mtl": "next_visuals_pack.mtl",
-                  "giddyk_hit_effect.json": "next_visuals_hit_effect.json",
-                  "giddyk_soft_star.json": "next_visuals_soft_star.json",
-                  "giddyk_cape.png": "next_visuals_cape.png",
-                  "giddyk_star.png": "next_visuals_star.png",
-              }
-              for path in list(new_assets.rglob("*")):
-                  if path.is_file() and path.name in asset_names:
-                      path.rename(path.with_name(asset_names[path.name]))
-
-          if new_assets.exists():
-              for descriptor in new_assets.rglob("*.json"):
-                  try:
-                      content = descriptor.read_text(encoding="utf-8")
-                  except (UnicodeDecodeError, OSError):
-                      continue
-                  content = content.replace("nextvisuals_star", "next_visuals_star")
-                  descriptor.write_text(content, encoding="utf-8")
-
-          replacements = [
-              ("dev.giddyk.visuals", "dev.nextvisuals"),
-              ("dev/giddyk/visuals", "dev/nextvisuals"),
-              ("giddyk_visuals", "next_visuals"),
-              ("giddyk-visuals", "nextvisuals"),
-              ("GiddykVisualsClient", "NextVisualsClient"),
-              ("GiddykVisualsScreen", "NextVisualsScreen"),
-              ("GiddykVisuals", "NextVisuals"),
-              ("GiddykMenuScreen", "NextVisualsMenuScreen"),
-              ("GiddykParticleEffects", "NextVisualsParticleEffects"),
-              ("GiddykWorldEffects", "NextVisualsWorldEffects"),
-              ("GiddykCapeLayer", "NextVisualsCapeLayer"),
-              ("GiddykParticle", "NextVisualsParticle"),
-              ("Giddyk Visuals", "NextVisuals"),
-              ("GIDDYK VISUALS", "NEXTVISUALS"),
-              ("GIDDYK", "NEXTVISUALS"),
-              ("Giddyk", "NextVisuals"),
-              ("giddyk", "nextvisuals"),
-          ]
-          text_files = list(project.rglob("*"))
-          root_readme = repo / "README.md"
-          if root_readme.exists(): text_files.append(root_readme)
-          for path in text_files:
-              if not path.is_file() or path.suffix.lower() in {".png", ".gz", ".jar", ".class"}:
-                  continue
-              try: text = path.read_text(encoding="utf-8")
-              except (UnicodeDecodeError, OSError): continue
-              original = text
-              for old, new in replacements:
-                  text = text.replace(old, new)
-              if text != original:
-                  path.write_text(text, encoding="utf-8")
-
-          settings = project / "src/main/java/dev/nextvisuals/VisualFeatureSettings.java"
-          text = settings.read_text(encoding="utf-8")
-          text = text.replace(
-              'private static final Path CONFIG_PATH = FabricLoader.getInstance().getConfigDir()\n            .resolve("nextvisuals.properties");',
-              'private static final Path CONFIG_DIR = FabricLoader.getInstance().getConfigDir();\n    private static final Path CONFIG_PATH = CONFIG_DIR.resolve("nextvisuals.properties");\n    private static final Path LEGACY_CONFIG_PATH = CONFIG_DIR.resolve("giddyk-visuals.properties");'
-          )
-          text = text.replace(
-              'if (Files.exists(CONFIG_PATH)) {\n            try (InputStream in = Files.newInputStream(CONFIG_PATH)) {',
-              'Path source = Files.exists(CONFIG_PATH) ? CONFIG_PATH : LEGACY_CONFIG_PATH;\n        if (Files.exists(source)) {\n            try (InputStream in = Files.newInputStream(source)) {'
-          )
-          text = text.replace(
-              'p.load(in);\n            } catch (IOException | IllegalArgumentException e) {',
-              'p.load(in);\n                if (source.equals(LEGACY_CONFIG_PATH)) NextVisualsClient.LOGGER.info("Imported existing settings into NextVisuals.");\n            } catch (IOException | IllegalArgumentException e) {',
-              1
-          )
-          text = text.replace(
-              'HudV4Renderer.HUD_POS.load(p::getProperty);\n    }',
-              'HudV4Renderer.HUD_POS.load(p::getProperty);\n        if (source.equals(LEGACY_CONFIG_PATH) && !Files.exists(CONFIG_PATH)) save();\n    }',
-              1
-          )
-          settings.write_text(text, encoding="utf-8")
-
-          props = project / "gradle.properties"
-          text = props.read_text(encoding="utf-8").replace("mod_version=1.0.22", "mod_version=1.0.23").replace("maven_group=dev.giddyk", "maven_group=dev.nextvisuals").replace("archives_base_name=giddyk-visuals", "archives_base_name=nextvisuals")
-          props.write_text(text, encoding="utf-8")
-          gradle_settings = project / "settings.gradle"
-          text = gradle_settings.read_text(encoding="utf-8").replace("rootProject.name = 'GiddykVisuals'", "rootProject.name = 'NextVisuals'")
-          gradle_settings.write_text(text, encoding="utf-8")
-
-          readme = project / "README.md"
-          text = readme.read_text(encoding="utf-8").replace("next-visuals.properties", "nextvisuals.properties")
-          readme.write_text(text, encoding="utf-8")
-
-          metadata = (project / "src/main/resources/fabric.mod.json").read_text(encoding="utf-8")
-          mixin_config = project / "src/main/resources/next_visuals.client.mixins.json"
-          if '"id": "next_visuals"' not in metadata or not mixin_config.exists():
-              raise SystemExit("NextVisuals metadata or Mixin config validation failed.")
-          print("NextVisuals identity rename completed.")
-          PY
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          if ! git diff --cached --quiet; then
-            git commit -m "Rebrand Giddyk Visuals as NextVisuals"
-            git push origin HEAD:giddyk-visuals-obfuscation-security
-          fi
       - name: Set up Java 21
         uses: actions/setup-java@v4
         with:
@@ -205,27 +62,20 @@ jobs:
       - name: Build mod and obfuscated jar
         working-directory: NextVisuals
         run: ./gradlew clean build --no-daemon
-      - name: Verify obfuscated jar
+      - name: Verify final NextVisuals jar
         working-directory: NextVisuals
         run: |
-          VERSION="$(sed -n 's/^mod_version=//p' gradle.properties)"
-          OBF="build/libs/NextVisuals-${VERSION}-obf.jar"
-          test -s "$OBF"
-          jar tf "$OBF" | grep -q '^fabric.mod.json$'
-          jar tf "$OBF" | grep -q '^next_visuals.client.mixins.json$'
-      - name: Package source
-        working-directory: NextVisuals
-        run: |
-          mkdir -p build/distributions
-          VERSION="$(sed -n 's/^mod_version=//p' gradle.properties)"
-          zip -r "build/distributions/NextVisuals-${VERSION}-source.zip" . -x './.gradle/*' './build/*' './.git/*'
+          JAR="build/libs/NextVisuals.jar"
+          test -s "$JAR"
+          jar tf "$JAR" | grep -qx 'fabric.mod.json'
+          jar tf "$JAR" | grep -qx 'next_visuals.client.mixins.json'
+          # This class contains config parsing and exception handlers. Its name and
+          # bytecode must remain untouched by ProGuard to avoid the reported VerifyError.
+          jar tf "$JAR" | grep -qx 'dev/nextvisuals/VisualFeatureSettings.class'
+          javap -classpath "$JAR" -p dev.nextvisuals.VisualFeatureSettings >/dev/null
+          echo "Verified: $JAR"
       - uses: actions/upload-artifact@v4
         with:
-          name: NextVisuals-Obfuscated-1.21.11
-          path: NextVisuals/build/libs/*-obf.jar
-          if-no-files-found: error
-      - uses: actions/upload-artifact@v4
-        with:
-          name: NextVisuals-Source
-          path: NextVisuals/build/distributions/*-source.zip
+          name: NextVisuals
+          path: NextVisuals/build/libs/NextVisuals.jar
           if-no-files-found: error
