@@ -1,14 +1,3 @@
-import proguard.gradle.ProGuardTask
-
-buildscript {
-    repositories {
-        mavenCentral()
-    }
-    dependencies {
-        classpath 'com.guardsquare:proguard-gradle:7.10.0'
-    }
-}
-
 plugins {
     id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
     id 'maven-publish'
@@ -39,17 +28,17 @@ java {
 
 tasks.withType(JavaCompile).configureEach { it.options.release = 21 }
 
-// Obfuscate Loom's final intermediary/remapped artifact, never the development jar.
-// The public deliverable has one stable filename regardless of internal version.
-tasks.register('obfuscateJar', ProGuardTask) {
+// ProGuard 7.10 corrupts the exception-handler stack map in
+// VisualFeatureSettings.load(), producing VerifyError on the user's JVM.
+// Until a verifier-safe obfuscation pipeline is proven, publish Loom's
+// remapped jar unchanged under the stable public filename.
+tasks.register('finalJar', Copy) {
     dependsOn tasks.named('remapJar')
-    injars(tasks.named('remapJar').flatMap { it.archiveFile })
-    outjars(layout.buildDirectory.file("libs/NextVisuals.jar"))
-    libraryjars(configurations.minecraftLibraries)
-    libraryjars("${System.getProperty('java.home')}/jmods/*.jmod(!**.jar;!module-info.class)")
-    configuration file('proguard-rules.pro')
+    from(tasks.named('remapJar').flatMap { it.archiveFile })
+    into(layout.buildDirectory.dir('libs'))
+    rename { 'NextVisuals.jar' }
 }
 
 tasks.named('build') {
-    dependsOn tasks.named('obfuscateJar')
+    dependsOn tasks.named('finalJar')
 }
