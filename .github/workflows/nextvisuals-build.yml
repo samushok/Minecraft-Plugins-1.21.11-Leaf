@@ -10,6 +10,7 @@ on:
       - giddyk-visuals-obfuscation-security
     paths:
       - ".github/workflows/nextvisuals-build.yml"
+      - "NextVisuals/proguard-rules.pro"
   workflow_dispatch:
 
 permissions:
