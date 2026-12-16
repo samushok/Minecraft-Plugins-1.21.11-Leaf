@@ -12,6 +12,7 @@ on:
       - ".github/workflows/nextvisuals-build.yml"
       - "NextVisuals/proguard-rules.pro"
       - "NextVisuals/build.gradle"
+      - "NextVisuals/gradle.properties"
       - "NextVisuals/src/main/java/**"
       - "NextVisuals/src/main/resources/**"
   workflow_dispatch:
