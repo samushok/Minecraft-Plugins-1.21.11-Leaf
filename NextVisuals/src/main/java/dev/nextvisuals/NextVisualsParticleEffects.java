@@ -1,6 +1,7 @@
 package dev.nextvisuals;
 
 import net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry;
+import net.fabricmc.fabric.api.client.particle.v1.FabricSpriteProvider;
 import net.fabricmc.fabric.api.particle.v1.FabricParticleTypes;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.SingleQuadParticle;
@@ -12,6 +13,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import java.util.Random;
+import java.util.Locale;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -93,15 +95,23 @@ public final class NextVisualsParticleEffects {
             return;
         }
         try {
-            ParticleFactoryRegistry.getInstance().register(HIT_EFFECT, sprites ->
+            ParticleFactoryRegistry.getInstance().register(HIT_EFFECT, (FabricSpriteProvider sprites) ->
                     (options, level, x, y, z, vx, vy, vz, random) -> {
                         SpawnData data = SPAWN_CONTEXT.get();
                         Shape shape = data == null || data.shape() == null ? Shape.STAR : data.shape();
                         int palette = data == null ? PALETTES.length - 1 : data.palette();
-                        // Sprite providers may be temporarily uninitialized during a resource reload.
-                        // The caller catches any provider failure and disables this visual effect for the session.
-                        TextureAtlasSprite sprite = sprites.get(shape.ordinal(), Shape.values().length);
-                        if (sprite == null) throw new IllegalStateException("Hit particle sprite provider returned null");
+
+                        // Resolve the exact texture from the live particle atlas. Do not use
+                        // SpriteProvider.get(index, count): its internal animation-frame list can
+                        // be null while Minecraft is rebuilding particle providers during F3+T.
+                        // The atlas is the authoritative, already-stitched source for these sprites.
+                        Identifier textureId = Identifier.fromNamespaceAndPath(
+                                NextVisualsClient.MOD_ID,
+                                "hit/" + shape.name().toLowerCase(Locale.ROOT));
+                        TextureAtlasSprite sprite = sprites.getAtlas().getSprite(textureId);
+                        if (sprite == null) {
+                            throw new IllegalStateException("Missing hit particle atlas sprite: " + textureId);
+                        }
                         return new NextVisualsParticle(level, x, y, z, vx, vy, vz,
                                 sprite, shape, palette, random);
                     });
