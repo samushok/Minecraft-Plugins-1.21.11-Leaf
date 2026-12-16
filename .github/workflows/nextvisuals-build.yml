@@ -208,7 +208,7 @@ jobs:
         working-directory: NextVisuals
         run: |
           VERSION="$(sed -n 's/^mod_version=//p' gradle.properties)"
-          OBF="build/libs/nextvisuals-\${VERSION}-obf.jar"
+          OBF="build/libs/nextvisuals-${VERSION}-obf.jar"
           test -s "$OBF"
           jar tf "$OBF" | grep -q '^fabric.mod.json$'
           jar tf "$OBF" | grep -q '^next_visuals.client.mixins.json$'
@@ -217,7 +217,7 @@ jobs:
         run: |
           mkdir -p build/distributions
           VERSION="$(sed -n 's/^mod_version=//p' gradle.properties)"
-          zip -r "build/distributions/NextVisuals-\${VERSION}-source.zip" . -x './.gradle/*' './build/*' './.git/*'
+          zip -r "build/distributions/NextVisuals-${VERSION}-source.zip" . -x './.gradle/*' './build/*' './.git/*'
       - uses: actions/upload-artifact@v4
         with:
           name: NextVisuals-Obfuscated-1.21.11
