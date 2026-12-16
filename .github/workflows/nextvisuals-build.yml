@@ -59,7 +59,7 @@ jobs:
       - name: Generate Gradle wrapper
         working-directory: NextVisuals
         run: gradle wrapper
-      - name: Build mod and obfuscated jar
+      - name: Build stable NextVisuals jar
         working-directory: NextVisuals
         run: ./gradlew clean build --no-daemon
       - name: Verify final NextVisuals jar
@@ -69,11 +69,10 @@ jobs:
           test -s "$JAR"
           jar tf "$JAR" | grep -qx 'fabric.mod.json'
           jar tf "$JAR" | grep -qx 'next_visuals.client.mixins.json'
-          # This class contains config parsing and exception handlers. Its name and
-          # bytecode must remain untouched by ProGuard to avoid the reported VerifyError.
           jar tf "$JAR" | grep -qx 'dev/nextvisuals/VisualFeatureSettings.class'
-          javap -classpath "$JAR" -p dev.nextvisuals.VisualFeatureSettings >/dev/null
-          echo "Verified: $JAR"
+          javap -classpath "$JAR" -p -c -v dev.nextvisuals.VisualFeatureSettings > /tmp/VisualFeatureSettings.javap
+          grep -q 'java/lang/Throwable' /tmp/VisualFeatureSettings.javap
+          echo "Verified final jar without ProGuard bytecode rewriting: $JAR"
       - uses: actions/upload-artifact@v4
         with:
           name: NextVisuals
