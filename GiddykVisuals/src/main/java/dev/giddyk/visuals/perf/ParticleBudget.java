@@ -1,1 +1,0 @@
-package dev.giddyk.visuals.perf;public final class ParticleBudget{private ParticleBudget(){}public static int allow(int requested,int alive,int maxAlive,float scale){return Math.min(Math.max(0,Math.round(requested*scale)),Math.max(0,maxAlive-alive));}}

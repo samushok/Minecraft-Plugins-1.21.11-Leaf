@@ -1,0 +1,14 @@
+{
+  "textures": [
+    "next_visuals:hit/shard",
+    "next_visuals:hit/star",
+    "next_visuals:hit/spark",
+    "next_visuals:hit/ring",
+    "next_visuals:hit/glyph",
+    "next_visuals:hit/diamond",
+    "next_visuals:hit/cross",
+    "next_visuals:hit/pixel",
+    "next_visuals:hit/prism",
+    "next_visuals:hit/flare"
+  ]
+}

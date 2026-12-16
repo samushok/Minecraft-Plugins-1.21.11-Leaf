@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "next_visuals",
+  "version": "${version}",
+  "name": "NextVisuals",
+  "description": "A client-side visual enhancement mod for Minecraft 1.21.11.",
+  "authors": [
+    "NextVisuals"
+  ],
+  "environment": "client",
+  "entrypoints": {
+    "main": [
+      "dev.nextvisuals.NextVisuals"
+    ],
+    "client": [
+      "dev.nextvisuals.NextVisualsClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.18.0",
+    "minecraft": "~1.21.11",
+    "fabric-api": "*",
+    "java": ">=21"
+  },
+  "mixins": [
+    {
+      "config": "next_visuals.client.mixins.json",
+      "environment": "client"
+    }
+  ]
+}
