@@ -3,6 +3,10 @@
 -keepattributes RuntimeVisibleAnnotations,RuntimeInvisibleAnnotations,AnnotationDefault,Signature,InnerClasses,EnclosingMethod,MethodParameters
 -keepparameternames
 
+# Keep config loading bytecode untouched. ProGuard 7.10 rewrote the multi-catch
+# handler in this class into invalid stack types (VerifyError on client startup).
+-keep class dev.nextvisuals.VisualFeatureSettings { *; }
+
 # Fabric entrypoints are named in fabric.mod.json.
 -keep class dev.nextvisuals.NextVisuals { *; }
 -keep class dev.nextvisuals.NextVisualsClient { *; }
