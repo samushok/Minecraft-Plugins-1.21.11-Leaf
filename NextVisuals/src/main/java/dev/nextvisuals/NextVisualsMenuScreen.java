@@ -85,7 +85,7 @@ public final class NextVisualsMenuScreen extends Screen {
         g.fill(panelX, panelY, panelX + panelW, panelY + panelH, 0xF20B0818);
         g.fill(panelX + 1, panelY + 1, panelX + 3, panelY + panelH - 1, 0xFFB66CFF);
         g.fill(panelX + 92, panelY + 7, panelX + 93, panelY + panelH - 7, 0xFF39275E);
-        drawCentered(g, "G I D D Y K", panelX + 46, panelY + 12, 0xFFF0ABFC);
+        drawCentered(g, "N E X T", panelX + 46, panelY + 12, 0xFFF0ABFC);
         drawCentered(g, "V I S U A L S", panelX + 46, panelY + 24, 0xFFBDA4FF);
         g.fill(panelX + 18, panelY + 38, panelX + 74, panelY + 40, 0xFF8054E8);
 
