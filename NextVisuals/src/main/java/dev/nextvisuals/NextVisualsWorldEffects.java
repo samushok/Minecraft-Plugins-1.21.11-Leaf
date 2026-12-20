@@ -770,13 +770,17 @@ public final class NextVisualsWorldEffects {
         }
         long tick = client.level.getGameTime();
         int interval = Math.max(1, NextVisualsClient.Q.espIntervalTicks);
-        if (tick - lastEspScanTick >= interval) {
+        // Spread the two periodic ESP jobs across the same interval instead of making
+        // the entity rescan and line-of-sight rebuild spike on the same frame.
+        int scanPhase = FrameBudget.phaseFor(0, 2, interval);
+        int losPhase = FrameBudget.phaseFor(1, 2, interval);
+        if (FrameBudget.due(tick, interval, scanPhase)) {
             double range = Math.min(VisualFeatureSettings.entityEspRange, NextVisualsClient.Q.effectDistance);
             ESP_SCAN.get(tick, interval, () -> client.level.getEntities(
                     client.player, client.player.getBoundingBox().inflate(range), ESP_FILTER));
             lastEspScanTick = tick;
         }
-        if (tick - lastEspLosTick >= interval) {
+        if (FrameBudget.due(tick, interval, losPhase)) {
             List<Entity> entities = ESP_SCAN.peek();
             for (int i = 0; i < entities.size(); i++) {
                 Entity entity = entities.get(i);
