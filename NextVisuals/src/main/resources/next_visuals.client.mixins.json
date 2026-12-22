@@ -8,7 +8,8 @@
     "CustomHandRendererMixin",
     "DamageEventRetargetMixin",
     "EntityFreeLookMixin",
-    "CameraFreeLookMixin"
+    "CameraFreeLookMixin",
+    "ScreenAccessorMixin"
   ],
   "injectors": {
     "defaultRequire": 1
