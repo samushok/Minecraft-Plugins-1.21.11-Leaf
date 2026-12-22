@@ -76,6 +76,32 @@ public final class GoldBlockCraftController {
             return;
         }
 
+        if (stage == 5) {
+            if (!menu.getCarried().isEmpty()) {
+                waitTicks = 1;
+                return;
+            }
+            stage = 0;
+            waitTicks = 1;
+            return;
+        }
+
+        if (stage == 4) {
+            if (!menu.getCarried().isEmpty()) {
+                waitTicks = 1;
+                return;
+            }
+            targetCell++;
+            stage = 0;
+            sourceSlot = -1;
+            waitTicks = 1;
+            if (targetCell > 9) {
+                stage = 3;
+                resultWaitTicks = 0;
+            }
+            return;
+        }
+
         if (stage == 3) {
             if (menu.getSlot(0).getItem().is(Items.GOLD_BLOCK)) {
                 client.gameMode.handleInventoryMouseClick(menu.containerId, 0, 0,
@@ -135,9 +161,9 @@ public final class GoldBlockCraftController {
                 }
                 // Return the unplaced remainder to the exact source slot.
                 click(client, menu, sourceSlot, 0);
+                stage = 4;
                 waitTicks = 2;
-                // Stay in stage 2 until the cursor is confirmed empty.
-                if (!menu.getCarried().isEmpty()) return;
+                return;
             }
             targetCell++;
             stage = 0;
@@ -156,6 +182,7 @@ public final class GoldBlockCraftController {
         if (carried.is(Items.GOLD_INGOT) && sourceSlot >= 10
                 && sourceSlot < menu.slots.size()) {
             click(client, menu, sourceSlot, 0);
+            stage = 5;
             waitTicks = 2;
             status(client, "RETURNING GOLD TO INVENTORY");
         } else {
