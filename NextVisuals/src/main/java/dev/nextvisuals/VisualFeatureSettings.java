@@ -15,7 +15,7 @@ public final class VisualFeatureSettings {
     private static final Path CONFIG_PATH = CONFIG_DIR.resolve("nextvisuals.properties");
     private static final Path LEGACY_CONFIG_PATH = CONFIG_DIR.resolve("nextvisuals.properties");
     private static final String[] EXTRA_FEATURES = {
-            "Entity ESP", "Block Highlight", "Hit Sound", "World Fog",
+            "Entity ESP", "Block Highlight", "Auto Trade", "Hit Sound", "World Fog",
             "Magic Circle", "Orbs", "Helix", "Kill Effect", "Retarget On Hit", "Watermark Background",
             "Effects HUD", "Armor HUD", "Inventory HUD", "Inventory Hotbar Row", "FreeLook", "FreeLook Smooth Return", "Perf Debug"
     };
