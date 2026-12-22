@@ -8,15 +8,14 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 /**
- * Repeatedly crafts gold blocks using ordinary vanilla pickup clicks.
- * The cursor is expected to hold gold temporarily between state-machine steps;
- * it is not treated as an error while a transfer is in progress.
+ * Splits all available gold ingots as evenly as possible across the 3x3 grid,
+ * then shift-crafts one block every 6 ticks (about 0.3 seconds).
  */
 public final class GoldBlockCraftController {
     private static boolean active;
     private static int containerId = -1;
     private static int targetCell = 1;
-    private static int stage;
+    private static int stage; // 0 = take next stack, 1 = distribute cursor stack, 2 = craft loop
     private static int waitTicks;
     private static int resultWaitTicks;
     private static int sourceSlot = -1;
@@ -31,12 +30,13 @@ public final class GoldBlockCraftController {
             stop(client, "STOPPED");
             return;
         }
-        if (client.player == null || !(client.player.containerMenu instanceof CraftingMenu menu)) return;
+        if (client.player == null || client.gameMode == null
+                || !(client.player.containerMenu instanceof CraftingMenu menu)) return;
         if (!menu.getCarried().isEmpty() || !gridIsEmpty(menu)) {
             status(client, "CLEAR CURSOR AND 3x3 GRID FIRST");
             return;
         }
-        if (countGold(menu) < 9) {
+        if (countGoldInInventory(menu) < 9) {
             status(client, "NEED AT LEAST 9 GOLD INGOTS");
             return;
         }
@@ -48,7 +48,7 @@ public final class GoldBlockCraftController {
         waitTicks = 0;
         resultWaitTicks = 0;
         sourceSlot = -1;
-        status(client, "STARTED — CRAFTING GOLD BLOCKS");
+        status(client, "DISTRIBUTING GOLD EVENLY");
     }
 
     public static void tick(Minecraft client) {
@@ -64,136 +64,89 @@ public final class GoldBlockCraftController {
             return;
         }
 
-        // A non-empty cursor is normal in stages 1 and 2: stage 1 has picked
-        // up a gold stack; stage 2 is placing one ingot and returning the rest.
-        if (stage == 0 || stage == 3) {
-            if (!menu.getCarried().isEmpty()) {
-                recoverCursor(client, menu);
-                return;
-            }
-        } else if (!menu.getCarried().isEmpty() && !menu.getCarried().is(Items.GOLD_INGOT)) {
-            recoverCursor(client, menu);
-            return;
-        }
-
-        if (stage == 5) {
-            if (!menu.getCarried().isEmpty()) {
-                waitTicks = 1;
-                return;
-            }
-            stage = 0;
-            waitTicks = 1;
-            return;
-        }
-
-        if (stage == 4) {
-            if (!menu.getCarried().isEmpty()) {
-                waitTicks = 1;
-                return;
-            }
-            targetCell++;
-            stage = 0;
-            sourceSlot = -1;
-            waitTicks = 1;
-            if (targetCell > 9) {
-                stage = 3;
-                resultWaitTicks = 0;
-            }
-            return;
-        }
-
-        if (stage == 3) {
-            if (menu.getSlot(0).getItem().is(Items.GOLD_BLOCK)) {
-                client.gameMode.handleInventoryMouseClick(menu.containerId, 0, 0,
-                        ClickType.QUICK_MOVE, client.player);
-                targetCell = 1;
-                stage = 0;
-                resultWaitTicks = 0;
-                waitTicks = 3;
-                status(client, "CRAFTING — CONTINUING");
-                return;
-            }
-            if (++resultWaitTicks > 30) {
-                stop(client, "RESULT DID NOT APPEAR — CHECK GRID");
-            } else {
-                waitTicks = 1;
-            }
-            return;
-        }
-
         if (stage == 0) {
-            if (targetCell == 1 && countGold(menu) < 9) {
-                stop(client, "FINISHED — LESS THAN 9 GOLD INGOTS LEFT");
+            if (!menu.getCarried().isEmpty()) {
+                if (!menu.getCarried().is(Items.GOLD_INGOT)) {
+                    stop(client, "CURSOR HAS A DIFFERENT ITEM — RETURN IT MANUALLY");
+                    return;
+                }
+                stage = 1;
+            } else {
+                sourceSlot = findGoldSlot(menu);
+                if (sourceSlot < 0) {
+                    if (countGoldInGrid(menu) < 9) {
+                        stop(client, "FINISHED — NOT ENOUGH GOLD FOR ANOTHER BLOCK");
+                    } else {
+                        stage = 2;
+                        waitTicks = 6;
+                        resultWaitTicks = 0;
+                        status(client, "GOLD DISTRIBUTED — CRAFTING EVERY 0.3 SEC");
+                    }
+                    return;
+                }
+                click(client, menu, sourceSlot, 0, ClickType.PICKUP);
+                waitTicks = 2;
                 return;
             }
-            sourceSlot = findGoldSlot(menu);
-            if (sourceSlot < 0) {
-                stop(client, "NO GOLD INGOTS FOUND");
-                return;
-            }
-            click(client, menu, sourceSlot, 0);
-            stage = 1;
-            waitTicks = 2;
-            return;
         }
 
         if (stage == 1) {
             ItemStack carried = menu.getCarried();
-            if (!carried.is(Items.GOLD_INGOT)) {
-                // If the server has not synchronized the pickup yet, wait
-                // instead of interpreting the temporary empty cursor as failure.
-                if (++resultWaitTicks > 20) stop(client, "GOLD PICKUP DID NOT SYNC");
-                else waitTicks = 1;
+            if (carried.isEmpty()) {
+                stage = 0;
+                sourceSlot = -1;
+                waitTicks = 1;
                 return;
             }
-            resultWaitTicks = 0;
-            click(client, menu, targetCell, 1);
-            stage = 2;
-            waitTicks = 2;
+            if (!carried.is(Items.GOLD_INGOT)) {
+                stop(client, "CURSOR HAS A DIFFERENT ITEM — RETURN IT MANUALLY");
+                return;
+            }
+            // Right-click places one ingot per cell, cycling through all nine slots.
+            if (menu.getSlot(targetCell).getItem().getCount()
+                    >= menu.getSlot(targetCell).getItem().getMaxStackSize()) {
+                stop(client, "CRAFTING GRID FULL — STOPPED SAFELY");
+                return;
+            }
+            click(client, menu, targetCell, 1, ClickType.PICKUP);
+            targetCell++;
+            if (targetCell > 9) targetCell = 1;
+            waitTicks = 1;
             return;
         }
 
         if (stage == 2) {
-            if (!menu.getCarried().isEmpty()) {
-                if (!menu.getCarried().is(Items.GOLD_INGOT)) {
-                    recoverCursor(client, menu);
-                    return;
-                }
-                // Return the unplaced remainder to the exact source slot.
-                click(client, menu, sourceSlot, 0);
-                stage = 4;
-                waitTicks = 2;
+            if (menu.getSlot(0).getItem().is(Items.GOLD_BLOCK)) {
+                click(client, menu, 0, 0, ClickType.QUICK_MOVE);
+                waitTicks = 6;
+                resultWaitTicks = 0;
                 return;
             }
-            targetCell++;
-            stage = 0;
-            sourceSlot = -1;
-            waitTicks = 2;
-            if (targetCell > 9) {
-                stage = 3;
-                resultWaitTicks = 0;
+            if (countGoldInGrid(menu) < 9) {
+                stop(client, "FINISHED — ALL AVAILABLE GOLD CRAFTED");
+                return;
+            }
+            if (++resultWaitTicks > 20) {
+                stop(client, "CRAFT RESULT DID NOT SYNC — CHECK GRID");
+            } else {
+                waitTicks = 1;
             }
         }
     }
 
-    private static void recoverCursor(Minecraft client, CraftingMenu menu) {
-        ItemStack carried = menu.getCarried();
-        if (carried.isEmpty()) return;
-        if (carried.is(Items.GOLD_INGOT) && sourceSlot >= 10
-                && sourceSlot < menu.slots.size()) {
-            click(client, menu, sourceSlot, 0);
-            stage = 5;
-            waitTicks = 2;
-            status(client, "RETURNING GOLD TO INVENTORY");
-        } else {
-            stop(client, "CURSOR HAS UNEXPECTED ITEM — RETURN IT MANUALLY");
-        }
-    }
-
-    private static int countGold(CraftingMenu menu) {
+    private static int countGoldInInventory(CraftingMenu menu) {
         int count = 0;
         for (int i = 10; i < menu.slots.size(); i++) {
             ItemStack stack = menu.getSlot(i).getItem();
+            if (stack.is(Items.GOLD_INGOT)) count += stack.getCount();
+        }
+        return count;
+    }
+
+    private static int countGoldInGrid(CraftingMenu menu) {
+        int count = 0;
+        for (int slot = 1; slot <= 9; slot++) {
+            ItemStack stack = menu.getSlot(slot).getItem();
             if (stack.is(Items.GOLD_INGOT)) count += stack.getCount();
         }
         return count;
@@ -213,9 +166,8 @@ public final class GoldBlockCraftController {
         return -1;
     }
 
-    private static void click(Minecraft client, CraftingMenu menu, int slot, int button) {
-        client.gameMode.handleInventoryMouseClick(menu.containerId, slot, button,
-                ClickType.PICKUP, client.player);
+    private static void click(Minecraft client, CraftingMenu menu, int slot, int button, ClickType type) {
+        client.gameMode.handleInventoryMouseClick(menu.containerId, slot, button, type, client.player);
     }
 
     private static void status(Minecraft client, String message) {
