@@ -7,14 +7,15 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.trading.MerchantOffer;
 
 /**
- * Selects and fills only the emerald -> gold ingot offer.
- * The player always takes the result manually; this controller never clicks slot 2.
+ * Selects the emerald -> gold offer and asks the vanilla merchant menu to
+ * prepare its payment slots once. It never clicks the result slot and never
+ * repeatedly retries item movement while the same merchant screen is open.
  */
 public final class AutoTradeController {
     private static int activeContainerId = -1;
     private static int offerIndex = -1;
     private static int waitTicks;
-    private static boolean prepared;
+    private static boolean prepareAttempted;
     private static String lastStatus = "";
 
     private AutoTradeController() {}
@@ -31,7 +32,7 @@ public final class AutoTradeController {
             activeContainerId = menu.containerId;
             offerIndex = -1;
             waitTicks = 0;
-            prepared = false;
+            prepareAttempted = false;
             lastStatus = "";
         }
 
@@ -43,10 +44,10 @@ public final class AutoTradeController {
         if (offerIndex < 0 || offerIndex >= menu.getOffers().size()
                 || !isEmeraldToGoldOffer(menu.getOffers().get(offerIndex))) {
             offerIndex = findEmeraldToGoldOffer(menu);
-            prepared = false;
+            prepareAttempted = false;
             if (offerIndex < 0) {
-                setStatus(client, "FINDING EMERALD → GOLD TRADE");
-                waitTicks = 10;
+                setStatus(client, "NO EMERALD → GOLD OFFER");
+                waitTicks = 20;
                 return;
             }
         }
@@ -55,33 +56,53 @@ public final class AutoTradeController {
         menu.setSelectionHint(offerIndex);
 
         if (offer.isOutOfStock()) {
-            prepared = false;
             setStatus(client, "GOLD TRADE OUT OF STOCK");
             waitTicks = 20;
             return;
         }
 
-        if (!prepared) {
-            // The normal menu method selects the offer and moves payment items.
-            // No output-slot click is issued here: the player confirms each trade.
-            menu.tryMoveItems(offerIndex);
-            prepared = true;
-            waitTicks = 4;
-            setStatus(client, "GOLD OFFER SELECTED — CLICK OUTPUT TO TRADE");
+        // Never touch occupied payment slots: they may contain items placed by
+        // the player or another menu action. Never move items while the output
+        // is already available.
+        if (menu.getSlot(2).hasItem()) {
+            setStatus(client, "READY — TAKE GOLD OUTPUT MANUALLY");
             return;
         }
 
-        if (menu.getSlot(2).getItem().is(Items.GOLD_INGOT)) {
-            setStatus(client, "READY — CLICK GOLD OUTPUT YOURSELF");
-        } else if (!menu.getSlot(0).getItem().isEmpty()
-                || !menu.getSlot(1).getItem().isEmpty()) {
-            setStatus(client, "WAITING FOR GOLD OFFER");
-        } else {
-            // Refill only if the player manually took the previous output and
-            // the merchant menu has cleared its payment slots.
-            prepared = false;
-            waitTicks = 4;
+        if (menu.getSlot(0).hasItem() || menu.getSlot(1).hasItem()) {
+            setStatus(client, "PAYMENT SLOT OCCUPIED — NO AUTO MOVE");
+            return;
         }
+
+        if (prepareAttempted) {
+            setStatus(client, "OFFER SELECTED — NO REPEATED ITEM MOVES");
+            return;
+        }
+
+        if (!hasEnoughEmeralds(menu, offer.getCostA().getCount())) {
+            setStatus(client, "NOT ENOUGH EMERALDS");
+            prepareAttempted = true;
+            return;
+        }
+
+        // Use the same vanilla MerchantMenu preparation method as the
+        // merchant screen. Make exactly one attempt per opened merchant menu.
+        prepareAttempted = true;
+        menu.tryMoveItems(offerIndex);
+        waitTicks = 5;
+        setStatus(client, "GOLD OFFER PREPARED — TAKE OUTPUT MANUALLY");
+    }
+
+    private static boolean hasEnoughEmeralds(MerchantMenu menu, int required) {
+        int count = 0;
+        // MerchantMenu inventory slots start after its two payment slots and
+        // result slot. Count only player inventory emerald stacks.
+        for (int i = 3; i < menu.slots.size(); i++) {
+            var stack = menu.getSlot(i).getItem();
+            if (stack.is(Items.EMERALD)) count += stack.getCount();
+            if (count >= required) return true;
+        }
+        return false;
     }
 
     private static int findEmeraldToGoldOffer(MerchantMenu menu) {
@@ -108,7 +129,7 @@ public final class AutoTradeController {
         activeContainerId = -1;
         offerIndex = -1;
         waitTicks = 0;
-        prepared = false;
+        prepareAttempted = false;
         lastStatus = "";
     }
 }
