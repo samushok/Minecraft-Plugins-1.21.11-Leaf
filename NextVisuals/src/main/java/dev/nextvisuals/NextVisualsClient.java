@@ -152,6 +152,7 @@ private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register
                         Component.literal("Inventory HUD: " + (enabled ? "ON" : "OFF")), true);
             });
             runSafely("auto chat tick", () -> tickAutoChat(client));
+            runSafely("auto trade tick", () -> AutoTradeController.tick(client));
             runSafely("free look tick", () -> tickFreeLook(client));
             runSafely("visual state tick", () -> tickVisuals(client));
         });
