@@ -10,7 +10,7 @@ import org.lwjgl.glfw.GLFW;
 
 /** Custom compact neon settings menu. All switches write to the existing VisualFeatureSettings. */
 public final class NextVisualsMenuScreen extends Screen {
-    private enum Tab { COMBAT("БОЙ"), VISUAL("ВИЗУАЛ"), HUD("HUD"), OPTIMIZATION("OPT"), CAMERA("КАМЕРА");
+    private enum Tab { COMBAT("БОЙ"), VISUAL("ВИЗУАЛ"), HUD("HUD"), OPTIMIZATION("OPT"), CAMERA("КАМЕРА"), UTILITY("UTILITY");
         final String label; Tab(String label) { this.label = label; }
     }
     private record Entry(String feature, String title, String subtitle, boolean special) {}
@@ -64,6 +64,9 @@ public final class NextVisualsMenuScreen extends Screen {
         {
             new Entry("FreeLook", "FreeLook", "Свободный обзор камеры", false),
             new Entry("FreeLook Smooth Return", "FreeLook Smooth Return", "Плавный возврат камеры", false)
+        },
+        {
+            new Entry("Auto Trade", "Auto Trade", "Emeralds to gold ingots", false)
         }
     };
 
