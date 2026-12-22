@@ -93,6 +93,7 @@ private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register
         Q = PERF_GOV.quality();
         HudDraw.gradientStep = Q.gradientStep;
         GoldCraftScreenButton.register();
+        AutoTradeScreenButton.register();
         runSafely("reference model initialization", ReferenceModelPack::initialize);
         runSafely("hit particle factory registration", NextVisualsParticleEffects::registerFactories);
         WorldRenderEvents.AFTER_ENTITIES.register(context -> {
