@@ -7,10 +7,7 @@ import net.minecraft.world.inventory.MerchantMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-/**
- * Moves emeralds into the first merchant payment slot only.
- * It never selects an offer or clicks the result/trade button.
- */
+/** Deposits emeralds into merchant payment slot 0. It never selects or completes a trade. */
 public final class AutoTradeController {
     private static int sourceSlot = -1;
     private static int stage;
@@ -21,7 +18,8 @@ public final class AutoTradeController {
     private AutoTradeController() {}
 
     public static void tick(Minecraft client) {
-        if (client.player == null || !(client.player.containerMenu instanceof MerchantMenu menu)
+        if (client.player == null || client.gameMode == null
+                || !(client.player.containerMenu instanceof MerchantMenu menu)
                 || !VisualFeatureSettings.enabled("Auto Trade")) {
             reset();
             return;
@@ -43,9 +41,14 @@ public final class AutoTradeController {
 
         if (stage == 1) {
             if (!menu.getCarried().isEmpty()) {
-                click(client, menu, sourceSlot, 0);
-                waitTicks = 2;
+                if (!menu.getCarried().is(Items.EMERALD)) {
+                    setStatus(client, "CURSOR HAS A DIFFERENT ITEM — RETURN IT MANUALLY");
+                    reset();
+                    return;
+                }
+                click(client, menu, 0, 0);
                 stage = 2;
+                waitTicks = 2;
                 return;
             }
             stage = 0;
@@ -53,6 +56,7 @@ public final class AutoTradeController {
             waitTicks = 1;
             return;
         }
+
         if (stage == 2) {
             if (!menu.getCarried().isEmpty()) {
                 click(client, menu, sourceSlot, 0);
@@ -69,7 +73,6 @@ public final class AutoTradeController {
             setStatus(client, "EMERALD SLOT FULL — CHOOSE A TRADE YOURSELF");
             return;
         }
-
         sourceSlot = findEmeraldSlot(menu);
         if (sourceSlot < 0) {
             setStatus(client, payment.isEmpty()
@@ -85,7 +88,6 @@ public final class AutoTradeController {
     }
 
     private static int findEmeraldSlot(MerchantMenu menu) {
-        // MerchantMenu: payment/result slots 0-2, followed by player inventory.
         for (int slot = 3; slot < menu.slots.size(); slot++) {
             if (menu.getSlot(slot).getItem().is(Items.EMERALD)) return slot;
         }
