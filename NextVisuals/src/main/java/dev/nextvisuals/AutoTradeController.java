@@ -2,23 +2,19 @@ package dev.nextvisuals;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.MerchantMenu;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.trading.MerchantOffer;
 
 /**
- * Uses the normal merchant menu autofill and inventory-click paths.
- * No inventory contents are edited locally and no custom trade packets are sent.
+ * Selects and fills only the emerald -> gold ingot offer.
+ * The player always takes the result manually; this controller never clicks slot 2.
  */
 public final class AutoTradeController {
     private static int activeContainerId = -1;
-    private static int waitTicks;
-    private static int stalledTicks;
     private static int offerIndex = -1;
+    private static int waitTicks;
+    private static boolean prepared;
     private static String lastStatus = "";
 
     private AutoTradeController() {}
@@ -33,28 +29,10 @@ public final class AutoTradeController {
 
         if (activeContainerId != menu.containerId) {
             activeContainerId = menu.containerId;
-            waitTicks = 0;
-            stalledTicks = 0;
             offerIndex = -1;
-        }
-
-        // Offers can arrive just after the merchant screen opens. Keep searching
-        // until the exact emerald -> gold offer is present.
-        if (offerIndex < 0 || offerIndex >= menu.getOffers().size()
-                || !isEmeraldToGoldOffer(menu.getOffers().get(offerIndex))) {
-            offerIndex = findEmeraldToGoldOffer(menu);
-            if (offerIndex < 0) {
-                setStatus(client, "FINDING EMERALD → GOLD TRADE");
-                return;
-            }
-            setStatus(client, "GOLD TRADE FOUND");
-        }
-        MerchantOffer offer = menu.getOffers().get(offerIndex);
-
-        // The offer state is synchronized by the server; never bypass its cooldown.
-        if (offer.isOutOfStock()) {
-            setStatus(client, "VILLAGER ON COOLDOWN");
-            return;
+            waitTicks = 0;
+            prepared = false;
+            lastStatus = "";
         }
 
         if (waitTicks > 0) {
@@ -62,73 +40,60 @@ public final class AutoTradeController {
             return;
         }
 
-        ItemStack result = menu.getSlot(2).getItem();
-        if (!result.isEmpty()) {
-            // Never take an output unless the server has synchronized the exact
-            // requested result and the payment slot still contains emeralds.
-            if (!result.is(Items.GOLD_INGOT)) {
-                setStatus(client, "WRONG OFFER RESULT - STOPPED");
+        if (offerIndex < 0 || offerIndex >= menu.getOffers().size()
+                || !isEmeraldToGoldOffer(menu.getOffers().get(offerIndex))) {
+            offerIndex = findEmeraldToGoldOffer(menu);
+            prepared = false;
+            if (offerIndex < 0) {
+                setStatus(client, "FINDING EMERALD → GOLD TRADE");
+                waitTicks = 10;
                 return;
             }
-            if (!menu.getSlot(0).getItem().is(Items.EMERALD)
-                    || !menu.getSlot(1).getItem().isEmpty()) {
-                setStatus(client, "PAYMENT MISMATCH - STOPPED");
-                return;
-            }
-            client.gameMode.handleInventoryMouseClick(menu.containerId, 2, 0,
-                    ClickType.QUICK_MOVE, client.player);
-            waitTicks = 3;
-            stalledTicks = 0;
-            setStatus(client, "TRADING");
-            return;
         }
 
-        // Let the server finish calculating a trade if its payment slots are filled.
-        if (!menu.getSlot(0).getItem().isEmpty() || !menu.getSlot(1).getItem().isEmpty()) {
-            if (++stalledTicks > 40) setStatus(client, "WAITING FOR SERVER");
-            else setStatus(client, "TRADING");
-            waitTicks = 1;
-            return;
-        }
-
-        if (countItem(client.player.getInventory(), Items.EMERALD) <= 0) {
-            setStatus(client, "OUT OF EMERALDS");
-            return;
-        }
-
-        // Set the recipe-selection hint explicitly before the normal merchant
-        // autofill path. This prevents the menu from falling back to another
-        // matching emerald offer when it recalculates the result slot.
+        MerchantOffer offer = menu.getOffers().get(offerIndex);
         menu.setSelectionHint(offerIndex);
-        menu.tryMoveItems(offerIndex);
-        waitTicks = 3;
-        stalledTicks = 0;
-        setStatus(client, "TRADING");
+
+        if (offer.isOutOfStock()) {
+            prepared = false;
+            setStatus(client, "GOLD TRADE OUT OF STOCK");
+            waitTicks = 20;
+            return;
+        }
+
+        if (!prepared) {
+            // The normal menu method selects the offer and moves payment items.
+            // No output-slot click is issued here: the player confirms each trade.
+            menu.tryMoveItems(offerIndex);
+            prepared = true;
+            waitTicks = 4;
+            setStatus(client, "GOLD OFFER SELECTED — CLICK OUTPUT TO TRADE");
+            return;
+        }
+
+        if (menu.getSlot(2).getItem().is(Items.GOLD_INGOT)) {
+            setStatus(client, "READY — CLICK GOLD OUTPUT YOURSELF");
+        } else if (!menu.getSlot(0).getItem().isEmpty()
+                || !menu.getSlot(1).getItem().isEmpty()) {
+            setStatus(client, "WAITING FOR GOLD OFFER");
+        } else {
+            // Refill only if the player manually took the previous output and
+            // the merchant menu has cleared its payment slots.
+            prepared = false;
+            waitTicks = 4;
+        }
     }
 
     private static int findEmeraldToGoldOffer(MerchantMenu menu) {
         for (int i = 0; i < menu.getOffers().size(); i++) {
-            if (isEmeraldToGoldOffer(menu.getOffers().get(i))) {
-                return i;
-            }
+            if (isEmeraldToGoldOffer(menu.getOffers().get(i))) return i;
         }
         return -1;
     }
 
     private static boolean isEmeraldToGoldOffer(MerchantOffer offer) {
-        return offer != null
-                && offer.getCostA().is(Items.EMERALD)
-                && offer.getCostB().isEmpty()
-                && offer.getResult().is(Items.GOLD_INGOT);
-    }
-
-    private static int countItem(Inventory inventory, Item item) {
-        int count = 0;
-        for (int i = 0; i < inventory.getContainerSize(); i++) {
-            ItemStack stack = inventory.getItem(i);
-            if (stack.is(item)) count += stack.getCount();
-        }
-        return count;
+        return offer != null && offer.getCostA().is(Items.EMERALD)
+                && offer.getCostB().isEmpty() && offer.getResult().is(Items.GOLD_INGOT);
     }
 
     private static void setStatus(Minecraft client, String status) {
@@ -141,9 +106,9 @@ public final class AutoTradeController {
 
     private static void resetSession() {
         activeContainerId = -1;
-        waitTicks = 0;
-        stalledTicks = 0;
         offerIndex = -1;
+        waitTicks = 0;
+        prepared = false;
         lastStatus = "";
     }
 }
