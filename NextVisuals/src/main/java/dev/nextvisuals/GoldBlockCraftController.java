@@ -7,19 +7,19 @@ import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.item.Items;
 
 /**
- * Crafts gold blocks through the regular crafting menu slots and normal
- * inventory click handling. One completed block is taken approximately once
- * per second. The player can stop it with the same crafting-screen button.
+ * Repeatedly crafts gold blocks from the player's available gold ingots.
+ * Uses paced vanilla inventory clicks and waits for the server-synced result
+ * before moving to the next recipe. It never moves non-gold items.
  */
 public final class GoldBlockCraftController {
     private static boolean active;
+    private static int containerId = -1;
+    private static int targetCell;
+    private static int stage;
     private static int waitTicks;
     private static int resultWaitTicks;
-    private static int containerId = -1;
-    private static Phase phase = Phase.FILL;
+    private static int sourceSlot = -1;
     private static String lastStatus = "";
-
-    private enum Phase { FILL, RESULT }
 
     private GoldBlockCraftController() {}
 
@@ -30,15 +30,18 @@ public final class GoldBlockCraftController {
             stop(client, "STOPPED");
             return;
         }
-        if (client.player == null || !(client.player.containerMenu instanceof CraftingMenu)) {
+        if (client.player == null || !(client.player.containerMenu instanceof CraftingMenu menu)) return;
+        if (!menu.getCarried().isEmpty() || !gridIsEmpty(menu)) {
+            status(client, "CLEAR CURSOR AND 3x3 GRID FIRST");
             return;
         }
         active = true;
+        containerId = menu.containerId;
+        targetCell = 1;
+        stage = 0;
         waitTicks = 0;
         resultWaitTicks = 0;
-        containerId = client.player.containerMenu.containerId;
-        phase = Phase.FILL;
-        status(client, "STARTED");
+        status(client, "STARTED — CRAFTING ALL AVAILABLE GOLD");
     }
 
     public static void tick(Minecraft client) {
@@ -49,71 +52,77 @@ public final class GoldBlockCraftController {
             stop(client, "CRAFTING TABLE CLOSED");
             return;
         }
-
         if (waitTicks > 0) {
             waitTicks--;
             return;
         }
+        if (!menu.getCarried().isEmpty()) {
+            stop(client, "CURSOR NOT EMPTY — STOPPED SAFELY");
+            return;
+        }
 
-        if (phase == Phase.RESULT) {
+        // stage 3 means the complete 3x3 recipe has been placed.
+        if (stage == 3) {
             if (menu.getSlot(0).getItem().is(Items.GOLD_BLOCK)) {
                 client.gameMode.handleInventoryMouseClick(menu.containerId, 0, 0,
                         ClickType.QUICK_MOVE, client.player);
-                phase = Phase.FILL;
-                waitTicks = 20;
+                targetCell = 1;
+                stage = 0;
                 resultWaitTicks = 0;
-                status(client, "CRAFTING — 1 BLOCK / SECOND");
+                waitTicks = 2;
+                status(client, "CRAFTING — CONTINUING WITH REMAINING GOLD");
                 return;
             }
-            if (++resultWaitTicks <= 10) {
+            if (++resultWaitTicks > 20) {
+                stop(client, "GOLD BLOCK RESULT NOT SYNCED");
+            } else {
                 waitTicks = 1;
-                return;
             }
-            stop(client, "RECIPE RESULT NOT SYNCED");
             return;
         }
 
-        if (!menu.getCarried().isEmpty()) {
-            stop(client, "EMPTY CURSOR FIRST");
-            return;
-        }
-        for (int slot = 1; slot <= 9; slot++) {
-            if (!menu.getSlot(slot).getItem().isEmpty()) {
-                stop(client, "CLEAR THE 3×3 GRID FIRST");
-                return;
-            }
-        }
-
-        if (countGold(menu) < 9) {
-            stop(client, "NEED 9 GOLD INGOTS");
+        if (targetCell > 9) {
+            stage = 3;
+            waitTicks = 2;
             return;
         }
 
-        // Put exactly one ingot into each crafting cell, returning any remainder
-        // to its original inventory slot after each placement.
-        for (int target = 1; target <= 9; target++) {
-            int source = findGoldSlot(menu);
-            if (source < 0) {
-                stop(client, "NOT ENOUGH GOLD INGOTS");
+        if (stage == 0) {
+            sourceSlot = findGoldSlot(menu);
+            if (sourceSlot < 0) {
+                stop(client, "FINISHED — LESS THAN 9 GOLD INGOTS LEFT");
                 return;
             }
-            click(client, menu, source, 0);
-            click(client, menu, target, 1);
-            if (!menu.getCarried().isEmpty()) click(client, menu, source, 0);
+            click(client, menu, sourceSlot, 0);
+            stage = 1;
+            waitTicks = 1;
+            return;
         }
-
-        phase = Phase.RESULT;
-        resultWaitTicks = 0;
-        waitTicks = 2;
+        if (stage == 1) {
+            if (!menu.getCarried().is(Items.GOLD_INGOT)) {
+                stop(client, "GOLD STACK NOT ON CURSOR — STOPPED SAFELY");
+                return;
+            }
+            click(client, menu, targetCell, 1);
+            stage = 2;
+            waitTicks = 1;
+            return;
+        }
+        if (stage == 2) {
+            if (!menu.getCarried().isEmpty()) {
+                click(client, menu, sourceSlot, 0);
+            }
+            targetCell++;
+            stage = 0;
+            waitTicks = 1;
+        }
     }
 
-    private static int countGold(CraftingMenu menu) {
-        int count = 0;
-        for (int i = 10; i < menu.slots.size(); i++) {
-            var stack = menu.getSlot(i).getItem();
-            if (stack.is(Items.GOLD_INGOT)) count += stack.getCount();
+    private static boolean gridIsEmpty(CraftingMenu menu) {
+        for (int slot = 1; slot <= 9; slot++) {
+            if (!menu.getSlot(slot).getItem().isEmpty()) return false;
         }
-        return count;
+        return true;
     }
 
     private static int findGoldSlot(CraftingMenu menu) {
@@ -138,10 +147,12 @@ public final class GoldBlockCraftController {
 
     private static void stop(Minecraft client, String reason) {
         active = false;
+        containerId = -1;
+        targetCell = 1;
+        stage = 0;
         waitTicks = 0;
         resultWaitTicks = 0;
-        containerId = -1;
-        phase = Phase.FILL;
+        sourceSlot = -1;
         status(client, reason);
     }
 }
