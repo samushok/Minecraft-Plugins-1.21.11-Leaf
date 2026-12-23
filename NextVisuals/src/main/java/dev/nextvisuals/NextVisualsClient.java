@@ -134,7 +134,7 @@ private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register
         });
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (OPEN_MENU.consumeClick()) runSafely("menu open", () -> client.setScreen(new NextVisualsMenuScreen(null)));
-            while (OPEN_LOADOUTS.consumeClick()) runSafely("loadouts open", () -> client.setScreen(new LoadoutScreen(null)));
+            while (OPEN_LOADOUTS.consumeClick()) runSafely("loadouts open", () -> { if (client.player != null && client.player.containerMenu == client.player.inventoryMenu) client.setScreen(new LoadoutScreen(null)); else if (client.player != null) client.player.displayClientMessage(Component.literal("Close the open container before using Loadouts"), true); });
             while (CYCLE_PERF.consumeClick()) runSafely("performance preset hotkey", () -> {
                 VisualFeatureSettings.performancePreset = (VisualFeatureSettings.performancePreset + 1) % 5;
                 PERF_GOV.setPreset(QualityGovernor.Preset.values()[VisualFeatureSettings.performancePreset]);
