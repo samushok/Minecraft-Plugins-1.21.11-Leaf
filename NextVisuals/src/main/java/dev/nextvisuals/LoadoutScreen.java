@@ -121,6 +121,8 @@ public final class LoadoutScreen extends Screen {
         }
         for(int s=0;s<41;s++){
             if(target[s].empty()) continue;
+            // If an evacuation was blocked, never overwrite the remaining stack with a different item.
+            if(!k[s].empty()&&!k[s].key().equals(target[s].key())) continue;
             int have=!k[s].empty()&&k[s].key().equals(target[s].key())?c[s]:0;
             int need=Math.max(0,target[s].count-have);
             for(int d=0;d<41&&need>0;d++){
