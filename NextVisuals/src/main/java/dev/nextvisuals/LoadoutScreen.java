@@ -1,6 +1,5 @@
 package dev.nextvisuals;
 
-import dev.nextvisuals.loadout.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
