@@ -10,7 +10,7 @@ import org.lwjgl.glfw.GLFW;
 
 /** Custom compact neon settings menu. All switches write to the existing VisualFeatureSettings. */
 public final class NextVisualsMenuScreen extends Screen {
-    private enum Tab { COMBAT("БОЙ"), VISUAL("ВИЗУАЛ"), HUD("HUD"), OPTIMIZATION("OPT"), CAMERA("КАМЕРА");
+    private enum Tab { COMBAT("БОЙ"), VISUAL("ВИЗУАЛ"), HUD("HUD"), OPTIMIZATION("OPT"), CAMERA("КАМЕРА"), LOADOUTS("LOADOUTS");
         final String label; Tab(String label) { this.label = label; }
     }
     private record Entry(String feature, String title, String subtitle, boolean special) {}
@@ -64,6 +64,9 @@ public final class NextVisualsMenuScreen extends Screen {
         {
             new Entry("FreeLook", "FreeLook", "Свободный обзор камеры", false),
             new Entry("FreeLook Smooth Return", "FreeLook Smooth Return", "Плавный возврат камеры", false)
+        },
+        {
+            new Entry("Open Loadouts", "LOADOUTS", "Сохранить / сравнить / применить инвентарь", true)
         },
     };
 
@@ -174,6 +177,7 @@ public final class NextVisualsMenuScreen extends Screen {
                 Entry e = entries[row];
                 if (e.special) {
                     if (e.feature.equals("Edit HUD Positions")) minecraft.setScreen(new HudEditorScreen(this));
+                    else if (e.feature.equals("Open Loadouts")) minecraft.setScreen(new LoadoutScreen(this));
                     else if (e.feature.equals("Auto Chat")) minecraft.setScreen(new AutoChatScreen(this));
                     else if (e.feature.equals("Performance Mode")) {
                         VisualFeatureSettings.performancePreset = (VisualFeatureSettings.performancePreset + 1) % QualityGovernor.Preset.values().length;
