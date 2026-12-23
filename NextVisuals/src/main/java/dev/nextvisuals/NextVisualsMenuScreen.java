@@ -177,7 +177,7 @@ public final class NextVisualsMenuScreen extends Screen {
                 Entry e = entries[row];
                 if (e.special) {
                     if (e.feature.equals("Edit HUD Positions")) minecraft.setScreen(new HudEditorScreen(this));
-                    else if (e.feature.equals("Open Loadouts")) minecraft.setScreen(new LoadoutScreen(this));
+                    else if (e.feature.equals("Open Loadouts")) { if (minecraft.player != null && minecraft.player.containerMenu == minecraft.player.inventoryMenu) minecraft.setScreen(new LoadoutScreen(this)); else if (minecraft.player != null) minecraft.player.displayClientMessage(Component.literal("Close the open container before using Loadouts"), true); }
                     else if (e.feature.equals("Auto Chat")) minecraft.setScreen(new AutoChatScreen(this));
                     else if (e.feature.equals("Performance Mode")) {
                         VisualFeatureSettings.performancePreset = (VisualFeatureSettings.performancePreset + 1) % QualityGovernor.Preset.values().length;
