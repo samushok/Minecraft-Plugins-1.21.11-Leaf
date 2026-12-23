@@ -1,6 +1,7 @@
 {
   "key.category.next_visuals.main": "NextVisuals",
   "key.next_visuals.open_menu": "Открыть меню NextVisuals",
+  "key.next_visuals.open_loadouts": "Открыть лоадауты NextVisuals",
   "key.next_visuals.toggle_inventory": "Переключить HUD инвентаря",
   "key.next_visuals.toggle_freelook": "Включить / выключить свободный обзор"
 }
