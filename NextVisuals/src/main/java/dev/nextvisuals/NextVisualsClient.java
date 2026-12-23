@@ -92,8 +92,6 @@ private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register
         PERF_GOV.setTargetFps(VisualFeatureSettings.performanceTargetFps);
         Q = PERF_GOV.quality();
         HudDraw.gradientStep = Q.gradientStep;
-        GoldCraftScreenButton.register();
-        AutoTradeScreenButton.register();
         runSafely("reference model initialization", ReferenceModelPack::initialize);
         runSafely("hit particle factory registration", NextVisualsParticleEffects::registerFactories);
         WorldRenderEvents.AFTER_ENTITIES.register(context -> {
@@ -155,8 +153,6 @@ private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register
                         Component.literal("Inventory HUD: " + (enabled ? "ON" : "OFF")), true);
             });
             runSafely("auto chat tick", () -> tickAutoChat(client));
-            runSafely("auto trade tick", () -> AutoTradeController.tick(client));
-            runSafely("gold block crafting tick", () -> GoldBlockCraftController.tick(client));
             runSafely("free look tick", () -> tickFreeLook(client));
             runSafely("visual state tick", () -> tickVisuals(client));
         });
