@@ -33,7 +33,7 @@ public final class LoadoutScreen extends Screen {
     }
 
     private record StackData(String id, String data, int count) {
-        String key(){ return id + "\u0000" + data; }
+        String key(){ return id + "::" + data; }
         boolean empty(){ return id.isEmpty() || count<=0; }
     }
     private record Saved(String name, String at, StackData[] slots) {}
@@ -161,7 +161,7 @@ public final class LoadoutScreen extends Screen {
         return out;
     }
     private String label(String key){
-        String id=key.split("\u0000",-1)[0]; int colon=id.indexOf(':'); if(colon>=0)id=id.substring(colon+1);
+        int sep=key.indexOf("::"); String id=sep<0?key:key.substring(0,sep); int colon=id.indexOf(':'); if(colon>=0)id=id.substring(colon+1);
         return Arrays.stream(id.split("_")).map(x->x.isEmpty()?x:Character.toUpperCase(x.charAt(0))+x.substring(1)).reduce((a,b)->a+" "+b).orElse(id);
     }
     private int px(){return Math.max(5,(width-360)/2);}
