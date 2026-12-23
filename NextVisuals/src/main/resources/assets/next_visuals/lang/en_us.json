@@ -1,6 +1,7 @@
 {
   "key.category.next_visuals.main": "NextVisuals",
   "key.next_visuals.open_menu": "Open NextVisuals menu",
+  "key.next_visuals.open_loadouts": "Open NextVisuals loadouts",
   "key.next_visuals.toggle_inventory": "Toggle Inventory HUD",
   "key.next_visuals.toggle_freelook": "Toggle FreeLook"
 }
