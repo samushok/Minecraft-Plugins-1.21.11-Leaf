@@ -94,7 +94,7 @@ public final class LoadoutScreen extends Screen {
     }
 
     private static int maxStack(StackData s){
-        try { return BuiltInRegistries.ITEM.get(net.minecraft.resources.Identifier.parse(s.id)).getDefaultMaxStackSize(); }
+        try { return BuiltInRegistries.ITEM.get(net.minecraft.resources.Identifier.parse(s.id)).map(holder -> holder.value().getDefaultMaxStackSize()).orElse(64); }
         catch(Exception ignored){ return 64; }
     }
     private static List<Move> plan(StackData[] target,StackData[] current){
