@@ -80,7 +80,8 @@ public final class GoldBlockCraftController {
             // Put any remainder back into the inventory slot it came from.
             if (sourceSlot >= 0 && menu.getSlot(sourceSlot).getItem().isEmpty()) {
                 click(client, menu, sourceSlot, 0);
-                waitTicks = 1;
+                stop(client, "GRID FULL — REMAINING GOLD LEFT IN INVENTORY");
+                return;
             } else {
                 stop(client, "GRID FULL — CURSOR NEEDS ATTENTION");
                 return;
