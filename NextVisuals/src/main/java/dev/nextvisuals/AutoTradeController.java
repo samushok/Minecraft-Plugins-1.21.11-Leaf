@@ -6,10 +6,7 @@ import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.MerchantMenu;
 import net.minecraft.world.item.Items;
 
-/**
- * Shift-moves emeralds into the merchant's first payment slot.
- * Never clicks the offer selector or the result/complete-trade slot.
- */
+/** Automatically shift-moves emeralds into the merchant payment inputs only. */
 public final class AutoTradeController {
     private static int menuId = -1;
     private static int waitTicks;
@@ -31,45 +28,39 @@ public final class AutoTradeController {
         }
         if (waitTicks > 0) { waitTicks--; return; }
 
-        var payment = menu.getSlot(0).getItem();
-        if (!payment.isEmpty() && !payment.is(Items.EMERALD)) {
-            setStatus(client, "PAYMENT SLOT HAS A DIFFERENT ITEM");
-            return;
-        }
-        if (payment.getCount() >= payment.getMaxStackSize()) {
-            setStatus(client, "PAYMENT SLOT FULL — TRADE REMAINS MANUAL");
-            return;
+        // Merchant input slots are 0 and 1; slot 2 is the output and is never clicked.
+        for (int input = 0; input <= 1; input++) {
+            var stack = menu.getSlot(input).getItem();
+            if (!stack.isEmpty() && !stack.is(Items.EMERALD)) {
+                setStatus(client, "PAYMENT INPUT CONTAINS A DIFFERENT ITEM");
+                return;
+            }
         }
 
         int source = findEmeraldSlot(menu);
         if (source < 0) {
-            setStatus(client, payment.isEmpty()
-                    ? "WAITING FOR EMERALDS IN INVENTORY"
-                    : "EMERALDS LOADED — CHOOSE A TRADE YOURSELF");
+            setStatus(client, "NO EMERALDS LEFT IN INVENTORY");
             return;
         }
 
-        // QUICK_MOVE routes the stack through MerchantMenu's input-slot logic;
-        // no client cursor pickup/drop sequence is used.
+        // MerchantMenu's QUICK_MOVE routes inventory stacks to its payment inputs.
+        // Repeat on subsequent ticks until all available emeralds have been moved.
         client.gameMode.handleInventoryMouseClick(menu.containerId, source, 0,
                 ClickType.QUICK_MOVE, client.player);
-        waitTicks = 2;
-        setStatus(client, "LOADING PAYMENT SLOT — TRADE IS MANUAL");
+        waitTicks = 1;
+        setStatus(client, "MOVING EMERALDS INTO PAYMENT INPUTS");
     }
 
     private static int findEmeraldSlot(MerchantMenu menu) {
-        for (int slot = 3; slot < menu.slots.size(); slot++) {
+        for (int slot = 3; slot < menu.slots.size(); slot++)
             if (menu.getSlot(slot).getItem().is(Items.EMERALD)) return slot;
-        }
         return -1;
     }
-
     private static void setStatus(Minecraft client, String message) {
         if (message.equals(lastStatus)) return;
         lastStatus = message;
         client.player.displayClientMessage(Component.literal("Auto Trade: " + message), true);
     }
-
     private static void reset() {
         menuId = -1;
         waitTicks = 0;
