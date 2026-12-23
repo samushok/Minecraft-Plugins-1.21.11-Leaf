@@ -7,17 +7,16 @@ import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-/** Crafts gold blocks in batches of nine, returning the temporary cursor stack immediately. */
+/** Fills the complete 3x3 recipe in one client tick and crafts continuously. */
 public final class GoldBlockCraftController {
     private static boolean active;
     private static int containerId = -1;
-    private static int nextCell = 1;
+    private static int phase;
     private static int waitTicks;
-    private static int resultWaitTicks;
+    private static int syncWait;
     private static String lastStatus = "";
 
     private GoldBlockCraftController() {}
-
     public static boolean isActive() { return active; }
 
     public static void toggle(Minecraft client) {
@@ -34,10 +33,10 @@ public final class GoldBlockCraftController {
         }
         active = true;
         containerId = menu.containerId;
-        nextCell = 1;
+        phase = 0;
         waitTicks = 0;
-        resultWaitTicks = 0;
-        status(client, "AUTO CRAFT ACTIVE — CURSOR CLEARED AFTER EACH INGOT");
+        syncWait = 0;
+        status(client, "AUTO CRAFT ON — BATCH MODE");
     }
 
     public static void tick(Minecraft client) {
@@ -50,41 +49,47 @@ public final class GoldBlockCraftController {
         }
         if (waitTicks > 0) { waitTicks--; return; }
 
-        if (nextCell <= 9) {
-            int source = findGoldSlot(menu);
-            if (source < 0) {
-                if (nextCell == 1) stop(client, "FINISHED — ALL COMPLETE BLOCKS CRAFTED");
-                else stop(client, "NOT ENOUGH GOLD FOR A COMPLETE 9-INGOT RECIPE");
+        if (phase == 0) {
+            if (countGoldInInventory(menu) < 9) {
+                stop(client, gridIsEmpty(menu)
+                        ? "FINISHED — NO MORE COMPLETE BLOCKS"
+                        : "NOT ENOUGH GOLD FOR NEXT RECIPE");
                 return;
             }
-            if (!menu.getSlot(nextCell).getItem().isEmpty()) {
+            if (!gridIsEmpty(menu)) {
                 stop(client, "GRID WAS MODIFIED — STOPPED SAFELY");
                 return;
             }
 
-            // One ingot is right-clicked into the next empty cell. The remainder is
-            // returned to its original inventory slot in the same client tick.
-            click(client, menu, source, 0, ClickType.PICKUP);
-            click(client, menu, nextCell, 1, ClickType.PICKUP);
-            click(client, menu, source, 0, ClickType.PICKUP);
-            if (!menu.getCarried().isEmpty()) {
-                stop(client, "COULD NOT CLEAR TEMPORARY CURSOR — STOPPED SAFELY");
-                return;
+            // Fill all nine cells immediately. Each triplet puts exactly one
+            // ingot in a cell and returns the remainder to its source slot.
+            for (int cell = 1; cell <= 9; cell++) {
+                int source = findGoldSlot(menu);
+                if (source < 0 || !menu.getSlot(cell).getItem().isEmpty()) {
+                    stop(client, "GOLD STACK CHANGED — STOPPED SAFELY");
+                    return;
+                }
+                click(client, menu, source, 0, ClickType.PICKUP);
+                click(client, menu, cell, 1, ClickType.PICKUP);
+                click(client, menu, source, 0, ClickType.PICKUP);
+                if (!menu.getCarried().isEmpty()) {
+                    stop(client, "CURSOR DID NOT CLEAR — STOPPED SAFELY");
+                    return;
+                }
             }
-            nextCell++;
+            phase = 1;
             waitTicks = 1;
             return;
         }
 
         if (menu.getSlot(0).getItem().is(Items.GOLD_BLOCK)) {
             click(client, menu, 0, 0, ClickType.QUICK_MOVE);
-            nextCell = 1;
-            resultWaitTicks = 0;
-            waitTicks = 6;
-            status(client, "CRAFTING — NEXT BLOCK IN ABOUT 0.3 SEC");
+            phase = 0;
+            waitTicks = 1;
+            syncWait = 0;
             return;
         }
-        if (++resultWaitTicks > 20) stop(client, "CRAFT RESULT DID NOT SYNC — CHECK GRID");
+        if (++syncWait > 10) stop(client, "CRAFT RESULT NOT SYNCED — STOPPED");
         else waitTicks = 1;
     }
 
@@ -96,35 +101,31 @@ public final class GoldBlockCraftController {
         }
         return count;
     }
-
     private static boolean gridIsEmpty(CraftingMenu menu) {
-        for (int slot = 1; slot <= 9; slot++) if (!menu.getSlot(slot).getItem().isEmpty()) return false;
+        for (int slot = 1; slot <= 9; slot++)
+            if (!menu.getSlot(slot).getItem().isEmpty()) return false;
         return true;
     }
-
     private static int findGoldSlot(CraftingMenu menu) {
-        for (int i = 10; i < menu.slots.size(); i++) {
+        for (int i = 10; i < menu.slots.size(); i++)
             if (menu.getSlot(i).getItem().is(Items.GOLD_INGOT)) return i;
-        }
         return -1;
     }
-
     private static void click(Minecraft client, CraftingMenu menu, int slot, int button, ClickType type) {
         client.gameMode.handleInventoryMouseClick(menu.containerId, slot, button, type, client.player);
     }
-
     private static void status(Minecraft client, String message) {
         if (message.equals(lastStatus)) return;
         lastStatus = message;
-        if (client.player != null) client.player.displayClientMessage(Component.literal("Gold Craft: " + message), true);
+        if (client.player != null)
+            client.player.displayClientMessage(Component.literal("Gold Craft: " + message), true);
     }
-
     private static void stop(Minecraft client, String reason) {
         active = false;
         containerId = -1;
-        nextCell = 1;
+        phase = 0;
         waitTicks = 0;
-        resultWaitTicks = 0;
+        syncWait = 0;
         status(client, reason);
     }
 }
