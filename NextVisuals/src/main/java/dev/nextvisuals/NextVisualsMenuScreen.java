@@ -3,6 +3,7 @@ package dev.nextvisuals;
 import dev.nextvisuals.perf.QualityGovernor;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
@@ -66,7 +67,7 @@ public final class NextVisualsMenuScreen extends Screen {
             new Entry("FreeLook Smooth Return", "FreeLook Smooth Return", "Плавный возврат камеры", false)
         },
         {
-            new Entry("Open Loadouts", "LOADOUTS", "Сохранить / сравнить / применить инвентарь", true)
+            new Entry("Open Loadouts", "LOADOUTS", "Открой инвентарь клавишей E — панель появится сбоку", true)
         },
     };
 
@@ -177,7 +178,7 @@ public final class NextVisualsMenuScreen extends Screen {
                 Entry e = entries[row];
                 if (e.special) {
                     if (e.feature.equals("Edit HUD Positions")) minecraft.setScreen(new HudEditorScreen(this));
-                    else if (e.feature.equals("Open Loadouts")) { if (minecraft.player != null && minecraft.player.containerMenu == minecraft.player.inventoryMenu) minecraft.setScreen(new LoadoutScreen(this)); else if (minecraft.player != null) minecraft.player.displayClientMessage(Component.literal("Close the open container before using Loadouts"), true); }
+                    else if (e.feature.equals("Open Loadouts")) { if (minecraft.player != null) minecraft.setScreen(new InventoryScreen(minecraft.player)); }
                     else if (e.feature.equals("Auto Chat")) minecraft.setScreen(new AutoChatScreen(this));
                     else if (e.feature.equals("Performance Mode")) {
                         VisualFeatureSettings.performancePreset = (VisualFeatureSettings.performancePreset + 1) % QualityGovernor.Preset.values().length;
