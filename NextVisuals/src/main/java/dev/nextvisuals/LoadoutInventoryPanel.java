@@ -160,7 +160,8 @@ public final class LoadoutInventoryPanel {
 
             for (int dest = 0; dest < 41 && left > 0; dest++) {
                 if (dest == source || simulated[dest].empty()
-                        || !simulated[dest].key().equals(wrong.key())) continue;
+                        || !simulated[dest].key().equals(wrong.key())
+                        || (!target[dest].empty() && !target[dest].key().equals(wrong.key()))) continue;
                 int amount = Math.min(left, Math.max(0, maxStack(wrong) - counts[dest]));
                 if (amount > 0) {
                     moves.add(new Move(source, dest, amount));
