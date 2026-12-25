@@ -9,7 +9,8 @@
     "DamageEventRetargetMixin",
     "EntityFreeLookMixin",
     "CameraFreeLookMixin",
-    "ScreenAccessorMixin"
+    "ScreenAccessorMixin",
+    "InventoryScreenLoadoutMixin"
   ],
   "injectors": {
     "defaultRequire": 1
