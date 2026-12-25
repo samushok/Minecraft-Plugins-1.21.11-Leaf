@@ -40,8 +40,6 @@ private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register
     private static final KeyMapping OPEN_MENU = KeyBindingHelper.registerKeyBinding(
             new KeyMapping("key.next_visuals.open_menu", InputConstants.Type.KEYSYM,
                     GLFW.GLFW_KEY_RIGHT_CONTROL, CATEGORY));
-    private static final KeyMapping OPEN_LOADOUTS = KeyBindingHelper.registerKeyBinding(
-            new KeyMapping("key.next_visuals.open_loadouts", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_F7, CATEGORY));
     private static final KeyMapping FREELOOK_KEY = KeyBindingHelper.registerKeyBinding(
             new KeyMapping("key.next_visuals.toggle_freelook", InputConstants.Type.KEYSYM,
                     GLFW.GLFW_KEY_LEFT_ALT, CATEGORY));
@@ -134,7 +132,6 @@ private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register
         });
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (OPEN_MENU.consumeClick()) runSafely("menu open", () -> client.setScreen(new NextVisualsMenuScreen(null)));
-            while (OPEN_LOADOUTS.consumeClick()) runSafely("loadouts open", () -> { if (client.player != null && client.player.containerMenu == client.player.inventoryMenu) client.setScreen(new LoadoutScreen(null)); else if (client.player != null) client.player.displayClientMessage(Component.literal("Close the open container before using Loadouts"), true); });
             while (CYCLE_PERF.consumeClick()) runSafely("performance preset hotkey", () -> {
                 VisualFeatureSettings.performancePreset = (VisualFeatureSettings.performancePreset + 1) % 5;
                 PERF_GOV.setPreset(QualityGovernor.Preset.values()[VisualFeatureSettings.performancePreset]);
