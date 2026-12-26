@@ -51,6 +51,9 @@ private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register
     private static final KeyMapping TOGGLE_INVENTORY = KeyBindingHelper.registerKeyBinding(
             new KeyMapping("key.next_visuals.toggle_inventory", InputConstants.Type.KEYSYM,
                     InputConstants.UNKNOWN.getValue(), CATEGORY));
+    private static final KeyMapping TOGGLE_HUMAN_BOT = KeyBindingHelper.registerKeyBinding(
+            new KeyMapping("key.next_visuals.toggle_human_bot", InputConstants.Type.KEYSYM,
+                    InputConstants.UNKNOWN.getValue(), CATEGORY));
     private static final dev.nextvisuals.hud.NeonTargetPanel TARGET_PANEL = new dev.nextvisuals.hud.NeonTargetPanel();
     private static Entity recentTarget;
     private static Entity targetEspTarget;
@@ -96,8 +99,10 @@ private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register
         runSafely("hit particle factory registration", NextVisualsParticleEffects::registerFactories);
         WorldRenderEvents.AFTER_ENTITIES.register(context -> {
             MOD_TIMER.begin(System.nanoTime());
-            try { runSafely("world rendering", () -> NextVisualsWorldEffects.render(context)); }
-            finally { MOD_TIMER.end(System.nanoTime()); }
+            try {
+                runSafely("world rendering", () -> NextVisualsWorldEffects.render(context));
+                runSafely("human-bot rendering", () -> HumanBotClient.render(context));
+            } finally { MOD_TIMER.end(System.nanoTime()); }
         });
         LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, context) ->
                 runSafely("cosmetic layer registration", () -> {
@@ -132,6 +137,8 @@ private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register
         });
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (OPEN_MENU.consumeClick()) runSafely("menu open", () -> client.setScreen(new NextVisualsMenuScreen(null)));
+            while (TOGGLE_HUMAN_BOT.consumeClick()) runSafely("human-bot toggle", () -> HumanBotClient.toggle(client));
+            runSafely("human-bot tick", () -> HumanBotClient.tick(client));
             while (CYCLE_PERF.consumeClick()) runSafely("performance preset hotkey", () -> {
                 VisualFeatureSettings.performancePreset = (VisualFeatureSettings.performancePreset + 1) % 5;
                 PERF_GOV.setPreset(QualityGovernor.Preset.values()[VisualFeatureSettings.performancePreset]);
@@ -381,6 +388,24 @@ private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register
         damageRetargetPending = true;
         combatTarget = attacker;
         combatTargetTicks = 120;
+    }
+
+    public static void onHumanBotHit(Entity dummy, boolean critical, boolean killed) {
+        Minecraft client = Minecraft.getInstance();
+        if (client.player == null || client.level == null || dummy == null) return;
+        combatTarget = dummy;
+        combatTargetTicks = 120;
+        recentTarget = dummy;
+        recentTargetTicks = VisualFeatureSettings.targetEspDurationSeconds * 20;
+        targetEspTarget = dummy;
+        if (VisualFeatureSettings.particles) {
+            runSafely("human-bot hit particles", () -> NextVisualsParticleEffects.spawnHitBurst(client.level, dummy, critical));
+        }
+        if (VisualFeatureSettings.enabled("Hit Sound")) runSafely("human-bot hit sound", () -> playHitSound(client));
+        if (killed && VisualFeatureSettings.enabled("Kill Effect")) {
+            double centerY = dummy.getY() + dummy.getBbHeight() * 0.5;
+            NextVisualsWorldEffects.addKillBurst(dummy.getX(), centerY, dummy.getZ(), dummy.getY());
+        }
     }
 
     private static boolean isCriticalAttack(Player attacker, Entity target) {
