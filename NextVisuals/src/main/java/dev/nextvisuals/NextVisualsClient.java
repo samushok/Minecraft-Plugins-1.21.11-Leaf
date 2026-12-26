@@ -152,6 +152,7 @@ private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register
                 if (client.player != null) client.player.displayClientMessage(
                         Component.literal("Inventory HUD: " + (enabled ? "ON" : "OFF")), true);
             });
+            runSafely("loadout apply tick", LoadoutInventoryPanel::tickApply);
             runSafely("auto chat tick", () -> tickAutoChat(client));
             runSafely("free look tick", () -> tickFreeLook(client));
             runSafely("visual state tick", () -> tickVisuals(client));
