@@ -73,7 +73,7 @@ public final class HumanBotClient {
         if (client.player == null || client.level == null || context.worldState() == null
                 || context.worldState().cameraRenderState == null || context.worldState().cameraRenderState.pos == null) return;
         Vec3 camera = context.worldState().cameraRenderState.pos;
-        var dispatcher = context.gameRenderer().getEntityRenderDispatcher();
+        var dispatcher = client.getEntityRenderDispatcher();
         EntityRenderState state = dispatcher.extractEntity(renderEntity, 1.0f);
         dispatcher.submit(state, context.worldState().cameraRenderState,
                 renderEntity.getX() - camera.x, renderEntity.getY() - camera.y, renderEntity.getZ() - camera.z,
