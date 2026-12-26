@@ -30,6 +30,9 @@ public final class LoadoutInventoryPanel {
     private static String notice = "";
     private static int panelX, panelY;
     private static boolean opened;
+    private static List<Move> activeMoves = List.of();
+    private static int activeMoveIndex;
+    private static int applyDelayTicks;
 
     static {
         for (int i = 0; i < 9; i++) REAL[i] = 36 + i;
@@ -58,6 +61,12 @@ public final class LoadoutInventoryPanel {
 
     public static void close() {
         opened = false;
+        if (!activeMoves.isEmpty()) {
+            activeMoves = List.of();
+            activeMoveIndex = 0;
+            applyDelayTicks = 0;
+            notice = "Apply cancelled";
+        }
     }
 
     private static String identity(ItemStack stack) {
@@ -218,18 +227,60 @@ public final class LoadoutInventoryPanel {
             notice = "Empty your cursor first";
             return;
         }
-        List<Move> moves = plan(target.slots, capture());
-        for (Move move : moves) {
-            int from = REAL[move.from], to = REAL[move.to];
-            mc.gameMode.handleInventoryMouseClick(menu.containerId, from, 0, ClickType.PICKUP, mc.player);
-            for (int i = 0; i < move.amount; i++) {
-                mc.gameMode.handleInventoryMouseClick(menu.containerId, to, 1, ClickType.PICKUP, mc.player);
-            }
-            if (!menu.getCarried().isEmpty()) {
-                mc.gameMode.handleInventoryMouseClick(menu.containerId, from, 0, ClickType.PICKUP, mc.player);
-            }
+        if (!activeMoves.isEmpty()) {
+            notice = "Apply is already running";
+            return;
         }
-        notice = "Apply sent: " + moves.size() + " moves";
+        activeMoves = plan(target.slots, capture());
+        activeMoveIndex = 0;
+        applyDelayTicks = 0;
+        if (activeMoves.isEmpty()) {
+            notice = "Already matches this loadout";
+        } else {
+            notice = "Applying: 0/" + activeMoves.size();
+        }
+    }
+
+    /** Executes one planned transfer every two client ticks (approximately 100 ms). */
+    public static void tickApply() {
+        if (activeMoves.isEmpty()) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (!opened || mc.player == null || mc.gameMode == null
+                || mc.player.containerMenu != mc.player.inventoryMenu
+                || !mc.player.inventoryMenu.getCarried().isEmpty()) {
+            activeMoves = List.of();
+            activeMoveIndex = 0;
+            applyDelayTicks = 0;
+            notice = "Apply cancelled";
+            return;
+        }
+        if (applyDelayTicks > 0) {
+            applyDelayTicks--;
+            return;
+        }
+
+        Move move = activeMoves.get(activeMoveIndex);
+        InventoryMenu menu = mc.player.inventoryMenu;
+        int from = REAL[move.from], to = REAL[move.to];
+        mc.gameMode.handleInventoryMouseClick(menu.containerId, from, 0, ClickType.PICKUP, mc.player);
+        for (int i = 0; i < move.amount; i++) {
+            mc.gameMode.handleInventoryMouseClick(menu.containerId, to, 1, ClickType.PICKUP, mc.player);
+        }
+        if (!menu.getCarried().isEmpty()) {
+            mc.gameMode.handleInventoryMouseClick(menu.containerId, from, 0, ClickType.PICKUP, mc.player);
+        }
+
+        activeMoveIndex++;
+        if (activeMoveIndex >= activeMoves.size()) {
+            int completed = activeMoves.size();
+            activeMoves = List.of();
+            activeMoveIndex = 0;
+            applyDelayTicks = 0;
+            notice = "Apply complete: " + completed + " moves";
+        } else {
+            notice = "Applying: " + activeMoveIndex + "/" + activeMoves.size();
+            applyDelayTicks = 2;
+        }
     }
 
     private static Map<String, Integer> missing(Saved target) {
