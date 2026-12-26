@@ -10,7 +10,8 @@
     "EntityFreeLookMixin",
     "CameraFreeLookMixin",
     "ScreenAccessorMixin",
-    "InventoryScreenLoadoutMixin"
+    "InventoryScreenLoadoutMixin",
+    "HumanBotAttackMixin"
   ],
   "injectors": {
     "defaultRequire": 1
