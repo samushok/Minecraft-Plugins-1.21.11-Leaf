@@ -160,6 +160,7 @@ jobs:
           test -s "$JAR"
           jar tf "$JAR" | grep -qx 'fabric.mod.json'
           jar tf "$JAR" | grep -qx 'next_visuals.client.mixins.json'
+          jar tf "$JAR" | grep -qx 'next_visuals.refmap.json'
           jar tf "$JAR" | grep -qx 'dev/nextvisuals/VisualFeatureSettings.class'
           javap -classpath "$JAR" -p -c -v dev.nextvisuals.VisualFeatureSettings > /tmp/VisualFeatureSettings.javap
           grep -q 'java/lang/Throwable' /tmp/VisualFeatureSettings.javap
