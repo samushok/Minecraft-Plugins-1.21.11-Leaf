@@ -11,6 +11,7 @@
     "EntityFreeLookMixin",
     "CameraFreeLookMixin",
     "ScreenAccessorMixin",
+    "AbstractContainerScreenAccessor",
     "InventoryScreenLoadoutMixin",
     "HumanBotAttackMixin"
   ],
