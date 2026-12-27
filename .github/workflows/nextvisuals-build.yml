@@ -170,3 +170,5 @@ jobs:
           name: NextVisuals
           path: NextVisuals/build/libs/NextVisuals.jar
           if-no-files-found: error
+
+# Trigger a fresh verification build for the current Loadouts mixin fix.
