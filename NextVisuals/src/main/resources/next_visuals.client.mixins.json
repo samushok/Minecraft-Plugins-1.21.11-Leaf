@@ -1,5 +1,6 @@
 {
   "required": true,
+  "refmap": "next_visuals.refmap.json",
   "package": "dev.nextvisuals.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
