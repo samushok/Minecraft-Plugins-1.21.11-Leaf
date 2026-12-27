@@ -6,8 +6,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.input.MouseButtonEvent;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
-import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -15,13 +13,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(InventoryScreen.class)
 public abstract class InventoryScreenLoadoutMixin {
-    @Shadow protected int leftPos;
-    @Shadow protected int topPos;
-    @Shadow protected int imageWidth;
-    @Shadow protected int imageHeight;
-    @Shadow public int width;
-    @Shadow public int height;
-
     @Inject(method = "init", at = @At("TAIL"))
     private void nextvisuals$openLoadouts(CallbackInfo ci) {
         LoadoutInventoryPanel.open();
@@ -35,8 +26,12 @@ public abstract class InventoryScreenLoadoutMixin {
     @Inject(method = "render", at = @At("TAIL"))
     private void nextvisuals$renderLoadouts(GuiGraphics graphics, int mouseX, int mouseY,
                                             float partialTick, CallbackInfo ci) {
-        LoadoutInventoryPanel.render(graphics, Minecraft.getInstance().font, width, height,
-                leftPos, topPos, imageWidth, mouseX, mouseY);
+        AbstractContainerScreenAccessor accessor = (AbstractContainerScreenAccessor) (Object) this;
+        Minecraft mc = Minecraft.getInstance();
+        LoadoutInventoryPanel.render(graphics, mc.font,
+                mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight(),
+                accessor.nextvisuals$getLeftPos(), accessor.nextvisuals$getTopPos(),
+                accessor.nextvisuals$getImageWidth(), mouseX, mouseY);
     }
 
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
